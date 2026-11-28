@@ -10,6 +10,7 @@ import {
   type PairingResult,
 } from '../src/lib/tournamentEngine';
 import { sendZohoSmtpWorker, type WorkerSmtpConfig } from './smtp';
+import { lichessFetch, lichessJson } from './lichess';
 
 export interface WorkerAuthUser {
   sub: string;
@@ -27,6 +28,7 @@ export interface AdminContext {
   sb: SupabaseClient;
   smtp: WorkerSmtpConfig;
   auth: WorkerAuthUser;
+  lichessToken?: string;
   hashPassword: (pw: string) => string;
   verifyPassword: (pw: string, hash: string) => boolean;
   sanitizeUser: (row: Record<string, unknown>) => Record<string, unknown>;
@@ -2391,6 +2393,181 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     }
     await sb.from('users').update({ password_hash: ctx.hashPassword(b.newPassword) }).eq('id', auth.sub);
     return json({ ok: true });
+  }
+
+  // 13. LICHESS ADMIN INTEGRATION
+  if (path === '/api/admin/lichess/status' && method === 'GET') {
+    const token = ctx.lichessToken?.trim();
+    if (!token) {
+      return json({
+        configured: false,
+        valid: false,
+        message: 'LICHESS_API_TOKEN is not set in Cloudflare Worker secrets.',
+      });
+    }
+    const acc = await lichessJson('/api/account', { LICHESS_API_TOKEN: token });
+    if (!acc.ok || !acc.data) {
+      return json({
+        configured: true,
+        valid: false,
+        message: acc.error || 'Lichess token is invalid or revoked.',
+      });
+    }
+    const username = String((acc.data as { id?: string; username?: string }).id ?? '');
+    const teamsRes = await lichessJson<Array<{ id: string; name: string }>>(
+      `/api/team/of/${encodeURIComponent(username)}`,
+      { LICHESS_API_TOKEN: token }
+    );
+    return json({
+      configured: true,
+      valid: true,
+      username: (acc.data as { username?: string }).username ?? username,
+      url: (acc.data as { url?: string }).url ?? `https://lichess.org/@/${username}`,
+      teams: Array.isArray(teamsRes.data) ? teamsRes.data : [],
+    });
+  }
+
+  if (path === '/api/admin/lichess/puzzles/import-daily' && method === 'POST') {
+    if (!hasPanelAccess(auth, 'academy')) return json({ error: 'Permission denied.' }, 403);
+    const res = await lichessJson<{
+      game?: { id?: string; pgn?: string };
+      puzzle?: { id?: string; rating?: number; themes?: string[]; solution?: string[]; initialPly?: number };
+    }>('/api/puzzle/daily', { LICHESS_API_TOKEN: ctx.lichessToken });
+    if (!res.ok || !res.data?.puzzle) {
+      return json({ error: res.error || 'Failed to fetch Lichess daily puzzle.' }, 400);
+    }
+    const p = res.data.puzzle;
+    const firstMove = p.solution?.[0] ?? 'e2e4';
+    const motif = p.themes?.[0] ?? 'tactics';
+    const title = `Lichess Daily #${p.id ?? 'Puzzle'} (${p.rating ?? 1500})`;
+    const pgnMoves = res.data.game?.pgn ?? '';
+    const { data: saved, error } = await sb
+      .from('academy_puzzles')
+      .insert({
+        id: `puz_li_${p.id ?? crypto.randomUUID().slice(0, 8)}`,
+        title,
+        motif,
+        difficulty: (p.rating ?? 1500) >= 1800 ? 'Advanced' : (p.rating ?? 1500) >= 1300 ? 'Intermediate' : 'Beginner',
+        fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+        solution_move: firstMove,
+        hint: `Lichess themes: ${(p.themes ?? []).join(', ')}. Game PGN: ${pgnMoves.slice(0, 120)}`,
+        points: 15,
+        is_published: true,
+        created_at: new Date().toISOString(),
+      })
+      .select('*')
+      .single();
+    if (error) return json({ error: error.message }, 400);
+    return json({ puzzle: saved, lichessPuzzle: p }, 201);
+  }
+
+  if (path === '/api/admin/lichess/study/import' && method === 'POST') {
+    if (!hasPanelAccess(auth, 'academy')) return json({ error: 'Permission denied.' }, 403);
+    const b = (await request.json().catch(() => ({}))) as {
+      studyId?: string;
+      title?: string;
+      courseId?: string;
+    };
+    const raw = String(b.studyId ?? '').trim();
+    const match = raw.match(/([A-Za-z0-9]{8})/);
+    const studyId = match ? match[1] : raw;
+    if (!studyId || studyId.length < 6) {
+      return json({ error: 'Valid 8-character Lichess Study ID or URL is required.' }, 400);
+    }
+    const headRes = await lichessFetch(`/api/study/${encodeURIComponent(studyId)}.pgn`, {
+      LICHESS_API_TOKEN: ctx.lichessToken,
+    });
+    if (!headRes.ok) {
+      return json({ error: `Could not access Lichess study ${studyId} (HTTP ${headRes.status}).` }, 400);
+    }
+    const studyUrl = `https://lichess.org/study/${studyId}`;
+    const { data, error } = await sb
+      .from('academy_library')
+      .insert({
+        id: `lib_${crypto.randomUUID().slice(0, 8)}`,
+        course_id: b.courseId ? String(b.courseId) : null,
+        title: String(b.title ?? `Lichess Study (${studyId})`).trim(),
+        resource_type: 'pgn',
+        url: studyUrl,
+        description: `Imported from Lichess Study ${studyId}`,
+        is_published: true,
+        created_at: new Date().toISOString(),
+      })
+      .select('*')
+      .single();
+    if (error) return json({ error: error.message }, 400);
+    return json({ item: data, studyUrl }, 201);
+  }
+
+  if (path === '/api/admin/lichess/tournaments/create' && method === 'POST') {
+    if (!hasPanelAccess(auth, 'tournaments')) return json({ error: 'Permission denied.' }, 403);
+    const token = ctx.lichessToken?.trim();
+    if (!token) {
+      return json(
+        { error: 'LICHESS_API_TOKEN is not configured or invalid in Cloudflare Worker secrets.' },
+        400
+      );
+    }
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const format = String(b.format ?? 'arena').toLowerCase();
+    const name = String(b.name ?? 'CKC Online Tournament').trim().slice(0, 30);
+    const ckcTournamentId = b.ckcTournamentId ? String(b.ckcTournamentId).trim() : '';
+
+    const form = new URLSearchParams();
+    form.set('name', name);
+    form.set('rated', String(b.rated !== false));
+    if (b.description) form.set('description', String(b.description));
+
+    let endpoint = '/api/tournament';
+    if (format === 'swiss') {
+      const teamId = String(b.teamId ?? '').trim();
+      if (!teamId) {
+        return json({ error: 'Lichess Team ID is required to create a Swiss tournament.' }, 400);
+      }
+      endpoint = `/api/swiss/new/${encodeURIComponent(teamId)}`;
+      form.set('clock.limit', String(Number(b.clockMinutes ?? 10) * 60));
+      form.set('clock.increment', String(Number(b.clockIncrement ?? 5)));
+      form.set('nbRounds', String(Number(b.nbRounds ?? 5)));
+    } else {
+      form.set('clockTime', String(Number(b.clockMinutes ?? 5)));
+      form.set('clockIncrement', String(Number(b.clockIncrement ?? 3)));
+      form.set('minutes', String(Number(b.durationMinutes ?? 60)));
+      form.set('waitMinutes', String(Number(b.waitMinutes ?? 10)));
+    }
+
+    const res = await lichessJson<{ id?: string }>(
+      endpoint,
+      { LICHESS_API_TOKEN: token },
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: form.toString(),
+      }
+    );
+    if (!res.ok || !res.data?.id) {
+      return json({ error: res.error || 'Failed to create Lichess tournament.' }, 400);
+    }
+    const lichessId = res.data.id;
+    const lichessUrl =
+      format === 'swiss'
+        ? `https://lichess.org/swiss/${lichessId}`
+        : `https://lichess.org/tournament/${lichessId}`;
+
+    if (ckcTournamentId) {
+      await sb
+        .from('tournaments')
+        .update({ lichess_id: lichessId, lichess_url: lichessUrl })
+        .eq('id', ckcTournamentId);
+    }
+    await writeAudit(
+      sb,
+      auth,
+      'lichess.tournament_create',
+      'tournament',
+      ckcTournamentId || lichessId,
+      `Created Lichess ${format} tournament ${lichessUrl}.`
+    );
+    return json({ ok: true, lichessId, lichessUrl, tournament: res.data }, 201);
   }
 
   return json({ error: `Admin endpoint ${method} ${path} is not yet implemented on Worker.` }, 404);

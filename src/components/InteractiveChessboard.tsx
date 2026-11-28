@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { RotateCcw, RefreshCw } from 'lucide-react';
+import { Cpu, RotateCcw, RefreshCw } from 'lucide-react';
+import { ckcService } from '../services/ckcService';
 
 interface InteractiveChessboardProps {
   initialFen?: string;
@@ -46,11 +47,14 @@ export const InteractiveChessboard: React.FC<InteractiveChessboardProps> = ({
   const [selected, setSelected] = useState<{ r: number; c: number } | null>(null);
   const [flipped, setFlipped] = useState(false);
   const [moves, setMoves] = useState<string[]>([]);
+  const [evalLoading, setEvalLoading] = useState(false);
+  const [evalInfo, setEvalInfo] = useState<string | null>(null);
 
   useEffect(() => {
     setBoard(parseFenBoard(initialFen));
     setSelected(null);
     setMoves([]);
+    setEvalInfo(null);
   }, [initialFen]);
 
   const handleSquareClick = (r: number, c: number) => {
@@ -132,12 +136,44 @@ export const InteractiveChessboard: React.FC<InteractiveChessboardProps> = ({
         >
           <RotateCcw className="h-3 w-3" /> Reset
         </button>
+        <button
+          type="button"
+          disabled={evalLoading}
+          onClick={async () => {
+            setEvalLoading(true);
+            try {
+              const res = await ckcService.getLichessCloudEval(initialFen);
+              if (!res.available || !res.pvs?.[0]) {
+                setEvalInfo(res.message || 'No Lichess cloud eval cached for this FEN.');
+              } else {
+                const top = res.pvs[0];
+                const score =
+                  top.mate !== undefined
+                    ? `Mate in ${top.mate}`
+                    : `${((top.cp ?? 0) / 100).toFixed(2)}`;
+                setEvalInfo(
+                  `Lichess Eval (Depth ${res.depth ?? '?'}): ${score} • Best: ${top.moves.split(' ').slice(0, 4).join(' ')}`
+                );
+              }
+            } catch {
+              setEvalInfo('Could not reach Lichess Cloud Eval.');
+            } finally {
+              setEvalLoading(false);
+            }
+          }}
+          className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 font-semibold text-white hover:bg-white/20 disabled:opacity-50"
+        >
+          <Cpu className="h-3 w-3" /> {evalLoading ? 'Evaluating...' : 'Lichess Cloud Eval'}
+        </button>
         {moves.length > 0 && (
           <span className="font-mono-id text-[11px] text-zinc-300">
             Last move: <strong className="text-white">{moves[moves.length - 1]}</strong>
           </span>
         )}
       </div>
+      {evalInfo && (
+        <p className="text-center font-mono-id text-[11px] text-emerald-300">{evalInfo}</p>
+      )}
     </div>
   );
 };

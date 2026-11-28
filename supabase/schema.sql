@@ -518,6 +518,9 @@ ALTER TABLE public.academy_courses ADD COLUMN IF NOT EXISTS coach_name TEXT;
 
 ALTER TABLE public.users ADD COLUMN IF NOT EXISTS photo_url TEXT;
 ALTER TABLE public.users ADD COLUMN IF NOT EXISTS show_on_website BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS lichess_username TEXT;
+ALTER TABLE public.tournaments ADD COLUMN IF NOT EXISTS lichess_id TEXT;
+ALTER TABLE public.tournaments ADD COLUMN IF NOT EXISTS lichess_url TEXT;
 
 CREATE TABLE IF NOT EXISTS public.academy_batches (
   id TEXT PRIMARY KEY,

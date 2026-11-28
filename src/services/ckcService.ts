@@ -329,6 +329,45 @@ export const ckcService = {
     });
   },
 
+  getLichessDailyPuzzle(): Promise<Record<string, unknown>> {
+    return apiRequest('/api/lichess/puzzle/daily');
+  },
+
+  getLichessCloudEval(fen: string): Promise<{
+    available: boolean;
+    knodes?: number;
+    depth?: number;
+    pvs?: Array<{ moves: string; cp?: number; mate?: number }>;
+    message?: string;
+  }> {
+    return apiRequest(`/api/lichess/eval?fen=${encodeURIComponent(fen)}`);
+  },
+
+  getLichessUser(username: string): Promise<{
+    user: Record<string, unknown>;
+    recentGames: Array<Record<string, unknown>>;
+  }> {
+    return apiRequest(`/api/lichess/user/${encodeURIComponent(username)}`);
+  },
+
+  linkMyLichessAccount(username: string): Promise<{
+    ok: boolean;
+    lichessUsername: string;
+    user: Record<string, unknown>;
+  }> {
+    return apiRequest('/api/player/lichess', {
+      method: 'POST',
+      body: JSON.stringify({ username }),
+    });
+  },
+
+  getLichessTournament(type: 'arena' | 'swiss', id: string): Promise<{
+    tournament: Record<string, unknown>;
+    results: Array<Record<string, unknown>>;
+  }> {
+    return apiRequest(`/api/lichess/tournament/${type}/${encodeURIComponent(id)}`);
+  },
+
   async submitInquiry(
     payload: Omit<
       ContactInquiryPayload,
@@ -1172,6 +1211,52 @@ export const ckcService = {
       maxUses?: number;
     }): Promise<{ coupon: import('../types/ckc').TournamentCouponRecord }> {
       return apiRequest('/api/admin/tournaments/coupons', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    getLichessStatus(): Promise<{
+      configured: boolean;
+      valid: boolean;
+      username?: string;
+      url?: string;
+      teams?: Array<{ id: string; name: string }>;
+      message?: string;
+    }> {
+      return apiRequest('/api/admin/lichess/status');
+    },
+
+    importLichessDailyPuzzle(): Promise<{ puzzle: AcademyPuzzleRecord }> {
+      return apiRequest('/api/admin/lichess/puzzles/import-daily', {
+        method: 'POST',
+      });
+    },
+
+    importLichessStudy(payload: {
+      studyId: string;
+      title?: string;
+      courseId?: string;
+    }): Promise<{ item: AcademyLibraryRecord; studyUrl: string }> {
+      return apiRequest('/api/admin/lichess/study/import', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    createLichessTournament(payload: {
+      format: 'arena' | 'swiss';
+      name: string;
+      teamId?: string;
+      ckcTournamentId?: string;
+      clockMinutes: number;
+      clockIncrement: number;
+      durationMinutes?: number;
+      nbRounds?: number;
+      rated?: boolean;
+      description?: string;
+    }): Promise<{ ok: boolean; lichessId: string; lichessUrl: string }> {
+      return apiRequest('/api/admin/lichess/tournaments/create', {
         method: 'POST',
         body: JSON.stringify(payload),
       });

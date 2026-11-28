@@ -73,6 +73,18 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
   const [sponsorDraft, setSponsorDraft] = useState({ name: '', tier: '' });
 
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showLichessModal, setShowLichessModal] = useState(false);
+  const [lichessForm, setLichessForm] = useState({
+    format: 'arena' as 'arena' | 'swiss',
+    name: '',
+    teamId: '',
+    ckcTournamentId: '',
+    clockMinutes: 5,
+    clockIncrement: 3,
+    durationMinutes: 60,
+    nbRounds: 5,
+  });
+  const [lichessBusy, setLichessBusy] = useState(false);
   const [createForm, setCreateForm] = useState({
     title: '',
     seasonLabel: '',
@@ -380,14 +392,24 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowCreateModal(true)}
-          className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-black hover:bg-zinc-200"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          Create Tournament
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setShowLichessModal(true)}
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold text-white hover:bg-white/20"
+          >
+            <Trophy className="h-3.5 w-3.5" />
+            Create Lichess Arena / Swiss
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowCreateModal(true)}
+            className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-black hover:bg-zinc-200"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Create Tournament
+          </button>
+        </div>
       </div>
 
       {/* A. MIND MASTERS SEASON 2 DEDICATED CONTROL PANEL */}
@@ -776,6 +798,150 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {/* Lichess Arena / Swiss Tournament Modal */}
+      {showLichessModal && (
+        <div className="fixed inset-0 z-[65] flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setLichessBusy(true);
+              onError('');
+              try {
+                const res = await ckcService.adminApi.createLichessTournament({
+                  format: lichessForm.format,
+                  name: lichessForm.name,
+                  teamId: lichessForm.teamId || undefined,
+                  ckcTournamentId: lichessForm.ckcTournamentId || undefined,
+                  clockMinutes: lichessForm.clockMinutes,
+                  clockIncrement: lichessForm.clockIncrement,
+                  durationMinutes: lichessForm.durationMinutes,
+                  nbRounds: lichessForm.nbRounds,
+                });
+                onToast(`Created Lichess ${lichessForm.format}: ${res.lichessUrl}`);
+                setShowLichessModal(false);
+                await onRefresh();
+              } catch (err) {
+                onError(err instanceof Error ? err.message : 'Failed to create Lichess tournament.');
+              } finally {
+                setLichessBusy(false);
+              }
+            }}
+            className="liquid-glass-modal relative w-full max-w-lg rounded-3xl p-6 space-y-3 text-xs text-white"
+          >
+            <button
+              type="button"
+              onClick={() => setShowLichessModal(false)}
+              className="absolute right-4 top-4 rounded-lg p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <h4 className="font-display text-lg font-bold">Create Lichess Online Tournament</h4>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Format</label>
+                <select
+                  value={lichessForm.format}
+                  onChange={(e) => setLichessForm({ ...lichessForm, format: e.target.value as 'arena' | 'swiss' })}
+                  className="liquid-glass-input w-full rounded-xl px-3 py-2"
+                >
+                  <option value="arena" className="bg-zinc-950">Arena Tournament</option>
+                  <option value="swiss" className="bg-zinc-950">Team Swiss Tournament</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Link to CKC Event (Optional)</label>
+                <select
+                  value={lichessForm.ckcTournamentId}
+                  onChange={(e) => setLichessForm({ ...lichessForm, ckcTournamentId: e.target.value })}
+                  className="liquid-glass-input w-full rounded-xl px-3 py-2"
+                >
+                  <option value="" className="bg-zinc-950">Standalone Lichess Event</option>
+                  {tournaments.map((t) => (
+                    <option key={t.id} value={t.id} className="bg-zinc-950">{t.title}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Tournament Name (max 30 chars) *</label>
+              <input
+                required
+                maxLength={30}
+                placeholder="e.g. CKC Rapid Arena"
+                value={lichessForm.name}
+                onChange={(e) => setLichessForm({ ...lichessForm, name: e.target.value })}
+                className="liquid-glass-input w-full rounded-xl px-3 py-2"
+              />
+            </div>
+            {lichessForm.format === 'swiss' && (
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Lichess Team ID *</label>
+                <input
+                  required
+                  placeholder="e.g. chess-knight-club"
+                  value={lichessForm.teamId}
+                  onChange={(e) => setLichessForm({ ...lichessForm, teamId: e.target.value })}
+                  className="liquid-glass-input w-full rounded-xl px-3 py-2"
+                />
+              </div>
+            )}
+            <div className="grid grid-cols-3 gap-2">
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Clock (Min)</label>
+                <input
+                  type="number"
+                  min={1}
+                  value={lichessForm.clockMinutes}
+                  onChange={(e) => setLichessForm({ ...lichessForm, clockMinutes: Number(e.target.value) })}
+                  className="liquid-glass-input w-full rounded-xl px-3 py-2"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Increment (Sec)</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={lichessForm.clockIncrement}
+                  onChange={(e) => setLichessForm({ ...lichessForm, clockIncrement: Number(e.target.value) })}
+                  className="liquid-glass-input w-full rounded-xl px-3 py-2"
+                />
+              </div>
+              {lichessForm.format === 'swiss' ? (
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Rounds</label>
+                  <input
+                    type="number"
+                    min={3}
+                    max={100}
+                    value={lichessForm.nbRounds}
+                    onChange={(e) => setLichessForm({ ...lichessForm, nbRounds: Number(e.target.value) })}
+                    className="liquid-glass-input w-full rounded-xl px-3 py-2"
+                  />
+                </div>
+              ) : (
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Duration (Min)</label>
+                  <input
+                    type="number"
+                    min={20}
+                    value={lichessForm.durationMinutes}
+                    onChange={(e) => setLichessForm({ ...lichessForm, durationMinutes: Number(e.target.value) })}
+                    className="liquid-glass-input w-full rounded-xl px-3 py-2"
+                  />
+                </div>
+              )}
+            </div>
+            <button
+              type="submit"
+              disabled={lichessBusy}
+              className="w-full rounded-full bg-white py-2.5 font-bold text-black hover:bg-zinc-200 disabled:opacity-50"
+            >
+              {lichessBusy ? 'Creating on Lichess...' : 'Launch on Lichess'}
+            </button>
+          </form>
         </div>
       )}
 

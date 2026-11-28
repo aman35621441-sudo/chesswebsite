@@ -1198,7 +1198,24 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
               <label className="mb-1 block text-[11px] font-semibold text-zinc-300">FEN Position *</label>
               <input required placeholder="FEN Position" value={puzFen} onChange={(e) => setPuzFen(e.target.value)} className="liquid-glass-input font-mono-id w-full rounded-xl px-3 py-2" />
             </div>
-            <button type="submit" className="rounded-full bg-white px-4 py-1.5 font-bold text-black">Add Puzzle</button>
+            <div className="flex flex-wrap gap-2">
+              <button type="submit" className="rounded-full bg-white px-4 py-1.5 font-bold text-black">Add Puzzle</button>
+              <button
+                type="button"
+                onClick={() => {
+                  void ckcService.adminApi
+                    .importLichessDailyPuzzle()
+                    .then((r) => {
+                      onToast(`Imported Lichess Daily Puzzle: ${r.puzzle.title}`);
+                      return load();
+                    })
+                    .catch((err) => onError(err instanceof Error ? err.message : 'Lichess import failed.'));
+                }}
+                className="rounded-full border border-white/25 bg-white/10 px-4 py-1.5 font-semibold text-white hover:bg-white/20"
+              >
+                Import Lichess Daily Puzzle
+              </button>
+            </div>
           </form>
 
           <form
@@ -1232,7 +1249,27 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                 <input required placeholder="https://..." value={libUrl} onChange={(e) => setLibUrl(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
               </div>
             </div>
-            <button type="submit" className="rounded-full bg-white px-4 py-1.5 font-bold text-black">Add Resource</button>
+            <div className="flex flex-wrap gap-2">
+              <button type="submit" className="rounded-full bg-white px-4 py-1.5 font-bold text-black">Add Resource</button>
+              <button
+                type="button"
+                onClick={() => {
+                  const sid = window.prompt('Enter Lichess Study ID or URL (e.g. https://lichess.org/study/abcdefgh):');
+                  if (!sid?.trim()) return;
+                  const title = window.prompt('Title for Study Library:', 'Lichess Study') || undefined;
+                  void ckcService.adminApi
+                    .importLichessStudy({ studyId: sid.trim(), title })
+                    .then(() => {
+                      onToast('Imported Lichess Study into Study Library.');
+                      return load();
+                    })
+                    .catch((err) => onError(err instanceof Error ? err.message : 'Study import failed.'));
+                }}
+                className="rounded-full border border-white/25 bg-white/10 px-4 py-1.5 font-semibold text-white hover:bg-white/20"
+              >
+                Import Lichess Study
+              </button>
+            </div>
           </form>
 
           <form

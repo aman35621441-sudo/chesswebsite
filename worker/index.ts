@@ -4,6 +4,7 @@ import { DEFAULT_SITE_CMS_CONFIG } from '../src/data/cmsDefaults';
 import { computeCategoryStandings, type EnginePairingInput } from '../src/lib/tournamentEngine';
 import { handleAdminApi } from './admin';
 import { sendZohoSmtpWorker, type WorkerSmtpConfig } from './smtp';
+import { lichessJson, lichessNdjson, lichessFetch } from './lichess';
 
 export interface Env {
   ASSETS: {
@@ -22,6 +23,7 @@ export interface Env {
   CASHFREE_CLIENT_SECRET?: string;
   PHONEPE_SALT_KEY?: string;
   PAYU_SALT?: string;
+  LICHESS_API_TOKEN?: string;
 }
 
 function json(data: unknown, status = 200): Response {
@@ -139,6 +141,7 @@ function sanitizeUser(row: Record<string, unknown>) {
     photoUploaded: Boolean(row.photo_path),
     photoUrl: (row.photo_url as string | null) ?? null,
     showOnWebsite: row.show_on_website !== false && row.show_on_website !== 0,
+    lichessUsername: (row.lichess_username as string | null) ?? null,
     aadhaarUploaded: Boolean(row.aadhaar_photo_path),
     agreedToClubTerms: Boolean(row.agreed_to_club_terms),
     email: String(row.email),
@@ -1611,11 +1614,92 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
       sb,
       smtp,
       auth,
+      lichessToken: env.LICHESS_API_TOKEN,
       hashPassword,
       verifyPassword,
       sanitizeUser,
       allocateCkcId,
     });
+  }
+
+  // Public & Player Lichess Integration Endpoints
+  if (path === '/api/lichess/puzzle/daily' && method === 'GET') {
+    const res = await lichessJson('/api/puzzle/daily', env);
+    if (!res.ok) return json({ error: res.error || 'Failed to fetch Lichess daily puzzle.' }, res.status);
+    return json(res.data);
+  }
+
+  if (path === '/api/lichess/eval' && method === 'GET') {
+    const fen = url.searchParams.get('fen')?.trim() ?? '';
+    if (!fen) return json({ error: 'FEN is required.' }, 400);
+    const res = await lichessJson(
+      `/api/cloud-eval?fen=${encodeURIComponent(fen)}&multiPv=3`,
+      env
+    );
+    if (!res.ok) {
+      return json({
+        available: false,
+        message:
+          res.status === 404
+            ? 'Position not in Lichess cloud evaluation database yet.'
+            : res.error,
+      });
+    }
+    return json({ available: true, ...(res.data ?? {}) });
+  }
+
+  if (path.startsWith('/api/lichess/user/') && method === 'GET') {
+    const username = decodeURIComponent(path.replace('/api/lichess/user/', '')).trim();
+    if (!username) return json({ error: 'Lichess username is required.' }, 400);
+    const [userRes, games] = await Promise.all([
+      lichessJson(`/api/user/${encodeURIComponent(username)}`, env),
+      lichessNdjson(
+        `/api/games/user/${encodeURIComponent(username)}?max=5&moves=false&opening=true`,
+        env,
+        { headers: { Accept: 'application/x-ndjson' } }
+      ),
+    ]);
+    if (!userRes.ok || !userRes.data) {
+      return json({ error: userRes.error || `Lichess user "${username}" not found.` }, userRes.status || 404);
+    }
+    return json({ user: userRes.data, recentGames: games });
+  }
+
+  if (path === '/api/player/lichess' && method === 'POST') {
+    const auth = await getAuthUser(request, env);
+    if (!auth) return json({ error: 'Authentication required.' }, 401);
+    const b = (await request.json().catch(() => ({}))) as { username?: string };
+    const username = String(b.username ?? '').trim();
+    if (!username) return json({ error: 'Lichess username is required.' }, 400);
+    const userRes = await lichessJson(`/api/user/${encodeURIComponent(username)}`, env);
+    if (!userRes.ok || !userRes.data) {
+      return json({ error: `Lichess user "${username}" was not found.` }, 404);
+    }
+    const canonical = String((userRes.data as { username?: string }).username ?? username);
+    await sb.from('users').update({ lichess_username: canonical }).eq('id', auth.sub);
+    return json({ ok: true, lichessUsername: canonical, user: userRes.data });
+  }
+
+  if (path.startsWith('/api/lichess/tournament/') && method === 'GET') {
+    const parts = path.replace('/api/lichess/tournament/', '').split('/');
+    const type = parts[0] === 'swiss' ? 'swiss' : 'tournament';
+    const tid = decodeURIComponent(parts[1] ?? '').trim();
+    if (!tid) return json({ error: 'Tournament ID required.' }, 400);
+    const [infoRes, results] = await Promise.all([
+      lichessJson(`/api/${type}/${encodeURIComponent(tid)}`, env),
+      lichessNdjson(`/api/${type}/${encodeURIComponent(tid)}/results?nb=15`, env),
+    ]);
+    if (!infoRes.ok) return json({ error: infoRes.error || 'Lichess tournament not found.' }, infoRes.status);
+    return json({ tournament: infoRes.data, results });
+  }
+
+  if (path === '/api/lichess/study/pgn' && method === 'GET') {
+    const studyId = url.searchParams.get('studyId')?.trim() ?? '';
+    if (!studyId) return json({ error: 'studyId is required.' }, 400);
+    const res = await lichessFetch(`/api/study/${encodeURIComponent(studyId)}.pgn`, env);
+    if (!res.ok) return json({ error: `Could not fetch study (${res.status}).` }, res.status);
+    const pgn = await res.text();
+    return json({ studyId, pgn });
   }
 
   return json({ error: `Endpoint ${method} ${path} is not available on Cloudflare Worker without BACKEND_ORIGIN.` }, 404);

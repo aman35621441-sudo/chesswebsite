@@ -296,6 +296,14 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
   const [hwDraft, setHwDraft] = useState<Record<string, string>>({});
   const [hwPgnDraft, setHwPgnDraft] = useState<Record<string, string>>({});
 
+  // Lichess profile link & stats
+  const [lichessInput, setLichessInput] = useState(session.user.lichessUsername ?? '');
+  const [lichessData, setLichessData] = useState<{
+    user: Record<string, unknown>;
+    recentGames: Array<Record<string, unknown>>;
+  } | null>(null);
+  const [lichessBusy, setLichessBusy] = useState(false);
+
   // Saved / Favourite tournaments (persisted locally per user)
   const favStorageKey = `ckc_saved_tournaments_${session.user.id}`;
   const [savedTournamentIds, setSavedTournamentIds] = useState<string[]>(() => {
@@ -863,18 +871,108 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
 
             {/* 7. MY CHESS RECORD */}
             {activeTab === 'chess_record' && (
-              <div className="grid gap-3 sm:grid-cols-4">
-                {[
-                  { label: 'Tournaments Played', val: stats?.totalTournamentsPlayed ?? 0 },
-                  { label: 'Wins', val: stats?.totalWins ?? 0 },
-                  { label: 'Draws', val: stats?.totalDraws ?? 0 },
-                  { label: 'Losses', val: stats?.totalLosses ?? 0 },
-                ].map((c) => (
-                  <div key={c.label} className="liquid-glass-subtle rounded-2xl border border-white/12 p-4">
-                    <p className="text-xs text-zinc-400">{c.label}</p>
-                    <p className="mt-1 font-display text-2xl font-bold text-white">{c.val}</p>
+              <div className="space-y-4">
+                <div className="grid gap-3 sm:grid-cols-4">
+                  {[
+                    { label: 'Tournaments Played', val: stats?.totalTournamentsPlayed ?? 0 },
+                    { label: 'Wins', val: stats?.totalWins ?? 0 },
+                    { label: 'Draws', val: stats?.totalDraws ?? 0 },
+                    { label: 'Losses', val: stats?.totalLosses ?? 0 },
+                  ].map((c) => (
+                    <div key={c.label} className="liquid-glass-subtle rounded-2xl border border-white/12 p-4">
+                      <p className="text-xs text-zinc-400">{c.label}</p>
+                      <p className="mt-1 font-display text-2xl font-bold text-white">{c.val}</p>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Lichess Account Link & Live Ratings */}
+                <div className="liquid-glass-subtle rounded-2xl border border-white/12 p-4 space-y-3 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="font-semibold text-white">Lichess Ratings &amp; Recent Games</p>
+                      <p className="text-[11px] text-zinc-400">
+                        Link your Lichess username to sync Rapid, Blitz, Classical &amp; Puzzle ratings.
+                      </p>
+                    </div>
+                    <form
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        if (!lichessInput.trim()) return;
+                        setLichessBusy(true);
+                        setError('');
+                        try {
+                          const linked = await ckcService.linkMyLichessAccount(lichessInput.trim());
+                          const full = await ckcService.getLichessUser(linked.lichessUsername);
+                          setLichessData(full);
+                          setLichessInput(linked.lichessUsername);
+                          setToast(`Linked Lichess account @${linked.lichessUsername}`);
+                        } catch (err) {
+                          setError(err instanceof Error ? err.message : 'Failed to link Lichess account.');
+                        } finally {
+                          setLichessBusy(false);
+                        }
+                      }}
+                      className="flex gap-2"
+                    >
+                      <input
+                        type="text"
+                        placeholder="Lichess username"
+                        value={lichessInput}
+                        onChange={(e) => setLichessInput(e.target.value)}
+                        className="liquid-glass-input rounded-xl px-3 py-1.5 text-xs"
+                      />
+                      <button
+                        type="submit"
+                        disabled={lichessBusy || !lichessInput.trim()}
+                        className="rounded-full bg-white px-3.5 py-1.5 font-bold text-black hover:bg-zinc-200 disabled:opacity-50"
+                      >
+                        {lichessBusy ? 'Syncing...' : 'Sync Lichess'}
+                      </button>
+                    </form>
                   </div>
-                ))}
+
+                  {lichessData && (
+                    <div className="space-y-3 pt-1">
+                      <div className="grid gap-2 sm:grid-cols-5">
+                        {(['bullet', 'blitz', 'rapid', 'classical', 'puzzle'] as const).map((perf) => {
+                          const perfs = (lichessData.user.perfs ?? {}) as Record<string, { rating?: number; games?: number }>;
+                          const item = perfs[perf];
+                          return (
+                            <div key={perf} className="rounded-xl border border-white/10 bg-black/40 p-2.5">
+                              <p className="font-mono-id text-[10px] uppercase text-zinc-400">{perf}</p>
+                              <p className="mt-0.5 font-display text-lg font-bold text-white">
+                                {item?.rating ?? '—'}
+                              </p>
+                              <p className="text-[10px] text-zinc-400">{item?.games ?? 0} games</p>
+                            </div>
+                          );
+                        })}
+                      </div>
+                      {lichessData.recentGames.length > 0 && (
+                        <div className="space-y-1.5">
+                          <p className="font-mono-id text-[10px] uppercase text-zinc-400">Recent Lichess Games</p>
+                          {lichessData.recentGames.map((g) => (
+                            <a
+                              key={String(g.id)}
+                              href={`https://lichess.org/${String(g.id)}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="flex items-center justify-between rounded-lg bg-white/5 px-3 py-1.5 hover:bg-white/10"
+                            >
+                              <span className="text-white">
+                                {String(g.speed ?? 'game').toUpperCase()} • {String((g.opening as { name?: string } | undefined)?.name ?? 'Chess Game')}
+                              </span>
+                              <span className="font-mono-id text-[10px] text-zinc-300">
+                                {String(g.status ?? '')} ↗
+                              </span>
+                            </a>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 

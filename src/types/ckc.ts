@@ -40,6 +40,7 @@ export interface PlayerProfile {
   photoUploaded?: boolean;
   photoUrl?: string | null;
   showOnWebsite?: boolean;
+  lichessUsername?: string | null;
   aadhaarUploaded?: boolean;
   photoPath?: string;
   aadhaarPhotoPath?: string;

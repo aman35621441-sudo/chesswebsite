@@ -594,7 +594,9 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     const otherRev = incomes.filter((i) => !['academy', 'sponsorship'].includes(String(i.source_type))).reduce((s, i) => s + Number(i.amount_inr ?? 0), 0);
     const totalIncome = tourRev + acadRev + sponRev + otherRev;
     const totalExp = expenses.reduce((s, e) => s + Number(e.amount_inr ?? 0), 0);
-    const paidExp = expenses.filter((e) => e.is_paid).reduce((s, e) => s + Number(e.amount_inr ?? 0), 0);
+    const paidExp = expenses
+      .filter((e) => e.payment_status === 'paid')
+      .reduce((s, e) => s + Number(e.amount_inr ?? 0), 0);
     const refTotal = refunds.reduce((s, r) => s + Number(r.amount_inr ?? 0), 0);
 
     return json({
@@ -634,20 +636,23 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
   if (path === '/api/admin/finance/expenses' && method === 'POST') {
     if (!hasPanelAccess(auth, 'finance')) return json({ error: 'Permission denied.' }, 403);
     const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const nowIso = new Date().toISOString();
     const { data, error } = await sb
       .from('expenses')
       .insert({
         id: `exp_${crypto.randomUUID()}`,
         category: String(b.category ?? 'Operations'),
         description: String(b.description ?? ''),
-        vendor: String(b.vendor ?? ''),
+        vendor: b.vendor ? String(b.vendor) : null,
         amount_inr: Number(b.amountInr ?? 0),
-        expense_date: String(b.expenseDate ?? new Date().toISOString().slice(0, 10)),
+        expense_date: String(b.expenseDate ?? nowIso.slice(0, 10)),
         payment_method: String(b.paymentMethod ?? 'UPI'),
-        is_paid: Boolean(b.isPaid),
+        payment_status: String(b.paymentStatus ?? (b.isPaid ? 'paid' : 'unpaid')),
+        is_archived: false,
         tournament_id: b.tournamentId ? String(b.tournamentId) : null,
         created_by: auth.sub,
-        created_at: new Date().toISOString(),
+        created_at: nowIso,
+        updated_at: nowIso,
       })
       .select('*')
       .single();
@@ -659,12 +664,13 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     if (!hasPanelAccess(auth, 'finance')) return json({ error: 'Permission denied.' }, 403);
     const id = decodeURIComponent(path.replace('/api/admin/finance/expenses/', ''));
     const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-    const updates: Record<string, unknown> = {};
+    const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
     if (b.category !== undefined) updates.category = b.category;
     if (b.description !== undefined) updates.description = b.description;
     if (b.vendor !== undefined) updates.vendor = b.vendor;
     if (b.amountInr !== undefined) updates.amount_inr = Number(b.amountInr);
-    if (b.isPaid !== undefined) updates.is_paid = Boolean(b.isPaid);
+    if (b.paymentStatus !== undefined) updates.payment_status = b.paymentStatus;
+    else if (b.isPaid !== undefined) updates.payment_status = b.isPaid ? 'paid' : 'unpaid';
     const { data, error } = await sb.from('expenses').update(updates).eq('id', id).select('*').single();
     if (error) return json({ error: error.message }, 400);
     return json({ expense: data });
@@ -680,19 +686,21 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
   if (path === '/api/admin/finance/income' && method === 'POST') {
     if (!hasPanelAccess(auth, 'finance')) return json({ error: 'Permission denied.' }, 403);
     const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const nowIso = new Date().toISOString();
     const { data, error } = await sb
       .from('finance_income')
       .insert({
         id: `inc_${crypto.randomUUID()}`,
         source_type: String(b.sourceType ?? 'sponsorship'),
-        title: String(b.title ?? ''),
         payer_name: String(b.payerName ?? ''),
         amount_inr: Number(b.amountInr ?? 0),
-        income_date: String(b.incomeDate ?? new Date().toISOString().slice(0, 10)),
+        income_date: String(b.incomeDate ?? nowIso.slice(0, 10)),
         tournament_id: b.tournamentId ? String(b.tournamentId) : null,
-        notes: b.notes ? String(b.notes) : null,
+        reference_note: b.referenceNote ? String(b.referenceNote) : b.notes ? String(b.notes) : null,
+        payment_method: String(b.paymentMethod ?? 'UPI'),
+        status: String(b.status ?? 'received'),
         created_by: auth.sub,
-        created_at: new Date().toISOString(),
+        created_at: nowIso,
       })
       .select('*')
       .single();

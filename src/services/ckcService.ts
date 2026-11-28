@@ -1180,9 +1180,38 @@ export const ckcService = {
       durationWeeks: number;
       sessionsCount: number;
       feeInr: number;
+      mrpInr?: number | null;
+      bannerUrl?: string;
+      expiryDate?: string;
+      coachName?: string;
+      status?: string;
+      isPublished?: boolean;
     }): Promise<{ course: AcademyCourseRecord }> {
       return apiRequest('/api/admin/academy/courses', {
         method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    updateAcademyCourse(
+      courseId: string,
+      payload: Partial<{
+        title: string;
+        level: string;
+        description: string;
+        durationWeeks: number;
+        sessionsCount: number;
+        feeInr: number;
+        mrpInr: number | null;
+        bannerUrl: string;
+        expiryDate: string;
+        coachName: string;
+        status: string;
+        isPublished: boolean;
+      }>
+    ): Promise<{ course: AcademyCourseRecord }> {
+      return apiRequest(`/api/admin/academy/courses/${encodeURIComponent(courseId)}`, {
+        method: 'PATCH',
         body: JSON.stringify(payload),
       });
     },

@@ -501,11 +501,20 @@ CREATE TABLE IF NOT EXISTS public.academy_courses (
   duration_weeks INTEGER NOT NULL DEFAULT 4,
   sessions_count INTEGER NOT NULL DEFAULT 12,
   fee_inr INTEGER NOT NULL DEFAULT 0,
+  mrp_inr INTEGER,
+  banner_url TEXT,
+  expiry_date TEXT,
+  coach_name TEXT,
   status TEXT NOT NULL DEFAULT 'active',
   is_published BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE public.academy_courses ADD COLUMN IF NOT EXISTS mrp_inr INTEGER;
+ALTER TABLE public.academy_courses ADD COLUMN IF NOT EXISTS banner_url TEXT;
+ALTER TABLE public.academy_courses ADD COLUMN IF NOT EXISTS expiry_date TEXT;
+ALTER TABLE public.academy_courses ADD COLUMN IF NOT EXISTS coach_name TEXT;
 
 CREATE TABLE IF NOT EXISTS public.academy_batches (
   id TEXT PRIMARY KEY,
@@ -924,3 +933,5 @@ CREATE POLICY "service_role_only_tournament_incidents" ON public.tournament_inci
 
 DROP POLICY IF EXISTS "service_role_only_tournament_coupons" ON public.tournament_coupons;
 CREATE POLICY "service_role_only_tournament_coupons" ON public.tournament_coupons FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+NOTIFY pgrst, 'reload schema';

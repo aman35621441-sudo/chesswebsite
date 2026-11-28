@@ -1259,6 +1259,10 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
         duration_weeks: Number(b.durationWeeks ?? 4),
         sessions_count: Number(b.sessionsCount ?? 12),
         fee_inr: Number(b.feeInr ?? 0),
+        mrp_inr: b.mrpInr ? Number(b.mrpInr) : null,
+        banner_url: b.bannerUrl ? String(b.bannerUrl).trim() : null,
+        expiry_date: b.expiryDate ? String(b.expiryDate).trim() : null,
+        coach_name: b.coachName ? String(b.coachName).trim() : null,
         status: String(b.status ?? 'active'),
         is_published: b.isPublished !== false,
         created_at: nowIso,
@@ -1281,6 +1285,10 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     if (b.durationWeeks !== undefined) updates.duration_weeks = Number(b.durationWeeks);
     if (b.sessionsCount !== undefined) updates.sessions_count = Number(b.sessionsCount);
     if (b.feeInr !== undefined) updates.fee_inr = Number(b.feeInr);
+    if (b.mrpInr !== undefined) updates.mrp_inr = b.mrpInr ? Number(b.mrpInr) : null;
+    if (b.bannerUrl !== undefined) updates.banner_url = b.bannerUrl ? String(b.bannerUrl).trim() : null;
+    if (b.expiryDate !== undefined) updates.expiry_date = b.expiryDate ? String(b.expiryDate).trim() : null;
+    if (b.coachName !== undefined) updates.coach_name = b.coachName ? String(b.coachName).trim() : null;
     if (b.status !== undefined) updates.status = b.status;
     if (b.isPublished !== undefined) updates.is_published = Boolean(b.isPublished);
     const { data, error } = await sb.from('academy_courses').update(updates).eq('id', id).select('*').single();

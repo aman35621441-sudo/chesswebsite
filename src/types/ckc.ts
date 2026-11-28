@@ -1016,6 +1016,10 @@ export interface AcademyCourseRecord {
   duration_weeks: number;
   sessions_count: number;
   fee_inr: number;
+  mrp_inr?: number | null;
+  banner_url?: string | null;
+  expiry_date?: string | null;
+  coach_name?: string | null;
   status: string;
   is_published: boolean;
   created_at: string;

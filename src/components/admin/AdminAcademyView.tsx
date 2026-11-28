@@ -41,12 +41,19 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
   const [loading, setLoading] = useState(false);
 
   // Course form
+  const [editingCourseId, setEditingCourseId] = useState<string | null>(null);
   const [courseTitle, setCourseTitle] = useState('');
   const [courseLevel, setCourseLevel] = useState('Beginner');
   const [courseDesc, setCourseDesc] = useState('');
   const [courseWeeks, setCourseWeeks] = useState(4);
   const [courseSessions, setCourseSessions] = useState(12);
   const [courseFee, setCourseFee] = useState(1500);
+  const [courseMrp, setCourseMrp] = useState('');
+  const [courseBannerUrl, setCourseBannerUrl] = useState('');
+  const [courseExpiryDate, setCourseExpiryDate] = useState('');
+  const [courseCoachName, setCourseCoachName] = useState('');
+  const [courseStatus, setCourseStatus] = useState('active');
+  const [coursePublished, setCoursePublished] = useState(true);
 
   // Batch form
   const [batchCourseId, setBatchCourseId] = useState('');
@@ -154,23 +161,50 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
     }
   };
 
+  const resetCourseForm = () => {
+    setEditingCourseId(null);
+    setCourseTitle('');
+    setCourseLevel('Beginner');
+    setCourseDesc('');
+    setCourseWeeks(4);
+    setCourseSessions(12);
+    setCourseFee(1500);
+    setCourseMrp('');
+    setCourseBannerUrl('');
+    setCourseExpiryDate('');
+    setCourseCoachName('');
+    setCourseStatus('active');
+    setCoursePublished(true);
+  };
+
   const handleCreateCourse = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await ckcService.adminApi.createAcademyCourse({
+      const payload = {
         title: courseTitle,
         level: courseLevel,
         description: courseDesc,
         durationWeeks: courseWeeks,
         sessionsCount: courseSessions,
         feeInr: courseFee,
-      });
-      setCourseTitle('');
-      setCourseDesc('');
-      onToast('Academy course created.');
+        mrpInr: courseMrp ? Number(courseMrp) : null,
+        bannerUrl: courseBannerUrl.trim() || undefined,
+        expiryDate: courseExpiryDate || undefined,
+        coachName: courseCoachName.trim() || undefined,
+        status: courseStatus,
+        isPublished: coursePublished,
+      };
+      if (editingCourseId) {
+        await ckcService.adminApi.updateAcademyCourse(editingCourseId, payload);
+        onToast('Academy course updated.');
+      } else {
+        await ckcService.adminApi.createAcademyCourse(payload);
+        onToast('Academy course created.');
+      }
+      resetCourseForm();
       await load();
     } catch (err) {
-      onError(err instanceof Error ? err.message : 'Failed to create course.');
+      onError(err instanceof Error ? err.message : 'Failed to save course.');
     }
   };
 
@@ -504,33 +538,267 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
       {/* COURSES */}
       {subTab === 'courses' && (
         <div className="grid gap-4 lg:grid-cols-2">
-          <form onSubmit={handleCreateCourse} className="liquid-glass rounded-2xl p-5 space-y-3 text-xs">
-            <h4 className="font-display text-base font-bold text-white flex items-center gap-1.5">
-              <Plus className="h-4 w-4" /> Create Academy Course
-            </h4>
-            <input required placeholder="Course Title *" value={courseTitle} onChange={(e) => setCourseTitle(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
-            <div className="grid grid-cols-2 gap-2">
-              <select value={courseLevel} onChange={(e) => setCourseLevel(e.target.value)} className="liquid-glass-input rounded-xl px-3 py-2">
-                <option value="Beginner" className="bg-zinc-950">Beginner</option>
-                <option value="Intermediate" className="bg-zinc-950">Intermediate</option>
-                <option value="Advanced" className="bg-zinc-950">Advanced</option>
-              </select>
-              <input type="number" placeholder="Fee (INR)" value={courseFee} onChange={(e) => setCourseFee(Number(e.target.value))} className="liquid-glass-input rounded-xl px-3 py-2" />
-              <input type="number" placeholder="Weeks" value={courseWeeks} onChange={(e) => setCourseWeeks(Number(e.target.value))} className="liquid-glass-input rounded-xl px-3 py-2" />
-              <input type="number" placeholder="Sessions" value={courseSessions} onChange={(e) => setCourseSessions(Number(e.target.value))} className="liquid-glass-input rounded-xl px-3 py-2" />
+          <form onSubmit={handleCreateCourse} className="liquid-glass rounded-2xl p-5 space-y-3.5 text-xs">
+            <div className="flex items-center justify-between">
+              <h4 className="font-display text-base font-bold text-white flex items-center gap-1.5">
+                <Plus className="h-4 w-4" /> {editingCourseId ? 'Edit Academy Course' : 'Create Academy Course'}
+              </h4>
+              {editingCourseId && (
+                <button
+                  type="button"
+                  onClick={resetCourseForm}
+                  className="rounded-full border border-white/20 px-3 py-1 text-[11px] text-zinc-300 hover:text-white"
+                >
+                  Cancel Edit
+                </button>
+              )}
             </div>
-            <textarea rows={2} placeholder="Course Description" value={courseDesc} onChange={(e) => setCourseDesc(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
-            <button type="submit" className="rounded-full bg-white px-5 py-2 font-bold text-black">Create Course</button>
+
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">
+                Course Title *
+              </label>
+              <input
+                required
+                placeholder="e.g. Chess 1200 Mastery Course"
+                value={courseTitle}
+                onChange={(e) => setCourseTitle(e.target.value)}
+                className="liquid-glass-input w-full rounded-xl px-3 py-2"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">
+                  Skill Level
+                </label>
+                <select
+                  value={courseLevel}
+                  onChange={(e) => setCourseLevel(e.target.value)}
+                  className="liquid-glass-input w-full rounded-xl px-3 py-2"
+                >
+                  <option value="Beginner" className="bg-zinc-950">Beginner</option>
+                  <option value="Intermediate" className="bg-zinc-950">Intermediate</option>
+                  <option value="Advanced" className="bg-zinc-950">Advanced</option>
+                  <option value="Masterclass" className="bg-zinc-950">Masterclass</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">
+                  Course Status
+                </label>
+                <select
+                  value={courseStatus}
+                  onChange={(e) => setCourseStatus(e.target.value)}
+                  className="liquid-glass-input w-full rounded-xl px-3 py-2"
+                >
+                  <option value="active" className="bg-zinc-950">Active (Open)</option>
+                  <option value="upcoming" className="bg-zinc-950">Upcoming</option>
+                  <option value="archived" className="bg-zinc-950">Archived</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">
+                  Course Price (₹ INR) *
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  required
+                  placeholder="1500"
+                  value={courseFee}
+                  onChange={(e) => setCourseFee(Number(e.target.value))}
+                  className="liquid-glass-input w-full rounded-xl px-3 py-2"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">
+                  Original / MRP Price (₹ INR, Optional)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  placeholder="e.g. 2500"
+                  value={courseMrp}
+                  onChange={(e) => setCourseMrp(e.target.value)}
+                  className="liquid-glass-input w-full rounded-xl px-3 py-2"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">
+                  Duration (Weeks)
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  placeholder="4"
+                  value={courseWeeks}
+                  onChange={(e) => setCourseWeeks(Number(e.target.value))}
+                  className="liquid-glass-input w-full rounded-xl px-3 py-2"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">
+                  Total Live / Video Sessions
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  placeholder="12"
+                  value={courseSessions}
+                  onChange={(e) => setCourseSessions(Number(e.target.value))}
+                  className="liquid-glass-input w-full rounded-xl px-3 py-2"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">
+                  Lead Coach / Instructor (Optional)
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. IM / FM Coach Name"
+                  value={courseCoachName}
+                  onChange={(e) => setCourseCoachName(e.target.value)}
+                  className="liquid-glass-input w-full rounded-xl px-3 py-2"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">
+                  Course Expiry / Enrollment Deadline
+                </label>
+                <input
+                  type="date"
+                  value={courseExpiryDate}
+                  onChange={(e) => setCourseExpiryDate(e.target.value)}
+                  className="liquid-glass-input w-full rounded-xl px-3 py-2"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">
+                Course Banner Image (Paste URL or Upload Image)
+              </label>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="text"
+                  placeholder="https://... or upload image below"
+                  value={courseBannerUrl}
+                  onChange={(e) => setCourseBannerUrl(e.target.value)}
+                  className="liquid-glass-input flex-1 rounded-xl px-3 py-2"
+                />
+                <label className="cursor-pointer rounded-xl border border-white/25 bg-white/10 px-3 py-2 text-[11px] font-semibold text-white hover:bg-white/20">
+                  Upload Banner
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const reader = new FileReader();
+                      reader.onload = () => {
+                        if (typeof reader.result === 'string') setCourseBannerUrl(reader.result);
+                      };
+                      reader.readAsDataURL(file);
+                    }}
+                  />
+                </label>
+              </div>
+              {courseBannerUrl && (
+                <img
+                  src={courseBannerUrl}
+                  alt="Course banner preview"
+                  className="mt-2 h-28 w-full rounded-xl border border-white/15 object-cover"
+                />
+              )}
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">
+                Course Description &amp; Syllabus Overview
+              </label>
+              <textarea
+                rows={3}
+                placeholder="Describe what students will learn, eligibility, and prerequisites..."
+                value={courseDesc}
+                onChange={(e) => setCourseDesc(e.target.value)}
+                className="liquid-glass-input w-full rounded-xl px-3 py-2"
+              />
+            </div>
+
+            <label className="flex items-center gap-2 text-[11px] text-zinc-200">
+              <input
+                type="checkbox"
+                checked={coursePublished}
+                onChange={(e) => setCoursePublished(e.target.checked)}
+                className="rounded border-white/30 bg-black"
+              />
+              Publish course on Website &amp; Student Portal
+            </label>
+
+            <button type="submit" className="rounded-full bg-white px-5 py-2 font-bold text-black hover:bg-zinc-200">
+              {editingCourseId ? 'Save Course Changes' : 'Create Course'}
+            </button>
           </form>
 
-          <div className="space-y-2">
+          <div className="space-y-3">
             {courses.map((c) => (
-              <div key={c.id} className="liquid-glass rounded-2xl p-4 text-xs">
-                <div className="flex justify-between font-semibold text-white">
-                  <span>{c.title} ({c.level})</span>
-                  <span>₹{c.fee_inr}</span>
+              <div key={c.id} className="liquid-glass overflow-hidden rounded-2xl text-xs">
+                {c.banner_url && (
+                  <img
+                    src={c.banner_url}
+                    alt={c.title}
+                    className="h-32 w-full object-cover border-b border-white/10"
+                  />
+                )}
+                <div className="p-4">
+                  <div className="flex items-start justify-between gap-2 font-semibold text-white">
+                    <div>
+                      <span>{c.title} ({c.level})</span>
+                      {c.coach_name && (
+                        <p className="text-[11px] font-normal text-zinc-400">Coach: {c.coach_name}</p>
+                      )}
+                    </div>
+                    <div className="text-right">
+                      <span>₹{c.fee_inr}</span>
+                      {c.mrp_inr && c.mrp_inr > c.fee_inr && (
+                        <span className="ml-1.5 text-[11px] text-zinc-400 line-through">₹{c.mrp_inr}</span>
+                      )}
+                    </div>
+                  </div>
+                  <p className="mt-1 text-zinc-400">
+                    {c.duration_weeks} weeks • {c.sessions_count} sessions
+                    {c.expiry_date ? ` • Expires: ${c.expiry_date}` : ''}
+                    {!c.is_published ? ' • Draft' : ''}
+                  </p>
+                  <div className="mt-2.5 flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingCourseId(c.id);
+                        setCourseTitle(c.title);
+                        setCourseLevel(c.level);
+                        setCourseDesc(c.description || '');
+                        setCourseWeeks(c.duration_weeks);
+                        setCourseSessions(c.sessions_count);
+                        setCourseFee(c.fee_inr);
+                        setCourseMrp(c.mrp_inr ? String(c.mrp_inr) : '');
+                        setCourseBannerUrl(c.banner_url || '');
+                        setCourseExpiryDate(c.expiry_date || '');
+                        setCourseCoachName(c.coach_name || '');
+                        setCourseStatus(c.status || 'active');
+                        setCoursePublished(c.is_published !== false);
+                      }}
+                      className="rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[11px] font-semibold text-white hover:bg-white/20"
+                    >
+                      Edit Course
+                    </button>
+                  </div>
                 </div>
-                <p className="mt-1 text-zinc-400">{c.duration_weeks} weeks • {c.sessions_count} sessions</p>
               </div>
             ))}
           </div>
@@ -544,19 +812,37 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
             <h4 className="font-display text-base font-bold text-white flex items-center gap-1.5">
               <Plus className="h-4 w-4" /> Create Batch &amp; Assign Coach
             </h4>
-            <select required value={batchCourseId} onChange={(e) => setBatchCourseId(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2">
-              <option value="" className="bg-zinc-950">Select Course *</option>
-              {courses.map((c) => (
-                <option key={c.id} value={c.id} className="bg-zinc-950">{c.title}</option>
-              ))}
-            </select>
-            <input required placeholder="Batch Name (e.g. Evening Batch A) *" value={batchName} onChange={(e) => setBatchName(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
-            <div className="grid grid-cols-2 gap-2">
-              <input required placeholder="Coach Name *" value={coachName} onChange={(e) => setCoachName(e.target.value)} className="liquid-glass-input rounded-xl px-3 py-2" />
-              <input type="email" placeholder="Coach Email" value={coachEmail} onChange={(e) => setCoachEmail(e.target.value)} className="liquid-glass-input rounded-xl px-3 py-2" />
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Course *</label>
+              <select required value={batchCourseId} onChange={(e) => setBatchCourseId(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2">
+                <option value="" className="bg-zinc-950">Select Course *</option>
+                {courses.map((c) => (
+                  <option key={c.id} value={c.id} className="bg-zinc-950">{c.title}</option>
+                ))}
+              </select>
             </div>
-            <input placeholder="Schedule (e.g. Mon/Wed/Fri 6 PM)" value={scheduleText} onChange={(e) => setScheduleText(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
-            <input type="number" placeholder="Max Seats" value={maxSeats} onChange={(e) => setMaxSeats(Number(e.target.value))} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Batch Name *</label>
+              <input required placeholder="e.g. Evening Batch A" value={batchName} onChange={(e) => setBatchName(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Coach Name *</label>
+                <input required placeholder="Coach full name" value={coachName} onChange={(e) => setCoachName(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Coach Email</label>
+                <input type="email" placeholder="coach@chessknightclub.in" value={coachEmail} onChange={(e) => setCoachEmail(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+              </div>
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Class Schedule</label>
+              <input placeholder="e.g. Mon/Wed/Fri 6 PM" value={scheduleText} onChange={(e) => setScheduleText(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Maximum Seats</label>
+              <input type="number" placeholder="20" value={maxSeats} onChange={(e) => setMaxSeats(Number(e.target.value))} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+            </div>
             <button type="submit" className="rounded-full bg-white px-5 py-2 font-bold text-black">Create Batch</button>
           </form>
 

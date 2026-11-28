@@ -1,8 +1,9 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "chessknightclub2",
+  "name": "chesswebsite",
   "main": "worker/index.ts",
   "compatibility_date": "2026-11-27",
+  "compatibility_flags": ["nodejs_compat"],
   "build": {
     "command": "npm run build"
   },

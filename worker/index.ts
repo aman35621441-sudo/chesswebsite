@@ -1,47 +1,738 @@
+import crypto from 'node:crypto';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { DEFAULT_SITE_CMS_CONFIG } from '../src/data/cmsDefaults';
+import { sendZohoSmtpWorker, type WorkerSmtpConfig } from './smtp';
+
 export interface Env {
   ASSETS: {
     fetch(request: Request): Promise<Response>;
   };
   BACKEND_ORIGIN?: string;
+  SUPABASE_URL?: string;
+  SUPABASE_SERVICE_ROLE_KEY?: string;
+  CKC_JWT_SECRET?: string;
+  ZOHO_SMTP_HOST?: string;
+  ZOHO_SMTP_PORT?: string;
+  ZOHO_SMTP_USER?: string;
+  ZOHO_SMTP_PASS?: string;
+  CKC_BUSINESS_EMAIL?: string;
+}
+
+function json(data: unknown, status = 200): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+function getSupabase(env: Env): SupabaseClient {
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) {
+    throw new Error(
+      'SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set in Cloudflare Worker Variables/Secrets.'
+    );
+  }
+  return createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+function getJwtSecret(env: Env): string {
+  return env.CKC_JWT_SECRET?.trim() || 'ckc-worker-fallback-secret-set-CKC_JWT_SECRET';
+}
+
+function getSmtpConfig(env: Env): WorkerSmtpConfig {
+  return {
+    host: env.ZOHO_SMTP_HOST?.trim() || 'smtp.zoho.in',
+    port: Number(env.ZOHO_SMTP_PORT ?? 465),
+    user: env.ZOHO_SMTP_USER?.trim() || 'business@chessknightclub.in',
+    pass: env.ZOHO_SMTP_PASS?.trim() || '',
+  };
+}
+
+function hashPassword(password: string): string {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
+  return `${salt}:${derived}`;
+}
+
+function verifyPassword(password: string, storedHash: string): boolean {
+  const parts = storedHash.split(':');
+  if (parts.length !== 2) return false;
+  const [salt, keyHex] = parts;
+  const derived = crypto.scryptSync(password, salt, 64);
+  const storedBuf = Buffer.from(keyHex, 'hex');
+  if (derived.length !== storedBuf.length) return false;
+  return crypto.timingSafeEqual(derived, storedBuf);
+}
+
+function base64UrlEncode(input: string | Buffer): string {
+  return Buffer.from(input)
+    .toString('base64')
+    .replaceAll('+', '-')
+    .replaceAll('/', '_')
+    .replaceAll('=', '');
+}
+
+function base64UrlDecode(input: string): string {
+  const padded = input + '='.repeat((4 - (input.length % 4)) % 4);
+  return Buffer.from(
+    padded.replaceAll('-', '+').replaceAll('_', '/'),
+    'base64'
+  ).toString('utf8');
+}
+
+function signJwt(payload: Record<string, unknown>, secret: string, ttlSeconds: number): string {
+  const now = Math.floor(Date.now() / 1000);
+  const header = base64UrlEncode(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+  const body = base64UrlEncode(JSON.stringify({ ...payload, iat: now, exp: now + ttlSeconds }));
+  const sig = base64UrlEncode(crypto.createHmac('sha256', secret).update(`${header}.${body}`).digest());
+  return `${header}.${body}.${sig}`;
+}
+
+function verifyJwt<T = Record<string, unknown>>(token: string, secret: string): T | null {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return null;
+    const [header, body, sig] = parts;
+    const expected = base64UrlEncode(
+      crypto.createHmac('sha256', secret).update(`${header}.${body}`).digest()
+    );
+    if (sig !== expected) return null;
+    const parsed = JSON.parse(base64UrlDecode(body)) as { exp?: number } & T;
+    if (!parsed.exp || Math.floor(Date.now() / 1000) > parsed.exp) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function parseJsonArray<T = string>(raw: string | null | undefined): T[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as T[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function sanitizeUser(row: Record<string, unknown>) {
+  return {
+    id: String(row.id),
+    username: (row.username as string | null) ?? null,
+    fullName: String(row.full_name),
+    firstName: (row.first_name as string | null) ?? null,
+    lastName: (row.last_name as string | null) ?? null,
+    fatherName: (row.father_name as string | null) ?? null,
+    motherName: (row.mother_name as string | null) ?? null,
+    dateOfBirth: (row.date_of_birth as string | null) ?? null,
+    aadhaarMasked: (row.aadhaar_masked as string | null) ?? null,
+    district: (row.district as string | null) ?? null,
+    state: (row.state as string | null) ?? null,
+    address: (row.address as string | null) ?? null,
+    photoUploaded: Boolean(row.photo_path),
+    aadhaarUploaded: Boolean(row.aadhaar_photo_path),
+    agreedToClubTerms: Boolean(row.agreed_to_club_terms),
+    email: String(row.email),
+    phone: (row.phone as string | null) ?? null,
+    city: (row.city as string | null) ?? null,
+    birthYear: (row.birth_year as number | null) ?? null,
+    role: (row.role as string) || 'player',
+    panelPermissions: parseJsonArray(row.panel_permissions as string | null),
+    designation: (row.designation as string | null) ?? null,
+    department: (row.department as string | null) ?? null,
+    isActive: row.is_active !== false && row.is_active !== 0,
+    ckcPlayerId: String(row.ckc_player_id),
+    playerIdStatus: (row.player_id_status as string) || 'verified',
+    adminNotes: (row.admin_notes as string) || '',
+    createdAtIso: String(row.created_at),
+  };
+}
+
+function formatOtpEmail(purpose: 'register_verify' | 'password_reset', code: string, email: string) {
+  const isReset = purpose === 'password_reset';
+  const title = isReset
+    ? 'Password Reset Verification Code'
+    : 'Verify Your Email — Chess Knight Club Registration';
+  const subject = isReset
+    ? `[Chess Knight Club] Password Reset OTP: ${code}`
+    : `[Chess Knight Club] Email Verification OTP: ${code}`;
+  const intro = isReset
+    ? 'Enter the 6-digit code below to reset your Chess Knight Club account password.'
+    : 'Enter the 6-digit code below to verify your email and complete your Chess Knight Club registration.';
+  const html = `<div style="font-family:Arial,sans-serif;background:#09090b;padding:32px 16px;color:#111"><div style="max-width:520px;margin:auto;background:#fff;border-radius:16px;overflow:hidden"><div style="background:#000;color:#fff;padding:24px"><p style="margin:0;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#aaa">Chess Knight Club</p><h1 style="margin:8px 0 0;font-size:20px">${title}</h1></div><div style="padding:28px;text-align:center"><p style="font-size:14px;color:#27272a;text-align:left">${intro}</p><div style="margin:22px auto;display:inline-block;background:#09090b;color:#fff;border-radius:12px;padding:14px 32px;font-family:monospace;font-size:32px;font-weight:800;letter-spacing:8px">${code}</div><p style="font-size:12px;color:#52525b">Valid for 10 minutes. Sent to ${email}.</p></div></div></div>`;
+  const text = `${title}\n\n${intro}\n\nYour 6-digit OTP code: ${code}\nValid for 10 minutes.`;
+  return { subject, text, html };
+}
+
+function formatWelcomeEmail(playerName: string, ckcPlayerId: string, email: string) {
+  const subject = `Welcome to Chess Knight Club — Your CKC Player ID: ${ckcPlayerId}`;
+  const html = `<div style="font-family:Arial,sans-serif;background:#09090b;padding:32px 16px;color:#111"><div style="max-width:560px;margin:auto;background:#fff;border-radius:16px;overflow:hidden"><div style="background:#000;color:#fff;padding:24px"><p style="margin:0;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#aaa">Chess Knight Club • Official Player ID</p><h1 style="margin:8px 0 0;font-size:20px">Welcome to Chess Knight Club!</h1></div><div style="padding:28px"><p>Dear <strong>${playerName}</strong>,</p><p>Your permanent CKC Player ID is now active:</p><div style="margin:18px 0;padding:16px;background:#09090b;color:#fff;border-radius:12px;text-align:center;font-family:monospace;font-size:26px;font-weight:800">${ckcPlayerId}</div><p style="font-size:12px;color:#52525b">Registered Email: ${email}<br/>Website: https://chessknightclub.in</p></div></div></div>`;
+  const text = `Dear ${playerName},\n\nWelcome to Chess Knight Club!\nYour Permanent CKC Player ID: ${ckcPlayerId}\nRegistered Email: ${email}\n\nhttps://chessknightclub.in`;
+  return { subject, text, html };
+}
+
+async function getAuthUser(request: Request, env: Env) {
+  const auth = request.headers.get('Authorization') || '';
+  const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+  if (!token) return null;
+  const payload = verifyJwt<{ sub: string; email: string; role: string }>(token, getJwtSecret(env));
+  if (!payload) return null;
+  return payload;
+}
+
+async function allocateCkcId(sb: SupabaseClient, year = 2026): Promise<string> {
+  const { data } = await sb
+    .from('player_id_sequences')
+    .select('next_seq')
+    .eq('year', year)
+    .maybeSingle();
+  const nextSeq = Number((data as { next_seq?: number } | null)?.next_seq ?? 1);
+  if (data) {
+    await sb.from('player_id_sequences').update({ next_seq: nextSeq + 1 }).eq('year', year);
+  } else {
+    await sb.from('player_id_sequences').insert({ year, next_seq: nextSeq + 1 });
+  }
+  return `CKC-${year}-${String(nextSeq).padStart(6, '0')}`;
+}
+
+async function handleApi(request: Request, env: Env): Promise<Response> {
+  const url = new URL(request.url);
+  const path = url.pathname;
+  const method = request.method.toUpperCase();
+  const sb = getSupabase(env);
+  const smtp = getSmtpConfig(env);
+  const jwtSecret = getJwtSecret(env);
+
+  // Health
+  if (path === '/api/health' && method === 'GET') {
+    return json({
+      ok: true,
+      service: 'chess-knight-club-worker',
+      database: 'supabase_postgres',
+      supabaseConfigured: Boolean(env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY),
+      smtpConfigured: Boolean(smtp.user && smtp.pass),
+      timestamp: new Date().toISOString(),
+    });
+  }
+
+  // Site Config
+  if (path === '/api/site-config' && method === 'GET') {
+    const { data } = await sb
+      .from('site_settings')
+      .select('value_json')
+      .eq('setting_key', 'cms_published_config')
+      .maybeSingle();
+    let cfg = DEFAULT_SITE_CMS_CONFIG;
+    if ((data as { value_json?: string } | null)?.value_json) {
+      try {
+        cfg = { ...DEFAULT_SITE_CMS_CONFIG, ...JSON.parse((data as { value_json: string }).value_json) };
+      } catch {
+        cfg = DEFAULT_SITE_CMS_CONFIG;
+      }
+    }
+    return json({ config: cfg });
+  }
+
+  // Public Announcements
+  if (path === '/api/announcements' && method === 'GET') {
+    const { data } = await sb.from('announcements').select('*').order('created_at', { ascending: false });
+    const list = (data ?? []).map((a: Record<string, unknown>) => ({
+      id: a.id,
+      category: a.category,
+      title: a.title,
+      dateLabel: a.date_label,
+      statusTag: a.status_tag,
+      summary: a.summary,
+      details: parseJsonArray(a.details_json as string | null),
+      isPublished: a.is_published !== false && a.is_published !== 0,
+      scheduledFor: a.scheduled_for ?? null,
+      imageUrl: a.image_url ?? null,
+      targetGroup: a.target_group ?? 'all_players',
+    }));
+    return json({ announcements: list });
+  }
+
+  // Public Tournaments
+  if (path === '/api/tournaments' && method === 'GET') {
+    const { data: tours } = await sb.from('tournaments').select('*').neq('status', 'draft').order('start_date_iso', { ascending: true });
+    const { data: cats } = await sb.from('tournament_categories').select('*').order('sort_order', { ascending: true });
+    const tournaments = (tours ?? []).map((t: Record<string, unknown>) => ({
+      id: t.id,
+      slug: t.slug,
+      title: t.title,
+      seasonLabel: t.season_label,
+      description: t.description,
+      venue: t.venue,
+      formatSummary: t.format_summary,
+      timeControl: t.time_control,
+      rounds: t.rounds,
+      startDateLabel: t.start_date_label,
+      startDateIso: t.start_date_iso,
+      registrationOpensAt: t.registration_opens_at,
+      registrationClosesAt: t.registration_closes_at,
+      capacity: t.capacity,
+      prizePoolInr: Number(t.prize_pool_inr ?? 0),
+      prizeSummaryNote: t.prize_summary_note,
+      rulesText: t.rules_text,
+      eligibilitySummary: t.eligibility_summary,
+      organizer: t.organizer,
+      contactEmail: t.contact_email,
+      contactPhone: t.contact_phone,
+      posterUrl: t.poster_url,
+      galleryUrls: parseJsonArray(t.gallery_urls_json as string | null),
+      sponsors: parseJsonArray(t.sponsors_json as string | null),
+      status: t.status,
+      isFeatured: Boolean(t.is_featured),
+      isArchived: Boolean(t.is_archived),
+      updatedAt: t.updated_at,
+      categories: (cats ?? [])
+        .filter((c: Record<string, unknown>) => c.tournament_id === t.id)
+        .map((c: Record<string, unknown>) => ({
+          id: c.id,
+          tournamentId: c.tournament_id,
+          categoryKey: c.category_key,
+          name: c.name,
+          dayLabel: c.day_label,
+          eventDate: c.event_date,
+          scheduleText: c.schedule_text,
+          registrationDeadline: c.registration_deadline,
+          entryFeeInr: Number(c.entry_fee_inr ?? 0),
+          maxSeats: c.max_seats,
+          minAge: c.min_age,
+          maxAge: c.max_age,
+          eligibilityNote: c.eligibility_note,
+          categoryPrizePoolInr: Number(c.category_prize_pool_inr ?? 0),
+          firstPrizeInr: Number(c.first_prize_inr ?? 0),
+          secondPrizeInr: Number(c.second_prize_inr ?? 0),
+          thirdPrizeInr: Number(c.third_prize_inr ?? 0),
+          meritRecognition: c.merit_recognition,
+          isEnabled: c.is_enabled !== false && c.is_enabled !== 0,
+          registrationOpen: c.registration_open !== false && c.registration_open !== 0,
+          sortOrder: Number(c.sort_order ?? 0),
+        })),
+    }));
+    return json({ tournaments });
+  }
+
+  // Verify Player ID
+  if (path.startsWith('/api/players/verify/') && method === 'GET') {
+    const id = decodeURIComponent(path.replace('/api/players/verify/', '')).trim().toUpperCase();
+    const formatValid = /^CKC-\d{4}-\d{6}$/.test(id);
+    if (!formatValid) {
+      return json({ ckcPlayerId: id, formatValid: false, registered: false, message: 'Invalid CKC Player ID format.' });
+    }
+    const { data: player } = await sb.from('users').select('full_name, ckc_player_id').eq('ckc_player_id', id).maybeSingle();
+    if (!player) {
+      return json({ ckcPlayerId: id, formatValid: true, registered: false, message: 'CKC Player ID not found.' });
+    }
+    return json({
+      ckcPlayerId: (player as { ckc_player_id: string }).ckc_player_id,
+      formatValid: true,
+      registered: true,
+      playerName: (player as { full_name: string }).full_name,
+      message: 'Verified CKC Player ID.',
+    });
+  }
+
+  // Auth: Register Send OTP
+  if (path === '/api/auth/register/send-otp' && method === 'POST') {
+    const body = (await request.json().catch(() => ({}))) as { email?: string };
+    const email = String(body.email ?? '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return json({ error: 'Please provide a valid email address.' }, 400);
+    }
+    const { data: existing } = await sb.from('users').select('id').eq('email', email).maybeSingle();
+    if (existing) {
+      return json({ error: 'An account with this email already exists.' }, 409);
+    }
+    const { data: latest } = await sb
+      .from('email_otps')
+      .select('*')
+      .eq('email', email)
+      .eq('purpose', 'register_verify')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (latest && !(latest as { consumed_at?: string | null }).consumed_at) {
+      const avail = new Date((latest as { resend_available_at: string }).resend_available_at).getTime();
+      if (Date.now() < avail) {
+        return json({ error: 'Please wait before requesting a new code.', resendCooldownSeconds: Math.ceil((avail - Date.now()) / 1000) }, 429);
+      }
+    }
+    const code = String(crypto.randomInt(100000, 1000000));
+    const codeHash = crypto.createHash('sha256').update(code).digest('hex');
+    const now = new Date();
+    await sb.from('email_otps').insert({
+      id: `otp_${crypto.randomUUID()}`,
+      email,
+      purpose: 'register_verify',
+      code_hash: codeHash,
+      expires_at: new Date(now.getTime() + 10 * 60 * 1000).toISOString(),
+      resend_available_at: new Date(now.getTime() + 2 * 60 * 1000).toISOString(),
+      attempts: 0,
+      created_at: now.toISOString(),
+    });
+    const mail = await sendZohoSmtpWorker(smtp, { to: email, ...formatOtpEmail('register_verify', code, email) });
+    if (!mail.sent) {
+      return json({ error: mail.errorMessage || 'Failed to send OTP via Zoho SMTP.' }, 502);
+    }
+    return json({ ok: true, resendCooldownSeconds: 120, mailStatus: mail.mailStatus });
+  }
+
+  // Auth: Register Verify OTP
+  if (path === '/api/auth/register/verify-otp' && method === 'POST') {
+    const body = (await request.json().catch(() => ({}))) as { email?: string; otp?: string };
+    const email = String(body.email ?? '').trim().toLowerCase();
+    const otp = String(body.otp ?? '').trim();
+    const { data: rec } = await sb
+      .from('email_otps')
+      .select('*')
+      .eq('email', email)
+      .eq('purpose', 'register_verify')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (!rec) return json({ error: 'No verification code found.' }, 400);
+    const r = rec as { id: string; code_hash: string; expires_at: string; consumed_at: string | null; attempts: number };
+    if (r.consumed_at) return json({ error: 'Code already used. Request a new code.' }, 400);
+    if (new Date(r.expires_at).getTime() < Date.now()) return json({ error: 'Code expired. Request a new code.' }, 400);
+    if (r.attempts >= 5) return json({ error: 'Too many attempts. Request a new code.' }, 400);
+    await sb.from('email_otps').update({ attempts: r.attempts + 1 }).eq('id', r.id);
+    if (crypto.createHash('sha256').update(otp).digest('hex') !== r.code_hash) {
+      return json({ error: 'Incorrect verification code.' }, 400);
+    }
+    const nowIso = new Date().toISOString();
+    await sb.from('email_otps').update({ verified_at: nowIso, consumed_at: nowIso }).eq('id', r.id);
+    const verificationToken = signJwt({ email, purpose: 'register_verify' }, jwtSecret, 15 * 60);
+    return json({ verified: true, verificationToken });
+  }
+
+  // Auth: Register Account
+  if (path === '/api/auth/register' && method === 'POST') {
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const email = String(b.email ?? '').trim().toLowerCase();
+    const firstName = String(b.firstName ?? '').trim();
+    const lastName = String(b.lastName ?? '').trim();
+    const password = String(b.password ?? '');
+    const emailVerificationToken = String(b.emailVerificationToken ?? '').trim();
+    const verified = verifyJwt<{ email: string; purpose: string }>(emailVerificationToken, jwtSecret);
+    if (!verified || verified.purpose !== 'register_verify' || verified.email !== email) {
+      return json({ error: 'Email verification is required or has expired.' }, 400);
+    }
+    if (firstName.length < 2 || !lastName || password.length < 8) {
+      return json({ error: 'Valid name and password (8+ chars) are required.' }, 400);
+    }
+    const { data: existing } = await sb.from('users').select('id').eq('email', email).maybeSingle();
+    if (existing) return json({ error: 'An account with this email already exists.' }, 409);
+
+    const aadhaarDigits = String(b.aadhaarNumber ?? '').replace(/\D/g, '');
+    const aadhaarHash = aadhaarDigits ? crypto.createHash('sha256').update(aadhaarDigits).digest('hex') : null;
+    if (aadhaarHash) {
+      const { data: exA } = await sb.from('users').select('id').eq('aadhaar_hash', aadhaarHash).maybeSingle();
+      if (exA) return json({ error: 'This Aadhaar Card Number is already registered.' }, 409);
+    }
+
+    const ckcPlayerId = await allocateCkcId(sb, 2026);
+    const userId = `usr_${crypto.randomUUID()}`;
+    const fullName = `${firstName} ${lastName}`.trim();
+    const nowIso = new Date().toISOString();
+    const row = {
+      id: userId,
+      username: null,
+      full_name: fullName,
+      first_name: firstName,
+      last_name: lastName,
+      father_name: String(b.fatherName ?? '').trim() || null,
+      mother_name: String(b.motherName ?? '').trim() || null,
+      date_of_birth: String(b.dateOfBirth ?? '').trim() || null,
+      aadhaar_masked: aadhaarDigits ? `XXXX-XXXX-${aadhaarDigits.slice(-4)}` : null,
+      aadhaar_hash: aadhaarHash,
+      district: String(b.district ?? '').trim() || null,
+      state: String(b.state ?? '').trim() || null,
+      address: String(b.address ?? '').trim() || null,
+      photo_path: b.playerPhotoDataUrl ? 'uploaded_in_registration' : null,
+      aadhaar_photo_path: b.aadhaarPhotoDataUrl ? 'uploaded_in_registration' : null,
+      agreed_to_club_terms: true,
+      agreed_at: nowIso,
+      email,
+      password_hash: hashPassword(password),
+      phone: String(b.phone ?? '').trim() || null,
+      city: `${String(b.district ?? '').trim()}, ${String(b.state ?? '').trim()}`,
+      role: 'player',
+      panel_permissions: '[]',
+      is_active: true,
+      ckc_player_id: ckcPlayerId,
+      created_at: nowIso,
+    };
+    const { error: insErr } = await sb.from('users').insert(row);
+    if (insErr) return json({ error: insErr.message }, 500);
+
+    await sendZohoSmtpWorker(smtp, { to: email, ...formatWelcomeEmail(fullName, ckcPlayerId, email) }).catch(() => undefined);
+
+    const token = signJwt({ sub: userId, email, role: 'player', ckcPlayerId }, jwtSecret, 60 * 60 * 24 * 7);
+    return json({ mode: 'live_backend', storageEngine: 'supabase_postgres', token, user: sanitizeUser(row) }, 201);
+  }
+
+  // Auth: Login
+  if (path === '/api/auth/login' && method === 'POST') {
+    const b = (await request.json().catch(() => ({}))) as { identifier?: string; email?: string; password?: string };
+    const identifier = String(b.identifier ?? b.email ?? '').trim().toLowerCase();
+    const password = String(b.password ?? '');
+    if (!identifier || !password) return json({ error: 'Email/username and password are required.' }, 400);
+
+    const { data: byEmail } = await sb.from('users').select('*').eq('email', identifier).maybeSingle();
+    const { data: byUser } = byEmail ? { data: null } : await sb.from('users').select('*').eq('username', identifier).maybeSingle();
+    const row = (byEmail ?? byUser) as Record<string, unknown> | null;
+    if (!row || !verifyPassword(password, String(row.password_hash))) {
+      return json({ error: 'Invalid credentials.' }, 401);
+    }
+    if (row.is_active === false || row.is_active === 0) {
+      return json({ error: 'Account is disabled.' }, 403);
+    }
+    const user = sanitizeUser(row);
+    const token = signJwt({ sub: user.id, email: user.email, role: user.role, ckcPlayerId: user.ckcPlayerId }, jwtSecret, 60 * 60 * 24 * 7);
+    return json({ mode: 'live_backend', storageEngine: 'supabase_postgres', token, user });
+  }
+
+  // Auth: Me
+  if (path === '/api/auth/me' && method === 'GET') {
+    const auth = await getAuthUser(request, env);
+    if (!auth) return json({ error: 'Authentication required.' }, 401);
+    const { data: row } = await sb.from('users').select('*').eq('id', auth.sub).maybeSingle();
+    if (!row) return json({ error: 'User not found.' }, 404);
+    return json({ mode: 'live_backend', storageEngine: 'supabase_postgres', user: sanitizeUser(row as Record<string, unknown>) });
+  }
+
+  // Forgot Password: Send OTP
+  if (path === '/api/auth/forgot-password/send-otp' && method === 'POST') {
+    const b = (await request.json().catch(() => ({}))) as { email?: string };
+    const email = String(b.email ?? '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: 'Valid email is required.' }, 400);
+    const { data: latest } = await sb
+      .from('email_otps')
+      .select('*')
+      .eq('email', email)
+      .eq('purpose', 'password_reset')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (latest && !(latest as { consumed_at?: string | null }).consumed_at) {
+      const avail = new Date((latest as { resend_available_at: string }).resend_available_at).getTime();
+      if (Date.now() < avail) {
+        return json({ error: 'Please wait before requesting a new reset code.', resendCooldownSeconds: Math.ceil((avail - Date.now()) / 1000) }, 429);
+      }
+    }
+    const { data: user } = await sb.from('users').select('id').eq('email', email).maybeSingle();
+    if (!user) return json({ ok: true, resendCooldownSeconds: 120, mailStatus: 'sent_zoho_smtp' });
+
+    const code = String(crypto.randomInt(100000, 1000000));
+    const now = new Date();
+    await sb.from('email_otps').insert({
+      id: `otp_${crypto.randomUUID()}`,
+      email,
+      purpose: 'password_reset',
+      code_hash: crypto.createHash('sha256').update(code).digest('hex'),
+      expires_at: new Date(now.getTime() + 10 * 60 * 1000).toISOString(),
+      resend_available_at: new Date(now.getTime() + 2 * 60 * 1000).toISOString(),
+      attempts: 0,
+      created_at: now.toISOString(),
+    });
+    const mail = await sendZohoSmtpWorker(smtp, { to: email, ...formatOtpEmail('password_reset', code, email) });
+    if (!mail.sent) return json({ error: mail.errorMessage || 'Failed to send reset email.' }, 502);
+    return json({ ok: true, resendCooldownSeconds: 120, mailStatus: mail.mailStatus });
+  }
+
+  // Forgot Password: Verify OTP
+  if (path === '/api/auth/forgot-password/verify-otp' && method === 'POST') {
+    const b = (await request.json().catch(() => ({}))) as { email?: string; otp?: string };
+    const email = String(b.email ?? '').trim().toLowerCase();
+    const otp = String(b.otp ?? '').trim();
+    const { data: rec } = await sb
+      .from('email_otps')
+      .select('*')
+      .eq('email', email)
+      .eq('purpose', 'password_reset')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (!rec) return json({ error: 'No reset code found.' }, 400);
+    const r = rec as { id: string; code_hash: string; expires_at: string; consumed_at: string | null; attempts: number };
+    if (r.consumed_at) return json({ error: 'Code already used.' }, 400);
+    if (new Date(r.expires_at).getTime() < Date.now()) return json({ error: 'Code expired.' }, 400);
+    if (r.attempts >= 5) return json({ error: 'Too many attempts.' }, 400);
+    await sb.from('email_otps').update({ attempts: r.attempts + 1 }).eq('id', r.id);
+    if (crypto.createHash('sha256').update(otp).digest('hex') !== r.code_hash) {
+      return json({ error: 'Incorrect reset code.' }, 400);
+    }
+    const nowIso = new Date().toISOString();
+    await sb.from('email_otps').update({ verified_at: nowIso, consumed_at: nowIso }).eq('id', r.id);
+    const resetToken = signJwt({ email, purpose: 'password_reset' }, jwtSecret, 15 * 60);
+    return json({ verified: true, resetToken });
+  }
+
+  // Forgot Password: Reset
+  if (path === '/api/auth/forgot-password/reset' && method === 'POST') {
+    const b = (await request.json().catch(() => ({}))) as { email?: string; resetToken?: string; newPassword?: string };
+    const email = String(b.email ?? '').trim().toLowerCase();
+    const resetToken = String(b.resetToken ?? '').trim();
+    const newPassword = String(b.newPassword ?? '');
+    if (newPassword.length < 8) return json({ error: 'New password must be at least 8 characters.' }, 400);
+    const verified = verifyJwt<{ email: string; purpose: string }>(resetToken, jwtSecret);
+    if (!verified || verified.purpose !== 'password_reset' || verified.email !== email) {
+      return json({ error: 'Invalid or expired reset token.' }, 401);
+    }
+    await sb.from('users').update({ password_hash: hashPassword(newPassword) }).eq('email', email);
+    return json({ ok: true });
+  }
+
+  // Player Portal
+  if (path === '/api/player/portal' && method === 'GET') {
+    const auth = await getAuthUser(request, env);
+    if (!auth) return json({ error: 'Authentication required.' }, 401);
+    const { data: userRow } = await sb.from('users').select('*').eq('id', auth.sub).maybeSingle();
+    if (!userRow) return json({ error: 'Player not found.' }, 404);
+    const profile = sanitizeUser(userRow as Record<string, unknown>);
+    const [regsRes, resultsRes, toursRes, annRes, waitRes, inqRes] = await Promise.all([
+      sb.from('tournament_registrations').select('*').or(`user_id.eq.${profile.id},email.eq.${profile.email}`),
+      sb.from('tournament_results').select('*').eq('is_published', true),
+      sb.from('tournaments').select('*').neq('status', 'draft'),
+      sb.from('announcements').select('*').order('created_at', { ascending: false }),
+      sb.from('academy_waitlist').select('*').eq('email', profile.email),
+      sb.from('inquiries').select('*').eq('email', profile.email),
+    ]);
+    const regs = (regsRes.data ?? []) as Array<Record<string, unknown>>;
+    const allResults = (resultsRes.data ?? []) as Array<Record<string, unknown>>;
+    const myResults = allResults.filter(
+      (r) => String(r.ckc_player_id ?? '').toUpperCase() === profile.ckcPlayerId.toUpperCase()
+    );
+    return json({
+      profile,
+      photoDataUrl: null,
+      stats: {
+        totalTournamentsPlayed: new Set(myResults.map((r) => r.tournament_id)).size,
+        upcomingTournaments: (toursRes.data ?? []).length,
+        confirmedRegistrations: regs.filter((r) => r.payment_status === 'paid_verified').length,
+        totalWins: 0,
+        totalDraws: 0,
+        totalLosses: 0,
+        bestTournamentRank: myResults.length > 0 ? Math.min(...myResults.map((r) => Number(r.rank_position))) : null,
+        totalMedals: myResults.filter((r) => Number(r.rank_position) <= 10).length,
+        certificatesEarned: myResults.filter((r) => Boolean(r.certificate_code)).length,
+        academyCoursesEnrolled: (waitRes.data ?? []).length,
+        learningProgressPct: 0,
+        pendingPayments: regs.filter((r) => r.payment_status === 'pending_payment').length,
+      },
+      registrations: regs,
+      results: myResults,
+      leaderboard: [],
+      tournaments: toursRes.data ?? [],
+      announcements: (annRes.data ?? []).map((a: Record<string, unknown>) => ({
+        id: a.id,
+        category: a.category,
+        title: a.title,
+        dateLabel: a.date_label,
+        statusTag: a.status_tag,
+        summary: a.summary,
+        details: parseJsonArray(a.details_json as string | null),
+      })),
+      academyWaitlist: waitRes.data ?? [],
+      inquiries: inqRes.data ?? [],
+    });
+  }
+
+  // Player Profile Update & Change Password
+  if (path === '/api/player/profile' && method === 'PATCH') {
+    const auth = await getAuthUser(request, env);
+    if (!auth) return json({ error: 'Authentication required.' }, 401);
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const { data: updated, error } = await sb
+      .from('users')
+      .update({
+        phone: b.phone ? String(b.phone).trim() : null,
+        district: b.district ? String(b.district).trim() : null,
+        state: b.state ? String(b.state).trim() : null,
+        address: b.address ? String(b.address).trim() : null,
+      })
+      .eq('id', auth.sub)
+      .select('*')
+      .single();
+    if (error) return json({ error: error.message }, 400);
+    return json({ profile: sanitizeUser(updated as Record<string, unknown>) });
+  }
+
+  if (path === '/api/player/change-password' && method === 'POST') {
+    const auth = await getAuthUser(request, env);
+    if (!auth) return json({ error: 'Authentication required.' }, 401);
+    const b = (await request.json().catch(() => ({}))) as { currentPassword?: string; newPassword?: string };
+    if (!b.currentPassword || !b.newPassword || b.newPassword.length < 8) {
+      return json({ error: 'Current password and new password (8+ chars) are required.' }, 400);
+    }
+    const { data: row } = await sb.from('users').select('password_hash').eq('id', auth.sub).maybeSingle();
+    if (!row || !verifyPassword(b.currentPassword, String((row as { password_hash: string }).password_hash))) {
+      return json({ error: 'Current password is incorrect.' }, 401);
+    }
+    await sb.from('users').update({ password_hash: hashPassword(b.newPassword) }).eq('id', auth.sub);
+    return json({ ok: true });
+  }
+
+  // Public Inquiries & Academy Waitlist
+  if (path === '/api/inquiries' && method === 'POST') {
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const id = `inq_${crypto.randomUUID()}`;
+    const nowIso = new Date().toISOString();
+    const { error } = await sb.from('inquiries').insert({
+      id,
+      name: String(b.name ?? '').trim(),
+      email: String(b.email ?? '').trim().toLowerCase(),
+      phone: String(b.phone ?? '').trim(),
+      organization: String(b.organization ?? '').trim(),
+      category: String(b.category ?? 'General Inquiry'),
+      target_mailbox: String(b.targetMailbox ?? 'business@chessknightclub.in'),
+      message: String(b.message ?? '').trim(),
+      status: 'open',
+      mail_status: 'stored_db',
+      created_at: nowIso,
+    });
+    if (error) return json({ error: error.message }, 400);
+    return json({ id, submittedAtIso: nowIso, deliveryMode: 'live_backend' }, 201);
+  }
+
+  return json({ error: `Endpoint ${method} ${path} is not available on Cloudflare Worker without BACKEND_ORIGIN.` }, 404);
 }
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
-    // Forward all /api/* requests to the configured Node.js Express backend origin
     if (url.pathname.startsWith('/api/')) {
       const backendOrigin = (env.BACKEND_ORIGIN ?? '').trim().replace(/\/+$/, '');
-      if (!backendOrigin) {
-        return new Response(
-          JSON.stringify({
-            error:
-              'Backend server URL (BACKEND_ORIGIN) is not configured yet on Cloudflare Worker chessknightclub2.',
-          }),
-          {
-            status: 503,
-            headers: { 'Content-Type': 'application/json' },
-          }
+      if (backendOrigin) {
+        const targetUrl = `${backendOrigin}${url.pathname}${url.search}`;
+        const proxyHeaders = new Headers(request.headers);
+        proxyHeaders.set('X-Forwarded-Host', url.host);
+        proxyHeaders.set('X-Forwarded-Proto', url.protocol.replace(':', ''));
+        proxyHeaders.delete('host');
+
+        const init: RequestInit = {
+          method: request.method,
+          headers: proxyHeaders,
+          redirect: 'manual',
+        };
+        if (request.method !== 'GET' && request.method !== 'HEAD') {
+          init.body = request.body;
+        }
+        return fetch(targetUrl, init);
+      }
+
+      try {
+        return await handleApi(request, env);
+      } catch (err) {
+        return json(
+          { error: err instanceof Error ? err.message : 'Cloudflare Worker API error.' },
+          500
         );
       }
-
-      const targetUrl = `${backendOrigin}${url.pathname}${url.search}`;
-      const proxyHeaders = new Headers(request.headers);
-      proxyHeaders.set('X-Forwarded-Host', url.host);
-      proxyHeaders.set('X-Forwarded-Proto', url.protocol.replace(':', ''));
-      proxyHeaders.delete('host');
-
-      const init: RequestInit = {
-        method: request.method,
-        headers: proxyHeaders,
-        redirect: 'manual',
-      };
-
-      if (request.method !== 'GET' && request.method !== 'HEAD') {
-        init.body = request.body;
-      }
-
-      return fetch(targetUrl, init);
     }
 
     return env.ASSETS.fetch(request);

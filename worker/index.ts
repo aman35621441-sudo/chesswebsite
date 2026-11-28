@@ -975,6 +975,42 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
     const puzzleAttempts = (paRes.data ?? []) as Array<Record<string, unknown>>;
     const mySolvedIds = Array.from(new Set(puzzleAttempts.filter((a) => a.user_id === profile.id && a.solved).map((a) => String(a.puzzle_id))));
     const myPuzzleScore = puzzleAttempts.filter((a) => a.user_id === profile.id).reduce((s, a) => s + Number(a.points_earned ?? 0), 0);
+
+    // Academy Leaderboard & Badges (Phase 3)
+    const leaderMap = new Map<string, { studentName: string; ckcPlayerId: string | null; points: number }>();
+    for (const a of puzzleAttempts) {
+      if (!a.solved) continue;
+      const uid = String(a.user_id);
+      const cur = leaderMap.get(uid) ?? {
+        studentName: uid === profile.id ? profile.fullName : `Player ${String(a.ckc_player_id || uid.slice(0, 6))}`,
+        ckcPlayerId: (a.ckc_player_id as string | null) ?? null,
+        points: 0,
+      };
+      cur.points += Number(a.points_earned ?? 0);
+      leaderMap.set(uid, cur);
+    }
+    const academyLeaderboard = Array.from(leaderMap.values())
+      .sort((a, b) => b.points - a.points)
+      .slice(0, 15)
+      .map((x, idx) => ({ rank: idx + 1, ...x }));
+
+    const totalCompletedLessons = academyEnrollments.reduce((s, e) => s + e.completedLessonIds.length, 0);
+    const quizAttempts = (qaRes.data ?? []) as Array<Record<string, unknown>>;
+    const passedQuizzes = quizAttempts.filter((q) => q.passed).length;
+    const myCerts = (certRes.data ?? []) as Array<Record<string, unknown>>;
+    const academyBadges = [
+      { id: 'first_lesson', title: 'First Lesson', description: 'Complete your first Academy lesson', earned: totalCompletedLessons >= 1 },
+      { id: 'puzzle_solver', title: 'Tactical Solver', description: 'Solve your first tactical puzzle', earned: mySolvedIds.length >= 1 },
+      { id: 'quiz_master', title: 'Quiz Passer', description: 'Pass an Academy quiz or final exam', earned: passedQuizzes >= 1 },
+      { id: 'enrolled', title: 'Academy Scholar', description: 'Enroll in a CKC Academy batch', earned: academyEnrollments.length >= 1 },
+      { id: 'graduate', title: 'CKC Graduate', description: 'Earn an official Academy Certificate', earned: myCerts.length >= 1 },
+    ];
+    const academySkills = {
+      tactics: Math.min(100, mySolvedIds.length * 20 + passedQuizzes * 15),
+      openings: Math.min(100, totalCompletedLessons * 15),
+      endgames: Math.min(100, totalCompletedLessons * 12),
+      fundamentals: Math.min(100, avgProgressPct),
+    };
     const myResults = allResults.filter(
       (r) => String(r.ckc_player_id ?? '').toUpperCase() === profile.ckcPlayerId.toUpperCase()
     );
@@ -1049,7 +1085,9 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
       academyQuizzes: qzRes.data ?? [],
       academyQuizAttempts: qaRes.data ?? [],
       academyCertificates: certRes.data ?? [],
-      academyLeaderboard: [],
+      academyLeaderboard,
+      academyBadges,
+      academySkills,
       inquiries: inqRes.data ?? [],
     });
   }

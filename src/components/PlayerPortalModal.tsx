@@ -1250,6 +1250,37 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
 
             {activeTab === 'learning_progress' && (
               <div className="space-y-4 text-xs">
+                {/* Phase 3: Skill Tracker & Achievements */}
+                <div className="grid gap-4 lg:grid-cols-2">
+                  <div className="liquid-glass-subtle rounded-2xl border border-white/15 p-5 space-y-3">
+                    <h4 className="font-display text-base font-bold text-white">Skill Tracker</h4>
+                    {[
+                      { label: 'Tactics', val: portal?.academySkills?.tactics ?? 0 },
+                      { label: 'Openings', val: portal?.academySkills?.openings ?? 0 },
+                      { label: 'Endgames', val: portal?.academySkills?.endgames ?? 0 },
+                      { label: 'Fundamentals', val: portal?.academySkills?.fundamentals ?? 0 },
+                    ].map((s) => (
+                      <div key={s.label} className="space-y-1">
+                        <div className="flex justify-between text-zinc-300"><span>{s.label}</span><span>{s.val}%</span></div>
+                        <div className="h-1.5 w-full rounded-full bg-white/10"><div className="h-full rounded-full bg-white" style={{ width: `${s.val}%` }} /></div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="liquid-glass-subtle rounded-2xl border border-white/15 p-5 space-y-2">
+                    <h4 className="font-display text-base font-bold text-white">Achievements &amp; Badges</h4>
+                    {(portal?.academyBadges ?? []).map((b) => (
+                      <div key={b.id} className={`flex items-center justify-between rounded-xl px-3 py-2 ${b.earned ? 'bg-white/10 text-white' : 'bg-white/[0.03] text-zinc-500'}`}>
+                        <div>
+                          <p className="font-semibold">{b.title}</p>
+                          <p className="text-[11px]">{b.description}</p>
+                        </div>
+                        <span className="font-mono-id text-[10px] uppercase">{b.earned ? 'Earned ✓' : 'Locked'}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
                 {(portal?.academyEnrollments ?? []).length === 0 ? (
                   <div className="liquid-glass-subtle rounded-2xl border border-white/12 p-5 text-zinc-300">
                     Your attendance records and learning progress will appear here once enrolled in an Academy batch.
@@ -1334,6 +1365,19 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
                       <div key={c.id} className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-2">
                         <span>{c.course_title} — <strong className="font-mono-id">{c.certificate_code}</strong></span>
                         <span className="text-emerald-300">Verified</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Phase 3: Academy Leaderboard */}
+                {(portal?.academyLeaderboard ?? []).length > 0 && (
+                  <div className="liquid-glass-subtle rounded-2xl border border-white/15 p-5 space-y-2">
+                    <h4 className="font-display text-base font-bold text-white">Academy Leaderboard</h4>
+                    {portal!.academyLeaderboard!.map((row) => (
+                      <div key={`${row.rank}-${row.studentName}`} className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-2">
+                        <span>#{row.rank} {row.studentName}</span>
+                        <span className="font-mono-id font-bold text-white">{row.points} pts</span>
                       </div>
                     ))}
                   </div>

@@ -777,6 +777,8 @@ export interface PlayerPortalResponse {
   academyQuizAttempts?: AcademyQuizAttemptRecord[];
   academyCertificates?: AcademyCertificateRecord[];
   academyLeaderboard?: Array<{ rank: number; studentName: string; ckcPlayerId: string | null; points: number }>;
+  academyBadges?: Array<{ id: string; title: string; description: string; earned: boolean }>;
+  academySkills?: { tactics: number; openings: number; endgames: number; fundamentals: number };
   inquiries: AdminInquiryRow[];
 }
 
@@ -998,6 +1000,20 @@ export interface AdminAcademyStateResponse {
   coupons?: AcademyCouponRecord[];
   certificates?: AcademyCertificateRecord[];
   reviews?: AcademyReviewRecord[];
+  analytics?: {
+    activeStudents: number;
+    paidEnrollments: number;
+    pendingEnrollments: number;
+    academyRevenueInr: number;
+    avgAttendancePct: number;
+    certificatesIssued: number;
+    puzzlesCount: number;
+  };
+  academySettings?: {
+    minAttendanceForCertPct: number;
+    minQuizForCertPct: number;
+    allowSelfEnrollment: boolean;
+  };
   waitlist: AdminWaitlistRow[];
   coaches: PlayerProfile[];
 }

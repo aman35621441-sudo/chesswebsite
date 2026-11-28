@@ -32,6 +32,7 @@ type AcademySubTab =
   | 'assignments'
   | 'attendance'
   | 'phase2'
+  | 'analytics'
   | 'waitlist';
 
 export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onError }) => {
@@ -296,6 +297,7 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
             { id: 'assignments', label: `Homework (${assignments.length})`, icon: ClipboardList },
             { id: 'attendance', label: 'Attendance', icon: CheckCircle2 },
             { id: 'phase2', label: 'Puzzles, Library & Certs', icon: BookOpen },
+            { id: 'analytics', label: 'Analytics & Settings', icon: GraduationCap },
             { id: 'waitlist', label: `Waitlist (${waitlist.length})`, icon: Users },
           ].map((t) => {
             const Icon = t.icon;
@@ -903,6 +905,31 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                 </button>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* PHASE 3: ACADEMY ANALYTICS, FINANCIALS & SETTINGS */}
+      {subTab === 'analytics' && (
+        <div className="space-y-4 text-xs">
+          <div className="grid gap-3 sm:grid-cols-4">
+            {[
+              { label: 'Active Students', val: data?.analytics?.activeStudents ?? 0 },
+              { label: 'Academy Revenue', val: `₹${(data?.analytics?.academyRevenueInr ?? 0).toLocaleString('en-IN')}` },
+              { label: 'Avg Attendance', val: `${data?.analytics?.avgAttendancePct ?? 0}%` },
+              { label: 'Certificates Issued', val: data?.analytics?.certificatesIssued ?? 0 },
+            ].map((k) => (
+              <div key={k.label} className="liquid-glass rounded-2xl p-4">
+                <p className="text-zinc-400">{k.label}</p>
+                <p className="mt-1 font-display text-xl font-bold text-white">{k.val}</p>
+              </div>
+            ))}
+          </div>
+          <div className="liquid-glass rounded-2xl p-5 space-y-2 max-w-lg">
+            <h4 className="font-display text-sm font-bold text-white">Academy Rules &amp; Certificate Criteria</h4>
+            <p className="text-zinc-300">Minimum Attendance for Certificate: <strong>{data?.academySettings?.minAttendanceForCertPct ?? 75}%</strong></p>
+            <p className="text-zinc-300">Minimum Quiz Score for Certificate: <strong>{data?.academySettings?.minQuizForCertPct ?? 60}%</strong></p>
+            <p className="text-zinc-300">Student Self-Enrollment: <strong>{data?.academySettings?.allowSelfEnrollment !== false ? 'Enabled' : 'Disabled'}</strong></p>
           </div>
         </div>
       )}

@@ -777,11 +777,30 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
       sb.from('academy_waitlist').select('*').order('created_at', { ascending: false }),
       sb.from('users').select('*').in('role', ['coach', 'admin']),
     ]);
+    const courses = (cRes.data ?? []) as Array<Record<string, unknown>>;
+    const enrollments = (eRes.data ?? []) as Array<Record<string, unknown>>;
+    const attendance = (aRes.data ?? []) as Array<Record<string, unknown>>;
+    const certs = (certRes.data ?? []) as Array<Record<string, unknown>>;
+    const paidEnrollments = enrollments.filter((e) => e.payment_status === 'paid').length;
+    const academyRevenueInr = enrollments
+      .filter((e) => e.payment_status === 'paid')
+      .reduce((sum, e) => {
+        const crs = courses.find((c) => c.id === e.course_id);
+        return sum + Number((crs as { fee_inr?: number } | undefined)?.fee_inr ?? 0);
+      }, 0);
+    const presentCount = attendance.filter((a) => a.status === 'present' || a.status === 'late').length;
+    const avgAttendancePct = attendance.length > 0 ? Math.round((presentCount / attendance.length) * 100) : 0;
+    const academySettings = await getSettingJson(sb, 'academy_settings', {
+      minAttendanceForCertPct: 75,
+      minQuizForCertPct: 60,
+      allowSelfEnrollment: true,
+    });
+
     return json({
-      courses: cRes.data ?? [],
+      courses,
       batches: bRes.data ?? [],
-      enrollments: eRes.data ?? [],
-      attendance: aRes.data ?? [],
+      enrollments,
+      attendance,
       modules: mRes.data ?? [],
       lessons: lRes.data ?? [],
       assignments: asRes.data ?? [],
@@ -790,11 +809,28 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
       library: libRes.data ?? [],
       quizzes: qzRes.data ?? [],
       coupons: cpnRes.data ?? [],
-      certificates: certRes.data ?? [],
+      certificates: certs,
       reviews: revRes.data ?? [],
+      analytics: {
+        activeStudents: enrollments.filter((e) => e.enrollment_status === 'active').length,
+        paidEnrollments,
+        pendingEnrollments: enrollments.filter((e) => e.payment_status === 'pending').length,
+        academyRevenueInr,
+        avgAttendancePct,
+        certificatesIssued: certs.filter((c) => !c.revoked).length,
+        puzzlesCount: (puzRes.data ?? []).length,
+      },
+      academySettings,
       waitlist: wRes.data ?? [],
       coaches: (uRes.data ?? []).map((u) => ctx.sanitizeUser(u as Record<string, unknown>)),
     });
+  }
+
+  if (path === '/api/admin/academy/settings' && method === 'PATCH') {
+    if (!hasPanelAccess(auth, 'academy')) return json({ error: 'Permission denied.' }, 403);
+    const b = (await request.json().catch(() => ({}))) as { settings?: Record<string, unknown> };
+    if (b.settings) await setSettingJson(sb, 'academy_settings', b.settings);
+    return json({ ok: true });
   }
 
   // Phase 2 Admin endpoints: Puzzles, Library, Quizzes, Coupons, Certificates

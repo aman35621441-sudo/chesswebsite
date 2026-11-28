@@ -1135,6 +1135,10 @@ export const ckcService = {
     issueAcademyCertificate(enrollmentId: string): Promise<{ certificate: AcademyCertificateRecord }> {
       return apiRequest('/api/admin/academy/certificates/issue', { method: 'POST', body: JSON.stringify({ enrollmentId }) });
     },
+
+    saveAcademySettings(settings: { minAttendanceForCertPct: number; minQuizForCertPct: number; allowSelfEnrollment: boolean }): Promise<{ ok: boolean }> {
+      return apiRequest('/api/admin/academy/settings', { method: 'PATCH', body: JSON.stringify({ settings }) });
+    },
   },
 
   playerApi: {

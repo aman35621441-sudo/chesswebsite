@@ -32,7 +32,6 @@ import {
   AdminInquiryRow,
   AdminOverviewResponse,
   AdminRegistrationRow,
-  AdminWaitlistRow,
   AnnouncementCategory,
   AnnouncementItem,
   AuditLogRow,
@@ -112,7 +111,6 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
   const [players, setPlayers] = useState<PlayerProfile[]>([]);
   const [registrations, setRegistrations] = useState<AdminRegistrationRow[]>([]);
   const [inquiries, setInquiries] = useState<AdminInquiryRow[]>([]);
-  const [waitlist, setWaitlist] = useState<AdminWaitlistRow[]>([]);
   const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([]);
   const [teamMembers, setTeamMembers] = useState<PlayerProfile[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogRow[]>([]);
@@ -170,9 +168,6 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
       }
       if (canAccess('inquiries')) {
         tasks.push(ckcService.adminApi.getInquiries().then(setInquiries));
-      }
-      if (canAccess('academy')) {
-        tasks.push(ckcService.adminApi.getWaitlist().then(setWaitlist));
       }
       if (canAccess('announcements')) {
         tasks.push(ckcService.getAnnouncements().then(setAnnouncements));

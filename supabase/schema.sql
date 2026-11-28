@@ -403,38 +403,55 @@ GRANT ALL ON TABLE public.tournament_results TO service_role;
 GRANT ALL ON TABLE public.email_otps TO service_role;
 
 -- Explicit service_role-only RLS policies (anon & authenticated remain denied)
+DROP POLICY IF EXISTS "service_role_only_player_id_sequences" ON public.player_id_sequences;
 CREATE POLICY "service_role_only_player_id_sequences"
   ON public.player_id_sequences FOR ALL TO service_role USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "service_role_only_users" ON public.users;
 CREATE POLICY "service_role_only_users"
   ON public.users FOR ALL TO service_role USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "service_role_only_tournament_registrations" ON public.tournament_registrations;
 CREATE POLICY "service_role_only_tournament_registrations"
   ON public.tournament_registrations FOR ALL TO service_role USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "service_role_only_finance_ledger" ON public.finance_ledger;
 CREATE POLICY "service_role_only_finance_ledger"
   ON public.finance_ledger FOR ALL TO service_role USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "service_role_only_academy_waitlist" ON public.academy_waitlist;
 CREATE POLICY "service_role_only_academy_waitlist"
   ON public.academy_waitlist FOR ALL TO service_role USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "service_role_only_inquiries" ON public.inquiries;
 CREATE POLICY "service_role_only_inquiries"
   ON public.inquiries FOR ALL TO service_role USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "service_role_only_announcements" ON public.announcements;
 CREATE POLICY "service_role_only_announcements"
   ON public.announcements FOR ALL TO service_role USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "service_role_only_audit_logs" ON public.audit_logs;
 CREATE POLICY "service_role_only_audit_logs"
   ON public.audit_logs FOR ALL TO service_role USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "service_role_only_tournaments" ON public.tournaments;
 CREATE POLICY "service_role_only_tournaments"
   ON public.tournaments FOR ALL TO service_role USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "service_role_only_tournament_categories" ON public.tournament_categories;
 CREATE POLICY "service_role_only_tournament_categories"
   ON public.tournament_categories FOR ALL TO service_role USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "service_role_only_expenses" ON public.expenses;
 CREATE POLICY "service_role_only_expenses"
   ON public.expenses FOR ALL TO service_role USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "service_role_only_finance_income" ON public.finance_income;
 CREATE POLICY "service_role_only_finance_income"
   ON public.finance_income FOR ALL TO service_role USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "service_role_only_refunds" ON public.refunds;
 CREATE POLICY "service_role_only_refunds"
   ON public.refunds FOR ALL TO service_role USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "service_role_only_site_settings" ON public.site_settings;
 CREATE POLICY "service_role_only_site_settings"
   ON public.site_settings FOR ALL TO service_role USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "service_role_only_email_campaigns" ON public.email_campaigns;
 CREATE POLICY "service_role_only_email_campaigns"
   ON public.email_campaigns FOR ALL TO service_role USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "service_role_only_tournament_results" ON public.tournament_results;
 CREATE POLICY "service_role_only_tournament_results"
   ON public.tournament_results FOR ALL TO service_role USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "service_role_only_email_otps" ON public.email_otps;
 CREATE POLICY "service_role_only_email_otps"
   ON public.email_otps FOR ALL TO service_role USING (true) WITH CHECK (true);
 

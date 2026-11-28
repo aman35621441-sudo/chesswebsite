@@ -3,6 +3,9 @@
   "name": "chessknightclub2",
   "main": "worker/index.ts",
   "compatibility_date": "2026-11-27",
+  "build": {
+    "command": "npm run build"
+  },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

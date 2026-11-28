@@ -516,6 +516,9 @@ ALTER TABLE public.academy_courses ADD COLUMN IF NOT EXISTS banner_url TEXT;
 ALTER TABLE public.academy_courses ADD COLUMN IF NOT EXISTS expiry_date TEXT;
 ALTER TABLE public.academy_courses ADD COLUMN IF NOT EXISTS coach_name TEXT;
 
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS photo_url TEXT;
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS show_on_website BOOLEAN NOT NULL DEFAULT TRUE;
+
 CREATE TABLE IF NOT EXISTS public.academy_batches (
   id TEXT PRIMARY KEY,
   course_id TEXT NOT NULL REFERENCES public.academy_courses(id) ON DELETE CASCADE,

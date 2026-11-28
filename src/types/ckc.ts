@@ -38,6 +38,8 @@ export interface PlayerProfile {
   state?: string;
   address?: string;
   photoUploaded?: boolean;
+  photoUrl?: string | null;
+  showOnWebsite?: boolean;
   aadhaarUploaded?: boolean;
   photoPath?: string;
   aadhaarPhotoPath?: string;

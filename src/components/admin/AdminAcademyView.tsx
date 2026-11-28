@@ -865,17 +865,32 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
         <div className="grid gap-4 lg:grid-cols-2">
           <form onSubmit={handleEnroll} className="liquid-glass rounded-2xl p-5 space-y-3 text-xs">
             <h4 className="font-display text-base font-bold text-white">Enroll Student in Batch</h4>
-            <select required value={enrollBatchId} onChange={(e) => setEnrollBatchId(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2">
-              <option value="" className="bg-zinc-950">Select Batch *</option>
-              {batches.map((b) => (
-                <option key={b.id} value={b.id} className="bg-zinc-950">{b.name} ({b.coach_name})</option>
-              ))}
-            </select>
-            <input required placeholder="Student Name *" value={studentName} onChange={(e) => setStudentName(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
-            <input required type="email" placeholder="Student Email *" value={studentEmail} onChange={(e) => setStudentEmail(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Batch *</label>
+              <select required value={enrollBatchId} onChange={(e) => setEnrollBatchId(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2">
+                <option value="" className="bg-zinc-950">Select Batch *</option>
+                {batches.map((b) => (
+                  <option key={b.id} value={b.id} className="bg-zinc-950">{b.name} ({b.coach_name})</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Student Full Name *</label>
+              <input required placeholder="e.g. Aarav Sharma" value={studentName} onChange={(e) => setStudentName(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Student Email *</label>
+              <input required type="email" placeholder="student@example.com" value={studentEmail} onChange={(e) => setStudentEmail(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+            </div>
             <div className="grid grid-cols-2 gap-2">
-              <input placeholder="Phone" value={studentPhone} onChange={(e) => setStudentPhone(e.target.value)} className="liquid-glass-input rounded-xl px-3 py-2" />
-              <input placeholder="CKC Player ID (optional)" value={studentCkcId} onChange={(e) => setStudentCkcId(e.target.value)} className="liquid-glass-input rounded-xl px-3 py-2" />
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Phone / WhatsApp</label>
+                <input placeholder="+91 98XXXXXXXX" value={studentPhone} onChange={(e) => setStudentPhone(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">CKC Player ID (Optional)</label>
+                <input placeholder="CKC-2026-0001" value={studentCkcId} onChange={(e) => setStudentCkcId(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+              </div>
             </div>
             <button type="submit" className="rounded-full bg-white px-5 py-2 font-bold text-black">Enroll Student</button>
           </form>
@@ -903,14 +918,23 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
               <Download className="h-3.5 w-3.5" /> Export CSV
             </button>
           </div>
-          <div className="grid gap-2 sm:grid-cols-3">
-            <select value={attBatchId} onChange={(e) => setAttBatchId(e.target.value)} className="liquid-glass-input rounded-xl px-3 py-2">
-              {batches.map((b) => (
-                <option key={b.id} value={b.id} className="bg-zinc-950">{b.name}</option>
-              ))}
-            </select>
-            <input type="date" value={attDate} onChange={(e) => setAttDate(e.target.value)} className="liquid-glass-input rounded-xl px-3 py-2" />
-            <input placeholder="Session Topic" value={attTopic} onChange={(e) => setAttTopic(e.target.value)} className="liquid-glass-input rounded-xl px-3 py-2" />
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Select Batch</label>
+              <select value={attBatchId} onChange={(e) => setAttBatchId(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2">
+                {batches.map((b) => (
+                  <option key={b.id} value={b.id} className="bg-zinc-950">{b.name}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Session Date</label>
+              <input type="date" value={attDate} onChange={(e) => setAttDate(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Session Topic</label>
+              <input placeholder="e.g. Sicilian Defense Basics" value={attTopic} onChange={(e) => setAttTopic(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+            </div>
           </div>
 
           <div className="space-y-2">
@@ -960,10 +984,16 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
               className="liquid-glass rounded-2xl p-4 space-y-2.5"
             >
               <h4 className="font-display text-sm font-bold text-white">1. Add Course Module</h4>
-              <select required value={modCourseId} onChange={(e) => setModCourseId(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2">
-                {courses.map((c) => <option key={c.id} value={c.id} className="bg-zinc-950">{c.title}</option>)}
-              </select>
-              <input required placeholder="Module Title *" value={modTitle} onChange={(e) => setModTitle(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Course *</label>
+                <select required value={modCourseId} onChange={(e) => setModCourseId(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2">
+                  {courses.map((c) => <option key={c.id} value={c.id} className="bg-zinc-950">{c.title}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Module Title *</label>
+                <input required placeholder="e.g. Module 1: Opening Principles" value={modTitle} onChange={(e) => setModTitle(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+              </div>
               <button type="submit" className="rounded-full bg-white px-4 py-1.5 font-bold text-black">Add Module</button>
             </form>
 
@@ -988,22 +1018,40 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
               className="liquid-glass rounded-2xl p-4 space-y-2.5"
             >
               <h4 className="font-display text-sm font-bold text-white">2. Add Lesson</h4>
-              <select required value={lesModuleId} onChange={(e) => setLesModuleId(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2">
-                <option value="" className="bg-zinc-950">Select Module *</option>
-                {modules.map((m) => <option key={m.id} value={m.id} className="bg-zinc-950">{m.title}</option>)}
-              </select>
-              <div className="grid grid-cols-2 gap-2">
-                <input required placeholder="Lesson Title *" value={lesTitle} onChange={(e) => setLesTitle(e.target.value)} className="liquid-glass-input rounded-xl px-3 py-2" />
-                <select value={lesType} onChange={(e) => setLesType(e.target.value as 'video' | 'live' | 'text' | 'interactive')} className="liquid-glass-input rounded-xl px-3 py-2">
-                  <option value="video" className="bg-zinc-950">Video</option>
-                  <option value="live" className="bg-zinc-950">Live</option>
-                  <option value="text" className="bg-zinc-950">Text / Notes</option>
-                  <option value="interactive" className="bg-zinc-950">Interactive / PGN</option>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Module *</label>
+                <select required value={lesModuleId} onChange={(e) => setLesModuleId(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2">
+                  <option value="" className="bg-zinc-950">Select Module *</option>
+                  {modules.map((m) => <option key={m.id} value={m.id} className="bg-zinc-950">{m.title}</option>)}
                 </select>
               </div>
-              <input placeholder="Learning Objective" value={lesObjective} onChange={(e) => setLesObjective(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
-              <input placeholder="Video / Resource URL (optional)" value={lesVideoUrl} onChange={(e) => setLesVideoUrl(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
-              <textarea rows={2} placeholder="Lesson Content / Notes" value={lesContent} onChange={(e) => setLesContent(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Lesson Title *</label>
+                  <input required placeholder="e.g. Controlling the Center" value={lesTitle} onChange={(e) => setLesTitle(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Lesson Type</label>
+                  <select value={lesType} onChange={(e) => setLesType(e.target.value as 'video' | 'live' | 'text' | 'interactive')} className="liquid-glass-input w-full rounded-xl px-3 py-2">
+                    <option value="video" className="bg-zinc-950">Video</option>
+                    <option value="live" className="bg-zinc-950">Live</option>
+                    <option value="text" className="bg-zinc-950">Text / Notes</option>
+                    <option value="interactive" className="bg-zinc-950">Interactive / PGN</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Learning Objective</label>
+                <input placeholder="What the student will master" value={lesObjective} onChange={(e) => setLesObjective(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Video / Resource URL (Optional)</label>
+                <input placeholder="https://..." value={lesVideoUrl} onChange={(e) => setLesVideoUrl(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Lesson Content / Notes</label>
+                <textarea rows={2} placeholder="Lesson notes or PGN commentary..." value={lesContent} onChange={(e) => setLesContent(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+              </div>
               <button type="submit" className="rounded-full bg-white px-4 py-1.5 font-bold text-black">Add Lesson</button>
             </form>
           </div>
@@ -1046,12 +1094,24 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
             className="liquid-glass rounded-2xl p-4 space-y-2.5 h-fit"
           >
             <h4 className="font-display text-sm font-bold text-white">Create Homework / Assignment</h4>
-            <select required value={asgBatchId} onChange={(e) => setAsgBatchId(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2">
-              {batches.map((b) => <option key={b.id} value={b.id} className="bg-zinc-950">{b.name}</option>)}
-            </select>
-            <input required placeholder="Assignment Title *" value={asgTitle} onChange={(e) => setAsgTitle(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
-            <input type="date" value={asgDueDate} onChange={(e) => setAsgDueDate(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
-            <textarea rows={3} required placeholder="Instructions / Puzzle / PGN *" value={asgInstructions} onChange={(e) => setAsgInstructions(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Batch *</label>
+              <select required value={asgBatchId} onChange={(e) => setAsgBatchId(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2">
+                {batches.map((b) => <option key={b.id} value={b.id} className="bg-zinc-950">{b.name}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Assignment Title *</label>
+              <input required placeholder="e.g. Endgame Rook & Pawn Study" value={asgTitle} onChange={(e) => setAsgTitle(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Submission Deadline</label>
+              <input type="date" value={asgDueDate} onChange={(e) => setAsgDueDate(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Instructions / Puzzle / PGN *</label>
+              <textarea rows={3} required placeholder="Enter homework instructions or PGN..." value={asgInstructions} onChange={(e) => setAsgInstructions(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+            </div>
             <button type="submit" className="rounded-full bg-white px-4 py-1.5 font-bold text-black">Assign Homework</button>
           </form>
 
@@ -1114,18 +1174,30 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
             className="liquid-glass rounded-2xl p-4 space-y-2.5"
           >
             <h4 className="font-display text-sm font-bold text-white">Add Tactical Puzzle</h4>
-            <input required placeholder="Puzzle Title (e.g. Scholar's Mate)" value={puzTitle} onChange={(e) => setPuzTitle(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
-            <div className="grid grid-cols-2 gap-2">
-              <select value={puzMotif} onChange={(e) => setPuzMotif(e.target.value)} className="liquid-glass-input rounded-xl px-3 py-2">
-                <option value="fork" className="bg-zinc-950">Fork</option>
-                <option value="pin" className="bg-zinc-950">Pin</option>
-                <option value="skewer" className="bg-zinc-950">Skewer</option>
-                <option value="mate_in_1" className="bg-zinc-950">Mate in 1</option>
-                <option value="mate_in_2" className="bg-zinc-950">Mate in 2</option>
-              </select>
-              <input required placeholder="Solution move (e.g. h5f7)" value={puzMove} onChange={(e) => setPuzMove(e.target.value)} className="liquid-glass-input font-mono-id rounded-xl px-3 py-2" />
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Puzzle Title *</label>
+              <input required placeholder="e.g. Scholar's Mate" value={puzTitle} onChange={(e) => setPuzTitle(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
             </div>
-            <input required placeholder="FEN Position" value={puzFen} onChange={(e) => setPuzFen(e.target.value)} className="liquid-glass-input font-mono-id w-full rounded-xl px-3 py-2" />
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Tactical Motif</label>
+                <select value={puzMotif} onChange={(e) => setPuzMotif(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2">
+                  <option value="fork" className="bg-zinc-950">Fork</option>
+                  <option value="pin" className="bg-zinc-950">Pin</option>
+                  <option value="skewer" className="bg-zinc-950">Skewer</option>
+                  <option value="mate_in_1" className="bg-zinc-950">Mate in 1</option>
+                  <option value="mate_in_2" className="bg-zinc-950">Mate in 2</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Solution Move (UCI) *</label>
+                <input required placeholder="e.g. h5f7" value={puzMove} onChange={(e) => setPuzMove(e.target.value)} className="liquid-glass-input w-full font-mono-id rounded-xl px-3 py-2" />
+              </div>
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">FEN Position *</label>
+              <input required placeholder="FEN Position" value={puzFen} onChange={(e) => setPuzFen(e.target.value)} className="liquid-glass-input font-mono-id w-full rounded-xl px-3 py-2" />
+            </div>
             <button type="submit" className="rounded-full bg-white px-4 py-1.5 font-bold text-black">Add Puzzle</button>
           </form>
 
@@ -1140,16 +1212,25 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
             className="liquid-glass rounded-2xl p-4 space-y-2.5"
           >
             <h4 className="font-display text-sm font-bold text-white">Add Study Library Resource</h4>
-            <input required placeholder="Resource Title *" value={libTitle} onChange={(e) => setLibTitle(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Resource Title *</label>
+              <input required placeholder="e.g. Endgame Manual PDF" value={libTitle} onChange={(e) => setLibTitle(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+            </div>
             <div className="grid grid-cols-2 gap-2">
-              <select value={libType} onChange={(e) => setLibType(e.target.value)} className="liquid-glass-input rounded-xl px-3 py-2">
-                <option value="pdf" className="bg-zinc-950">PDF Guide</option>
-                <option value="pgn" className="bg-zinc-950">PGN File</option>
-                <option value="video" className="bg-zinc-950">Video</option>
-                <option value="opening" className="bg-zinc-950">Opening Guide</option>
-                <option value="endgame" className="bg-zinc-950">Endgame</option>
-              </select>
-              <input required placeholder="URL *" value={libUrl} onChange={(e) => setLibUrl(e.target.value)} className="liquid-glass-input rounded-xl px-3 py-2" />
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Resource Type</label>
+                <select value={libType} onChange={(e) => setLibType(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2">
+                  <option value="pdf" className="bg-zinc-950">PDF Guide</option>
+                  <option value="pgn" className="bg-zinc-950">PGN File</option>
+                  <option value="video" className="bg-zinc-950">Video</option>
+                  <option value="opening" className="bg-zinc-950">Opening Guide</option>
+                  <option value="endgame" className="bg-zinc-950">Endgame</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Resource URL *</label>
+                <input required placeholder="https://..." value={libUrl} onChange={(e) => setLibUrl(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+              </div>
             </div>
             <button type="submit" className="rounded-full bg-white px-4 py-1.5 font-bold text-black">Add Resource</button>
           </form>

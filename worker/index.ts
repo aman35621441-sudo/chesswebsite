@@ -137,6 +137,8 @@ function sanitizeUser(row: Record<string, unknown>) {
     state: (row.state as string | null) ?? null,
     address: (row.address as string | null) ?? null,
     photoUploaded: Boolean(row.photo_path),
+    photoUrl: (row.photo_url as string | null) ?? null,
+    showOnWebsite: row.show_on_website !== false && row.show_on_website !== 0,
     aadhaarUploaded: Boolean(row.aadhaar_photo_path),
     agreedToClubTerms: Boolean(row.agreed_to_club_terms),
     email: String(row.email),
@@ -250,6 +252,28 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
       targetGroup: a.target_group ?? 'all_players',
     }));
     return json({ announcements: list });
+  }
+
+  // Public CKC Team Members
+  if (path === '/api/team' && method === 'GET') {
+    const { data } = await sb
+      .from('users')
+      .select('id, full_name, role, designation, department, email, photo_url, is_active, show_on_website, created_at')
+      .neq('role', 'player')
+      .eq('is_active', true)
+      .order('created_at', { ascending: true });
+    const members = ((data ?? []) as Array<Record<string, unknown>>)
+      .filter((m) => m.show_on_website !== false && m.show_on_website !== 0)
+      .map((m) => ({
+        id: String(m.id),
+        fullName: String(m.full_name ?? ''),
+        role: String(m.role ?? 'staff'),
+        designation: (m.designation as string | null) ?? null,
+        department: (m.department as string | null) ?? null,
+        email: String(m.email ?? ''),
+        photoUrl: (m.photo_url as string | null) ?? null,
+      }));
+    return json({ members });
   }
 
   // Public Tournaments

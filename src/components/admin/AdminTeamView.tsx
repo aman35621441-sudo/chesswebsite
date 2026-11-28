@@ -126,6 +126,8 @@ export const AdminTeamView: React.FC<AdminTeamViewProps> = ({
     department: 'Management',
     customDepartment: '',
     designation: '',
+    photoUrl: '',
+    showOnWebsite: true,
     adminNotes: '',
     role: 'finance' as Exclude<UserRole, 'player'>,
     panelPermissions: ROLE_DEFAULT_PERMISSIONS.finance as PanelPermission[],
@@ -212,6 +214,8 @@ export const AdminTeamView: React.FC<AdminTeamViewProps> = ({
       department: isPreset ? department : '__custom__',
       customDepartment: isPreset ? '' : department,
       designation: '',
+      photoUrl: '',
+      showOnWebsite: true,
       adminNotes: '',
       role: department === 'Finance' ? 'finance' : department === 'Marketing' ? 'marketing' : department === 'Academy' ? 'coach' : department === 'Tournament Operations' ? 'tournament_manager' : 'custom',
       panelPermissions:
@@ -246,6 +250,8 @@ export const AdminTeamView: React.FC<AdminTeamViewProps> = ({
         phone: newForm.phone || undefined,
         department: resolvedDept,
         designation: newForm.designation || undefined,
+        photoUrl: newForm.photoUrl || undefined,
+        showOnWebsite: newForm.showOnWebsite,
         adminNotes: newForm.adminNotes || undefined,
         role: newForm.role,
         panelPermissions: newForm.panelPermissions,
@@ -260,6 +266,8 @@ export const AdminTeamView: React.FC<AdminTeamViewProps> = ({
         department: 'Management',
         customDepartment: '',
         designation: '',
+        photoUrl: '',
+        showOnWebsite: true,
         adminNotes: '',
         role: 'finance',
         panelPermissions: ROLE_DEFAULT_PERMISSIONS.finance,
@@ -291,6 +299,8 @@ export const AdminTeamView: React.FC<AdminTeamViewProps> = ({
         role: editingMember.role,
         department: resolvedDept,
         designation: editingMember.designation ?? '',
+        photoUrl: editingMember.photoUrl ?? '',
+        showOnWebsite: editingMember.showOnWebsite !== false,
         panelPermissions: editingMember.panelPermissions ?? [],
         isActive: editingMember.isActive !== false,
         newPassword: resetPasswordInput.trim() || undefined,
@@ -1003,6 +1013,56 @@ export const AdminTeamView: React.FC<AdminTeamViewProps> = ({
 
             <div>
               <label className="block font-semibold text-zinc-200">
+                Profile Picture (Upload Photo or Paste URL)
+              </label>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <input
+                  placeholder="https://... or upload image"
+                  value={newForm.photoUrl}
+                  onChange={(e) => setNewForm({ ...newForm, photoUrl: e.target.value })}
+                  className="flex-1 rounded border border-white/15 bg-black/60 px-3 py-2 text-white"
+                />
+                <label className="cursor-pointer rounded border border-white/25 bg-white/10 px-3 py-2 text-[11px] font-semibold text-white hover:bg-white/20">
+                  Upload Photo
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const reader = new FileReader();
+                      reader.onload = () => {
+                        if (typeof reader.result === 'string') {
+                          setNewForm((prev) => ({ ...prev, photoUrl: reader.result as string }));
+                        }
+                      };
+                      reader.readAsDataURL(file);
+                    }}
+                  />
+                </label>
+              </div>
+              {newForm.photoUrl && (
+                <img
+                  src={newForm.photoUrl}
+                  alt="Preview"
+                  className="mt-2 h-14 w-14 rounded-full border border-white/20 object-cover"
+                />
+              )}
+              <label className="mt-2 flex items-center gap-2 text-[11px] text-zinc-200">
+                <input
+                  type="checkbox"
+                  checked={newForm.showOnWebsite}
+                  onChange={(e) =>
+                    setNewForm({ ...newForm, showOnWebsite: e.target.checked })
+                  }
+                />
+                Show on Website Homepage ("Our Chess Knight Club Team")
+              </label>
+            </div>
+
+            <div>
+              <label className="block font-semibold text-zinc-200">
                 Internal Staff Notes (Optional)
               </label>
               <input
@@ -1170,6 +1230,64 @@ export const AdminTeamView: React.FC<AdminTeamViewProps> = ({
                 />
               </div>
             )}
+
+            <div>
+              <label className="block font-semibold text-zinc-200">
+                Profile Picture (Upload Photo or Paste URL)
+              </label>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <input
+                  placeholder="https://... or upload image"
+                  value={editingMember.photoUrl ?? ''}
+                  onChange={(e) =>
+                    setEditingMember({ ...editingMember, photoUrl: e.target.value })
+                  }
+                  className="flex-1 rounded border border-white/15 bg-black/60 px-3 py-2 text-white"
+                />
+                <label className="cursor-pointer rounded border border-white/25 bg-white/10 px-3 py-2 text-[11px] font-semibold text-white hover:bg-white/20">
+                  Upload Photo
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const reader = new FileReader();
+                      reader.onload = () => {
+                        if (typeof reader.result === 'string') {
+                          setEditingMember({
+                            ...editingMember,
+                            photoUrl: reader.result as string,
+                          });
+                        }
+                      };
+                      reader.readAsDataURL(file);
+                    }}
+                  />
+                </label>
+              </div>
+              {editingMember.photoUrl && (
+                <img
+                  src={editingMember.photoUrl}
+                  alt="Preview"
+                  className="mt-2 h-14 w-14 rounded-full border border-white/20 object-cover"
+                />
+              )}
+              <label className="mt-2 flex items-center gap-2 text-[11px] text-zinc-200">
+                <input
+                  type="checkbox"
+                  checked={editingMember.showOnWebsite !== false}
+                  onChange={(e) =>
+                    setEditingMember({
+                      ...editingMember,
+                      showOnWebsite: e.target.checked,
+                    })
+                  }
+                />
+                Show on Website Homepage ("Our Chess Knight Club Team")
+              </label>
+            </div>
 
             <label className="flex items-center gap-2 rounded border border-white/15 bg-black/60 px-3 py-2">
               <input

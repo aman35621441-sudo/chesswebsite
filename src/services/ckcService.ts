@@ -348,6 +348,31 @@ export const ckcService = {
     return data.announcements;
   },
 
+  async getPublicTeam(): Promise<
+    Array<{
+      id: string;
+      fullName: string;
+      role: string;
+      designation: string | null;
+      department: string | null;
+      email: string;
+      photoUrl: string | null;
+    }>
+  > {
+    const data = await apiRequest<{
+      members: Array<{
+        id: string;
+        fullName: string;
+        role: string;
+        designation: string | null;
+        department: string | null;
+        email: string;
+        photoUrl: string | null;
+      }>;
+    }>('/api/team');
+    return data.members;
+  },
+
   adminApi: {
     getOverview(): Promise<AdminOverviewResponse> {
       return apiRequest<AdminOverviewResponse>('/api/admin/overview');
@@ -562,6 +587,8 @@ export const ckcService = {
       phone?: string;
       department?: string;
       designation?: string;
+      photoUrl?: string;
+      showOnWebsite?: boolean;
       adminNotes?: string;
     }): Promise<PlayerProfile> {
       const data = await apiRequest<{ member: PlayerProfile }>('/api/admin/team', {
@@ -583,6 +610,8 @@ export const ckcService = {
         newPassword: string;
         department: string;
         designation: string;
+        photoUrl: string;
+        showOnWebsite: boolean;
       }>
     ): Promise<PlayerProfile> {
       const data = await apiRequest<{ member: PlayerProfile }>(

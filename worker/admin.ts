@@ -2155,9 +2155,11 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
       password_hash: ctx.hashPassword(password),
       phone: b.phone ? String(b.phone).trim() : null,
       role: String(b.role ?? 'custom'),
-      panel_permissions: Array.isArray(b.panelPermissions) ? b.panelPermissions : [],
+      panel_permissions: JSON.stringify(Array.isArray(b.panelPermissions) ? b.panelPermissions : []),
       designation: b.designation ? String(b.designation) : null,
       department: b.department ? String(b.department) : null,
+      photo_url: b.photoUrl ? String(b.photoUrl).trim() : null,
+      show_on_website: b.showOnWebsite !== false,
       is_active: true,
       ckc_player_id: ckcId,
       agreed_to_club_terms: true,
@@ -2176,10 +2178,19 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     const id = decodeURIComponent(path.replace('/api/admin/team/', ''));
     const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const updates: Record<string, unknown> = {};
+    if (b.fullName !== undefined) updates.full_name = String(b.fullName).trim();
+    if (b.phone !== undefined) updates.phone = b.phone ? String(b.phone).trim() : null;
+    if (b.adminNotes !== undefined) updates.admin_notes = String(b.adminNotes);
     if (b.role !== undefined) updates.role = b.role;
-    if (b.panelPermissions !== undefined) updates.panel_permissions = b.panelPermissions;
+    if (b.panelPermissions !== undefined) {
+      updates.panel_permissions = JSON.stringify(
+        Array.isArray(b.panelPermissions) ? b.panelPermissions : []
+      );
+    }
     if (b.designation !== undefined) updates.designation = b.designation;
     if (b.department !== undefined) updates.department = b.department;
+    if (b.photoUrl !== undefined) updates.photo_url = b.photoUrl ? String(b.photoUrl).trim() : null;
+    if (b.showOnWebsite !== undefined) updates.show_on_website = Boolean(b.showOnWebsite);
     if (b.isActive !== undefined) updates.is_active = Boolean(b.isActive);
     const { data, error } = await sb.from('users').update(updates).eq('id', id).select('*').single();
     if (error) return json({ error: error.message }, 400);

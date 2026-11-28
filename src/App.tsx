@@ -14,6 +14,7 @@ import { PlayerPortalModal } from './components/PlayerPortalModal';
 import { PolicyModal } from './components/PolicyModal';
 import { TournamentRegisterModal } from './components/TournamentRegisterModal';
 import { TournamentsSection } from './components/TournamentsSection';
+import { TeamSection } from './components/TeamSection';
 import { ckcService, hasStaffPanelAccess } from './services/ckcService';
 import {
   AuthSession,
@@ -296,6 +297,8 @@ export function App() {
           {siteConfig.sections.showAcademy && (
             <AcademySection onSelectInquiryShortcut={handleSelectInquiryShortcut} />
           )}
+
+          <TeamSection />
 
           {siteConfig.sections.showPlayerId && (
             <PlayerIdSection session={session} onOpenAuth={handleOpenAuth} />

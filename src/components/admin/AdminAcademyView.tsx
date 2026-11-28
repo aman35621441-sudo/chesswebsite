@@ -1,0 +1,628 @@
+import React, { useEffect, useState } from 'react';
+import {
+  CheckCircle2,
+  Copy,
+  Eye,
+  EyeOff,
+  GraduationCap,
+  Plus,
+  Radio,
+  RefreshCw,
+  Users,
+  Video,
+} from 'lucide-react';
+import { ckcService } from '../../services/ckcService';
+import { AdminAcademyStateResponse, AdminWaitlistRow } from '../../types/ckc';
+
+interface AdminAcademyViewProps {
+  onToast: (msg: string) => void;
+  onError: (msg: string) => void;
+}
+
+type AcademySubTab = 'courses' | 'batches' | 'live_studio' | 'enrollments' | 'attendance' | 'waitlist';
+
+export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onError }) => {
+  const [subTab, setSubTab] = useState<AcademySubTab>('live_studio');
+  const [data, setData] = useState<AdminAcademyStateResponse | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  // Course form
+  const [courseTitle, setCourseTitle] = useState('');
+  const [courseLevel, setCourseLevel] = useState('Beginner');
+  const [courseDesc, setCourseDesc] = useState('');
+  const [courseWeeks, setCourseWeeks] = useState(4);
+  const [courseSessions, setCourseSessions] = useState(12);
+  const [courseFee, setCourseFee] = useState(1500);
+
+  // Batch form
+  const [batchCourseId, setBatchCourseId] = useState('');
+  const [batchName, setBatchName] = useState('');
+  const [coachName, setCoachName] = useState('');
+  const [coachEmail, setCoachEmail] = useState('');
+  const [scheduleText, setScheduleText] = useState('Mon / Wed / Fri • 6:00 PM IST');
+  const [maxSeats, setMaxSeats] = useState(20);
+
+  // Live RTMP Studio state
+  const [selectedBatchId, setSelectedBatchId] = useState('');
+  const [rtmpIngestUrl, setRtmpIngestUrl] = useState('rtmp://live.chessknightclub.in/live');
+  const [rtmpStreamKey, setRtmpStreamKey] = useState('');
+  const [playbackUrl, setPlaybackUrl] = useState('');
+  const [liveTopic, setLiveTopic] = useState('');
+  const [liveNotes, setLiveNotes] = useState('');
+  const [showKey, setShowKey] = useState(false);
+
+  // Enrollment form
+  const [enrollBatchId, setEnrollBatchId] = useState('');
+  const [studentName, setStudentName] = useState('');
+  const [studentEmail, setStudentEmail] = useState('');
+  const [studentPhone, setStudentPhone] = useState('');
+  const [studentCkcId, setStudentCkcId] = useState('');
+
+  // Attendance form
+  const [attBatchId, setAttBatchId] = useState('');
+  const [attDate, setAttDate] = useState(new Date().toISOString().slice(0, 10));
+  const [attTopic, setAttTopic] = useState('');
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const res = await ckcService.adminApi.getAcademy();
+      setData(res);
+      if (res.courses.length > 0 && !batchCourseId) setBatchCourseId(res.courses[0].id);
+      if (res.batches.length > 0) {
+        const activeId = selectedBatchId || res.batches[0].id;
+        setSelectedBatchId(activeId);
+        if (!enrollBatchId) setEnrollBatchId(res.batches[0].id);
+        if (!attBatchId) setAttBatchId(res.batches[0].id);
+        const b = res.batches.find((x) => x.id === activeId);
+        if (b) {
+          setRtmpIngestUrl(b.rtmp_ingest_url || 'rtmp://live.chessknightclub.in/live');
+          setRtmpStreamKey(b.rtmp_stream_key || '');
+          setPlaybackUrl(b.playback_url || '');
+          setLiveTopic(b.live_topic || '');
+          setLiveNotes(b.live_notes || '');
+        }
+      }
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Failed to load Academy data.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void load();
+  }, []);
+
+  const handleSelectStudioBatch = (id: string) => {
+    setSelectedBatchId(id);
+    const b = data?.batches.find((x) => x.id === id);
+    if (b) {
+      setRtmpIngestUrl(b.rtmp_ingest_url || 'rtmp://live.chessknightclub.in/live');
+      setRtmpStreamKey(b.rtmp_stream_key || '');
+      setPlaybackUrl(b.playback_url || '');
+      setLiveTopic(b.live_topic || '');
+      setLiveNotes(b.live_notes || '');
+    }
+  };
+
+  const handleCreateCourse = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await ckcService.adminApi.createAcademyCourse({
+        title: courseTitle,
+        level: courseLevel,
+        description: courseDesc,
+        durationWeeks: courseWeeks,
+        sessionsCount: courseSessions,
+        feeInr: courseFee,
+      });
+      setCourseTitle('');
+      setCourseDesc('');
+      onToast('Academy course created.');
+      await load();
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Failed to create course.');
+    }
+  };
+
+  const handleCreateBatch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await ckcService.adminApi.createAcademyBatch({
+        courseId: batchCourseId,
+        name: batchName,
+        coachName,
+        coachEmail: coachEmail || undefined,
+        scheduleText,
+        maxSeats,
+      });
+      setBatchName('');
+      onToast('Batch & RTMP stream credentials created.');
+      await load();
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Failed to create batch.');
+    }
+  };
+
+  const handleLiveAction = async (liveStatus: 'live' | 'scheduled' | 'offline' | 'ended') => {
+    if (!selectedBatchId) return;
+    try {
+      await ckcService.adminApi.setBatchLiveState(selectedBatchId, {
+        liveStatus,
+        rtmpIngestUrl,
+        rtmpStreamKey,
+        playbackUrl,
+        liveTopic,
+        liveNotes,
+      });
+      onToast(`Batch stream set to ${liveStatus.toUpperCase()}.`);
+      await load();
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Failed to update live class.');
+    }
+  };
+
+  const handleEnroll = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const batch = data?.batches.find((b) => b.id === enrollBatchId);
+    if (!batch) {
+      onError('Please create/select a batch first.');
+      return;
+    }
+    try {
+      await ckcService.adminApi.createAcademyEnrollment({
+        batchId: batch.id,
+        courseId: batch.course_id,
+        studentName,
+        studentEmail,
+        studentPhone: studentPhone || undefined,
+        ckcPlayerId: studentCkcId || undefined,
+      });
+      setStudentName('');
+      setStudentEmail('');
+      setStudentPhone('');
+      setStudentCkcId('');
+      onToast('Student enrolled in batch.');
+      await load();
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Failed to enroll student.');
+    }
+  };
+
+  const handleMarkAttendance = async (
+    enrollmentId: string,
+    status: 'present' | 'absent' | 'late' | 'excused'
+  ) => {
+    try {
+      await ckcService.adminApi.markAcademyAttendance({
+        batchId: attBatchId,
+        enrollmentId,
+        sessionDate: attDate,
+        sessionTopic: attTopic || undefined,
+        status,
+      });
+      onToast(`Marked ${status}.`);
+      await load();
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Failed to mark attendance.');
+    }
+  };
+
+  const courses = data?.courses ?? [];
+  const batches = data?.batches ?? [];
+  const enrollments = data?.enrollments ?? [];
+  const attendance = data?.attendance ?? [];
+  const waitlist = data?.waitlist ?? [];
+  const selectedBatch = batches.find((b) => b.id === selectedBatchId);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-1.5">
+          {[
+            { id: 'live_studio', label: 'Live RTMP Studio', icon: Radio },
+            { id: 'courses', label: `Courses (${courses.length})`, icon: GraduationCap },
+            { id: 'batches', label: `Batches & Coaches (${batches.length})`, icon: Video },
+            { id: 'enrollments', label: `Enrolled Students (${enrollments.length})`, icon: Users },
+            { id: 'attendance', label: 'Attendance', icon: CheckCircle2 },
+            { id: 'waitlist', label: `Waitlist (${waitlist.length})`, icon: Users },
+          ].map((t) => {
+            const Icon = t.icon;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setSubTab(t.id as AcademySubTab)}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  subTab === t.id
+                    ? 'bg-white text-black'
+                    : 'border border-white/15 bg-white/5 text-zinc-300 hover:bg-white/10'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" /> {t.label}
+              </button>
+            );
+          })}
+        </div>
+        <button
+          type="button"
+          onClick={() => void load()}
+          disabled={loading}
+          className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-white hover:bg-white/10"
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
+        </button>
+      </div>
+
+      {/* LIVE RTMP STUDIO */}
+      {subTab === 'live_studio' && (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <div className="liquid-glass rounded-2xl p-5 space-y-3 text-xs">
+            <div className="flex items-center justify-between">
+              <h4 className="font-display text-base font-bold text-white">
+                Coach Live Class RTMP Studio
+              </h4>
+              {selectedBatch && (
+                <span
+                  className={`rounded-full px-2.5 py-0.5 font-mono-id text-[10px] font-bold uppercase ${
+                    selectedBatch.live_status === 'live'
+                      ? 'bg-rose-500 text-white animate-pulse'
+                      : 'bg-white/10 text-zinc-300'
+                  }`}
+                >
+                  {selectedBatch.live_status}
+                </span>
+              )}
+            </div>
+
+            {batches.length === 0 ? (
+              <p className="text-zinc-400">
+                Create a Course and a Batch first to configure and start a Live RTMP class.
+              </p>
+            ) : (
+              <>
+                <div>
+                  <label className="text-zinc-400">Select Batch *</label>
+                  <select
+                    value={selectedBatchId}
+                    onChange={(e) => handleSelectStudioBatch(e.target.value)}
+                    className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2 text-xs"
+                  >
+                    {batches.map((b) => (
+                      <option key={b.id} value={b.id} className="bg-zinc-950 text-white">
+                        {b.name} — Coach: {b.coach_name} ({b.live_status})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-zinc-400">RTMP Ingest Server URL (for OBS / Larix / Prism)</label>
+                  <div className="mt-1 flex gap-2">
+                    <input
+                      value={rtmpIngestUrl}
+                      onChange={(e) => setRtmpIngestUrl(e.target.value)}
+                      className="liquid-glass-input font-mono-id w-full rounded-xl px-3 py-2 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void navigator.clipboard.writeText(rtmpIngestUrl);
+                        onToast('RTMP URL copied!');
+                      }}
+                      className="rounded-xl border border-white/20 bg-white/10 px-3 text-white"
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-zinc-400">RTMP Stream Key (Coach Only — Never Shown to Students)</label>
+                  <div className="mt-1 flex gap-2">
+                    <input
+                      type={showKey ? 'text' : 'password'}
+                      value={rtmpStreamKey}
+                      onChange={(e) => setRtmpStreamKey(e.target.value)}
+                      className="liquid-glass-input font-mono-id w-full rounded-xl px-3 py-2 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowKey((s) => !s)}
+                      className="rounded-xl border border-white/20 bg-white/10 px-3 text-white"
+                    >
+                      {showKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void navigator.clipboard.writeText(rtmpStreamKey);
+                        onToast('Stream Key copied!');
+                      }}
+                      className="rounded-xl border border-white/20 bg-white/10 px-3 text-white"
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-zinc-400">Student Playback URL (HLS .m3u8 or Cloudflare/YouTube Embed URL)</label>
+                  <input
+                    value={playbackUrl}
+                    onChange={(e) => setPlaybackUrl(e.target.value)}
+                    placeholder="https://customer-xxx.cloudflarestream.com/.../manifest/video.m3u8"
+                    className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2 text-xs"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-zinc-400">Live Session Topic</label>
+                  <input
+                    value={liveTopic}
+                    onChange={(e) => setLiveTopic(e.target.value)}
+                    placeholder="e.g. Sicilian Defense & Tactical Motifs"
+                    className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2 text-xs"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-zinc-400">Coach Notes / PGN / Homework</label>
+                  <textarea
+                    rows={2}
+                    value={liveNotes}
+                    onChange={(e) => setLiveNotes(e.target.value)}
+                    placeholder="Notes shown to enrolled students during the live class..."
+                    className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2 text-xs"
+                  />
+                </div>
+
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => void handleLiveAction('live')}
+                    className="rounded-full bg-rose-500 px-5 py-2 font-bold text-white hover:bg-rose-600"
+                  >
+                    Go Live Now
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleLiveAction('scheduled')}
+                    className="rounded-full border border-white/25 bg-white/10 px-4 py-2 font-semibold text-white hover:bg-white/20"
+                  >
+                    Save Schedule
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleLiveAction('ended')}
+                    className="rounded-full border border-white/25 bg-black px-4 py-2 font-semibold text-zinc-300 hover:text-white"
+                  >
+                    End Class
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+
+          <div className="liquid-glass rounded-2xl p-5 text-xs space-y-3">
+            <h4 className="font-display text-base font-bold text-white">How RTMP Live Class Works</h4>
+            <ol className="list-decimal list-inside space-y-2 text-zinc-300">
+              <li>Select your Batch and copy the <strong>RTMP Ingest URL</strong> &amp; <strong>Stream Key</strong> into OBS Studio / Streamlabs / Larix.</li>
+              <li>Paste your public/unlisted <strong>HLS (.m3u8)</strong> or embed playback URL into <strong>Student Playback URL</strong>.</li>
+              <li>Click <strong>Go Live Now</strong>. Only students enrolled in that batch will immediately see the live video player &amp; coach notes inside their Student Portal.</li>
+              <li>Click <strong>End Class</strong> when finished to hide the stream.</li>
+            </ol>
+          </div>
+        </div>
+      )}
+
+      {/* COURSES */}
+      {subTab === 'courses' && (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <form onSubmit={handleCreateCourse} className="liquid-glass rounded-2xl p-5 space-y-3 text-xs">
+            <h4 className="font-display text-base font-bold text-white flex items-center gap-1.5">
+              <Plus className="h-4 w-4" /> Create Academy Course
+            </h4>
+            <input required placeholder="Course Title *" value={courseTitle} onChange={(e) => setCourseTitle(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+            <div className="grid grid-cols-2 gap-2">
+              <select value={courseLevel} onChange={(e) => setCourseLevel(e.target.value)} className="liquid-glass-input rounded-xl px-3 py-2">
+                <option value="Beginner" className="bg-zinc-950">Beginner</option>
+                <option value="Intermediate" className="bg-zinc-950">Intermediate</option>
+                <option value="Advanced" className="bg-zinc-950">Advanced</option>
+              </select>
+              <input type="number" placeholder="Fee (INR)" value={courseFee} onChange={(e) => setCourseFee(Number(e.target.value))} className="liquid-glass-input rounded-xl px-3 py-2" />
+              <input type="number" placeholder="Weeks" value={courseWeeks} onChange={(e) => setCourseWeeks(Number(e.target.value))} className="liquid-glass-input rounded-xl px-3 py-2" />
+              <input type="number" placeholder="Sessions" value={courseSessions} onChange={(e) => setCourseSessions(Number(e.target.value))} className="liquid-glass-input rounded-xl px-3 py-2" />
+            </div>
+            <textarea rows={2} placeholder="Course Description" value={courseDesc} onChange={(e) => setCourseDesc(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+            <button type="submit" className="rounded-full bg-white px-5 py-2 font-bold text-black">Create Course</button>
+          </form>
+
+          <div className="space-y-2">
+            {courses.map((c) => (
+              <div key={c.id} className="liquid-glass rounded-2xl p-4 text-xs">
+                <div className="flex justify-between font-semibold text-white">
+                  <span>{c.title} ({c.level})</span>
+                  <span>₹{c.fee_inr}</span>
+                </div>
+                <p className="mt-1 text-zinc-400">{c.duration_weeks} weeks • {c.sessions_count} sessions</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* BATCHES & COACHES */}
+      {subTab === 'batches' && (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <form onSubmit={handleCreateBatch} className="liquid-glass rounded-2xl p-5 space-y-3 text-xs">
+            <h4 className="font-display text-base font-bold text-white flex items-center gap-1.5">
+              <Plus className="h-4 w-4" /> Create Batch &amp; Assign Coach
+            </h4>
+            <select required value={batchCourseId} onChange={(e) => setBatchCourseId(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2">
+              <option value="" className="bg-zinc-950">Select Course *</option>
+              {courses.map((c) => (
+                <option key={c.id} value={c.id} className="bg-zinc-950">{c.title}</option>
+              ))}
+            </select>
+            <input required placeholder="Batch Name (e.g. Evening Batch A) *" value={batchName} onChange={(e) => setBatchName(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+            <div className="grid grid-cols-2 gap-2">
+              <input required placeholder="Coach Name *" value={coachName} onChange={(e) => setCoachName(e.target.value)} className="liquid-glass-input rounded-xl px-3 py-2" />
+              <input type="email" placeholder="Coach Email" value={coachEmail} onChange={(e) => setCoachEmail(e.target.value)} className="liquid-glass-input rounded-xl px-3 py-2" />
+            </div>
+            <input placeholder="Schedule (e.g. Mon/Wed/Fri 6 PM)" value={scheduleText} onChange={(e) => setScheduleText(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+            <input type="number" placeholder="Max Seats" value={maxSeats} onChange={(e) => setMaxSeats(Number(e.target.value))} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+            <button type="submit" className="rounded-full bg-white px-5 py-2 font-bold text-black">Create Batch</button>
+          </form>
+
+          <div className="space-y-2">
+            {batches.map((b) => (
+              <div key={b.id} className="liquid-glass rounded-2xl p-4 text-xs">
+                <div className="flex justify-between font-semibold text-white">
+                  <span>{b.name}</span>
+                  <span className="uppercase">{b.live_status}</span>
+                </div>
+                <p className="mt-1 text-zinc-300">Coach: {b.coach_name} • {b.schedule_text}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ENROLLMENTS */}
+      {subTab === 'enrollments' && (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <form onSubmit={handleEnroll} className="liquid-glass rounded-2xl p-5 space-y-3 text-xs">
+            <h4 className="font-display text-base font-bold text-white">Enroll Student in Batch</h4>
+            <select required value={enrollBatchId} onChange={(e) => setEnrollBatchId(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2">
+              <option value="" className="bg-zinc-950">Select Batch *</option>
+              {batches.map((b) => (
+                <option key={b.id} value={b.id} className="bg-zinc-950">{b.name} ({b.coach_name})</option>
+              ))}
+            </select>
+            <input required placeholder="Student Name *" value={studentName} onChange={(e) => setStudentName(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+            <input required type="email" placeholder="Student Email *" value={studentEmail} onChange={(e) => setStudentEmail(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+            <div className="grid grid-cols-2 gap-2">
+              <input placeholder="Phone" value={studentPhone} onChange={(e) => setStudentPhone(e.target.value)} className="liquid-glass-input rounded-xl px-3 py-2" />
+              <input placeholder="CKC Player ID (optional)" value={studentCkcId} onChange={(e) => setStudentCkcId(e.target.value)} className="liquid-glass-input rounded-xl px-3 py-2" />
+            </div>
+            <button type="submit" className="rounded-full bg-white px-5 py-2 font-bold text-black">Enroll Student</button>
+          </form>
+
+          <div className="space-y-2">
+            {enrollments.map((e) => (
+              <div key={e.id} className="liquid-glass rounded-2xl p-4 text-xs flex justify-between">
+                <div>
+                  <p className="font-semibold text-white">{e.student_name}</p>
+                  <p className="text-zinc-400">{e.student_email} • {e.ckc_player_id || 'No CKC ID'}</p>
+                </div>
+                <span className="rounded-full bg-white/10 px-2.5 py-1 h-fit uppercase">{e.enrollment_status}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ATTENDANCE */}
+      {subTab === 'attendance' && (
+        <div className="liquid-glass rounded-2xl p-5 space-y-4 text-xs">
+          <div className="grid gap-2 sm:grid-cols-3">
+            <select value={attBatchId} onChange={(e) => setAttBatchId(e.target.value)} className="liquid-glass-input rounded-xl px-3 py-2">
+              {batches.map((b) => (
+                <option key={b.id} value={b.id} className="bg-zinc-950">{b.name}</option>
+              ))}
+            </select>
+            <input type="date" value={attDate} onChange={(e) => setAttDate(e.target.value)} className="liquid-glass-input rounded-xl px-3 py-2" />
+            <input placeholder="Session Topic" value={attTopic} onChange={(e) => setAttTopic(e.target.value)} className="liquid-glass-input rounded-xl px-3 py-2" />
+          </div>
+
+          <div className="space-y-2">
+            {enrollments
+              .filter((e) => e.batch_id === attBatchId)
+              .map((enr) => {
+                const todayRec = attendance.find(
+                  (a) => a.enrollment_id === enr.id && a.session_date === attDate
+                );
+                return (
+                  <div key={enr.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/5 px-3 py-2">
+                    <div>
+                      <p className="font-semibold text-white">{enr.student_name}</p>
+                      <p className="text-zinc-400">{enr.student_email} {todayRec ? `• Today: ${todayRec.status.toUpperCase()}` : ''}</p>
+                    </div>
+                    <div className="flex gap-1.5">
+                      {(['present', 'late', 'absent', 'excused'] as const).map((st) => (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() => void handleMarkAttendance(enr.id, st)}
+                          className="rounded-full border border-white/20 bg-white/10 px-3 py-1 capitalize text-white hover:bg-white hover:text-black"
+                        >
+                          {st}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+          </div>
+        </div>
+      )}
+
+      {/* WAITLIST */}
+      {subTab === 'waitlist' && (
+        <div className="liquid-glass overflow-x-auto rounded-xl">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-white/10 bg-black/50 text-[11px] uppercase text-zinc-400">
+              <tr>
+                <th className="px-4 py-3">Applicant</th>
+                <th className="px-4 py-3">Contact</th>
+                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/10">
+              {waitlist.map((w) => (
+                <tr key={w.id}>
+                  <td className="px-4 py-3 font-semibold text-white">{w.full_name}</td>
+                  <td className="px-4 py-3 text-zinc-300">{w.email} • {w.phone || '—'}</td>
+                  <td className="px-4 py-3">
+                    <select
+                      value={w.status}
+                      onChange={(e) => {
+                        const next = e.target.value as AdminWaitlistRow['status'];
+                        void ckcService.adminApi.updateWaitlistStatus(w.id, next).then(() => {
+                          onToast('Waitlist status updated.');
+                          return load();
+                        });
+                      }}
+                      className="rounded border border-white/15 bg-zinc-950 px-2 py-1 text-white"
+                    >
+                      <option value="waitlisted">waitlisted</option>
+                      <option value="enrolled">enrolled</option>
+                      <option value="cancelled">cancelled</option>
+                    </select>
+                  </td>
+                  <td className="px-4 py-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStudentName(w.full_name);
+                        setStudentEmail(w.email);
+                        setStudentPhone(w.phone || '');
+                        setSubTab('enrollments');
+                      }}
+                      className="rounded-full bg-white px-3 py-1 font-bold text-black"
+                    >
+                      Enroll
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+};

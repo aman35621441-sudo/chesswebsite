@@ -767,5 +767,94 @@ export interface PlayerPortalResponse {
   tournaments: ManagedTournament[];
   announcements: AnnouncementItem[];
   academyWaitlist: AdminWaitlistRow[];
+  academyEnrollments?: StudentAcademyEnrollmentView[];
   inquiries: AdminInquiryRow[];
+}
+
+export interface AcademyCourseRecord {
+  id: string;
+  title: string;
+  level: string;
+  description: string;
+  duration_weeks: number;
+  sessions_count: number;
+  fee_inr: number;
+  status: string;
+  is_published: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AcademyBatchRecord {
+  id: string;
+  course_id: string;
+  name: string;
+  coach_name: string;
+  coach_email: string | null;
+  coach_user_id: string | null;
+  schedule_text: string;
+  start_date: string | null;
+  end_date: string | null;
+  max_seats: number;
+  status: string;
+  rtmp_ingest_url: string | null;
+  rtmp_stream_key: string | null;
+  playback_url: string | null;
+  live_status: 'offline' | 'scheduled' | 'live' | 'ended';
+  live_topic: string | null;
+  live_notes: string | null;
+  live_started_at: string | null;
+  created_at: string;
+}
+
+export interface AcademyEnrollmentRecord {
+  id: string;
+  batch_id: string;
+  course_id: string;
+  user_id: string | null;
+  ckc_player_id: string | null;
+  student_name: string;
+  student_email: string;
+  student_phone: string | null;
+  enrollment_status: 'active' | 'completed' | 'dropped';
+  payment_status: 'pending' | 'paid' | 'waived';
+  enrolled_at: string;
+}
+
+export interface AcademyAttendanceRecord {
+  id: string;
+  batch_id: string;
+  enrollment_id: string;
+  session_date: string;
+  session_topic: string | null;
+  status: 'present' | 'absent' | 'late' | 'excused';
+  notes: string | null;
+  created_at: string;
+}
+
+export interface AdminAcademyStateResponse {
+  courses: AcademyCourseRecord[];
+  batches: AcademyBatchRecord[];
+  enrollments: AcademyEnrollmentRecord[];
+  attendance: AcademyAttendanceRecord[];
+  waitlist: AdminWaitlistRow[];
+  coaches: PlayerProfile[];
+}
+
+export interface StudentAcademyEnrollmentView {
+  enrollmentId: string;
+  courseTitle: string;
+  courseLevel: string;
+  sessionsCount: number;
+  batchId: string;
+  batchName: string;
+  coachName: string;
+  scheduleText: string;
+  enrollmentStatus: string;
+  liveStatus: 'offline' | 'scheduled' | 'live' | 'ended';
+  liveTopic: string | null;
+  liveNotes: string | null;
+  playbackUrl: string | null;
+  attendanceRecords: AcademyAttendanceRecord[];
+  progressPct: number;
 }

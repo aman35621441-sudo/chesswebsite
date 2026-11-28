@@ -491,3 +491,100 @@ CREATE INDEX IF NOT EXISTS idx_tournament_results_tid_cat ON public.tournament_r
 CREATE INDEX IF NOT EXISTS idx_tournament_results_reg_id ON public.tournament_results (registration_id);
 CREATE INDEX IF NOT EXISTS idx_tournament_results_created_by ON public.tournament_results (created_by);
 CREATE INDEX IF NOT EXISTS idx_email_otps_lookup ON public.email_otps (email, purpose, created_at DESC);
+
+-- 18. Academy Courses, Batches (with Live RTMP Stream), Enrollments & Attendance
+CREATE TABLE IF NOT EXISTS public.academy_courses (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  level TEXT NOT NULL DEFAULT 'Beginner',
+  description TEXT NOT NULL DEFAULT '',
+  duration_weeks INTEGER NOT NULL DEFAULT 4,
+  sessions_count INTEGER NOT NULL DEFAULT 12,
+  fee_inr INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'active',
+  is_published BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.academy_batches (
+  id TEXT PRIMARY KEY,
+  course_id TEXT NOT NULL REFERENCES public.academy_courses(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  coach_name TEXT NOT NULL,
+  coach_email TEXT,
+  coach_user_id TEXT REFERENCES public.users(id) ON DELETE SET NULL,
+  schedule_text TEXT NOT NULL DEFAULT 'Mon / Wed / Fri • 6:00 PM IST',
+  start_date TEXT,
+  end_date TEXT,
+  max_seats INTEGER NOT NULL DEFAULT 20,
+  status TEXT NOT NULL DEFAULT 'active',
+  rtmp_ingest_url TEXT,
+  rtmp_stream_key TEXT,
+  playback_url TEXT,
+  live_status TEXT NOT NULL DEFAULT 'offline',
+  live_topic TEXT,
+  live_notes TEXT,
+  live_started_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.academy_enrollments (
+  id TEXT PRIMARY KEY,
+  batch_id TEXT NOT NULL REFERENCES public.academy_batches(id) ON DELETE CASCADE,
+  course_id TEXT NOT NULL REFERENCES public.academy_courses(id) ON DELETE CASCADE,
+  user_id TEXT REFERENCES public.users(id) ON DELETE SET NULL,
+  ckc_player_id TEXT,
+  student_name TEXT NOT NULL,
+  student_email TEXT NOT NULL,
+  student_phone TEXT,
+  enrollment_status TEXT NOT NULL DEFAULT 'active',
+  payment_status TEXT NOT NULL DEFAULT 'pending',
+  enrolled_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.academy_attendance (
+  id TEXT PRIMARY KEY,
+  batch_id TEXT NOT NULL REFERENCES public.academy_batches(id) ON DELETE CASCADE,
+  enrollment_id TEXT NOT NULL REFERENCES public.academy_enrollments(id) ON DELETE CASCADE,
+  session_date TEXT NOT NULL,
+  session_topic TEXT,
+  status TEXT NOT NULL DEFAULT 'present',
+  notes TEXT,
+  marked_by TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.academy_courses ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.academy_batches ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.academy_enrollments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.academy_attendance ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON TABLE public.academy_courses FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.academy_batches FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.academy_enrollments FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.academy_attendance FROM PUBLIC, anon, authenticated;
+
+GRANT ALL ON TABLE public.academy_courses TO service_role;
+GRANT ALL ON TABLE public.academy_batches TO service_role;
+GRANT ALL ON TABLE public.academy_enrollments TO service_role;
+GRANT ALL ON TABLE public.academy_attendance TO service_role;
+
+DROP POLICY IF EXISTS "service_role_only_academy_courses" ON public.academy_courses;
+CREATE POLICY "service_role_only_academy_courses"
+  ON public.academy_courses FOR ALL TO service_role USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "service_role_only_academy_batches" ON public.academy_batches;
+CREATE POLICY "service_role_only_academy_batches"
+  ON public.academy_batches FOR ALL TO service_role USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "service_role_only_academy_enrollments" ON public.academy_enrollments;
+CREATE POLICY "service_role_only_academy_enrollments"
+  ON public.academy_enrollments FOR ALL TO service_role USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "service_role_only_academy_attendance" ON public.academy_attendance;
+CREATE POLICY "service_role_only_academy_attendance"
+  ON public.academy_attendance FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+CREATE INDEX IF NOT EXISTS idx_academy_batches_course ON public.academy_batches (course_id);
+CREATE INDEX IF NOT EXISTS idx_academy_enrollments_batch ON public.academy_enrollments (batch_id);
+CREATE INDEX IF NOT EXISTS idx_academy_enrollments_email ON public.academy_enrollments (student_email);
+CREATE INDEX IF NOT EXISTS idx_academy_attendance_batch ON public.academy_attendance (batch_id, session_date DESC);

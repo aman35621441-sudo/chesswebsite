@@ -41,6 +41,7 @@ import {
   PanelPermission,
   PlayerProfile,
 } from '../types/ckc';
+import { AdminAcademyView } from './admin/AdminAcademyView';
 import { AdminAuditLogsView } from './admin/AdminAuditLogsView';
 import { AdminCmsView } from './admin/AdminCmsView';
 import { AdminDashboardOverview } from './admin/AdminDashboardOverview';
@@ -895,64 +896,9 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
             </div>
           )}
 
-          {/* 5. ACADEMY WAITLIST */}
+          {/* 5. ACADEMY MANAGEMENT (Courses, Coaches, Batches, Live RTMP, Attendance, Waitlist) */}
           {activeTab === 'academy' && canAccess('academy') && (
-            <div className="space-y-4">
-              <h3 className="font-display text-lg font-bold text-white">
-                CKC Academy 4-Week Waitlist ({waitlist.length})
-              </h3>
-              <div className="liquid-glass overflow-x-auto rounded-xl">
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-white/10 bg-black/50 text-[11px] uppercase text-zinc-400">
-                    <tr>
-                      <th className="px-4 py-3">Applicant</th>
-                      <th className="px-4 py-3">Contact</th>
-                      <th className="px-4 py-3">Notes</th>
-                      <th className="px-4 py-3">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-white/10">
-                    {waitlist.map((w) => (
-                      <tr key={w.id}>
-                        <td className="px-4 py-3 font-semibold text-white">{w.full_name}</td>
-                        <td className="px-4 py-3 text-[11px] text-zinc-200">
-                          {w.email} • {w.phone || '—'} • {w.city || '—'}
-                        </td>
-                        <td className="px-4 py-3 text-[11px] text-zinc-400">
-                          {w.notes || '—'}
-                        </td>
-                        <td className="px-4 py-3">
-                          <select
-                            value={w.status}
-                            onChange={(e) => {
-                              const next = e.target.value as AdminWaitlistRow['status'];
-                              void ckcService.adminApi
-                                .updateWaitlistStatus(w.id, next)
-                                .then(() => {
-                                  showToast('Waitlist status updated.');
-                                  return loadPanelData();
-                                });
-                            }}
-                            className="rounded border border-white/15 bg-zinc-950 px-2.5 py-1.5 text-xs text-white"
-                          >
-                            <option value="waitlisted">waitlisted</option>
-                            <option value="enrolled">enrolled</option>
-                            <option value="cancelled">cancelled</option>
-                          </select>
-                        </td>
-                      </tr>
-                    ))}
-                    {waitlist.length === 0 && (
-                      <tr>
-                        <td colSpan={4} className="px-4 py-8 text-center text-xs text-zinc-400">
-                          No Academy waitlist entries yet.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            <AdminAcademyView onToast={showToast} onError={setError} />
           )}
 
           {/* 6. ANNOUNCEMENTS CMS */}

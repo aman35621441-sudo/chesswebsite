@@ -4444,7 +4444,9 @@ export function createApp() {
       // Block if already registered
       const existing = await ckcRepository.findUserByEmail(email);
       if (existing) {
-        res.status(409).json({ error: 'An account with this email already exists.' });
+        res.status(409).json({
+          error: 'This email account has already been used. Please sign in or use a different email.',
+        });
         return;
       }
 

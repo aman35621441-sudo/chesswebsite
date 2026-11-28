@@ -418,7 +418,10 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
     }
     const { data: existing } = await sb.from('users').select('id').eq('email', email).maybeSingle();
     if (existing) {
-      return json({ error: 'An account with this email already exists.' }, 409);
+      return json(
+        { error: 'This email account has already been used. Please sign in or use a different email.' },
+        409
+      );
     }
     const { data: latest } = await sb
       .from('email_otps')
@@ -667,7 +670,7 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
     const { data: userRow } = await sb.from('users').select('*').eq('id', auth.sub).maybeSingle();
     if (!userRow) return json({ error: 'Player not found.' }, 404);
     const profile = sanitizeUser(userRow as Record<string, unknown>);
-    const [regsRes, resultsRes, toursRes, catsRes, annRes, waitRes, inqRes] = await Promise.all([
+    const [regsRes, resultsRes, toursRes, catsRes, annRes, waitRes, inqRes, enrRes, batRes, crsRes, attRes] = await Promise.all([
       sb.from('tournament_registrations').select('*').or(`user_id.eq.${profile.id},email.eq.${profile.email}`),
       sb.from('tournament_results').select('*').eq('is_published', true),
       sb.from('tournaments').select('*').neq('status', 'draft'),
@@ -675,10 +678,53 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
       sb.from('announcements').select('*').order('created_at', { ascending: false }),
       sb.from('academy_waitlist').select('*').eq('email', profile.email),
       sb.from('inquiries').select('*').eq('email', profile.email),
+      sb.from('academy_enrollments').select('*').or(`user_id.eq.${profile.id},student_email.eq.${profile.email}`).then((r) => r, () => ({ data: [] })),
+      sb.from('academy_batches').select('id, course_id, name, coach_name, schedule_text, playback_url, live_status, live_topic, live_notes, live_started_at').then((r) => r, () => ({ data: [] })),
+      sb.from('academy_courses').select('*').then((r) => r, () => ({ data: [] })),
+      sb.from('academy_attendance').select('*').order('session_date', { ascending: false }).then((r) => r, () => ({ data: [] })),
     ]);
     const regs = (regsRes.data ?? []) as Array<Record<string, unknown>>;
     const allResults = (resultsRes.data ?? []) as Array<Record<string, unknown>>;
     const cats = (catsRes.data ?? []) as Array<Record<string, unknown>>;
+    const enrollmentsRaw = (enrRes.data ?? []) as Array<Record<string, unknown>>;
+    const batchesRaw = (batRes.data ?? []) as Array<Record<string, unknown>>;
+    const coursesRaw = (crsRes.data ?? []) as Array<Record<string, unknown>>;
+    const attendanceRaw = (attRes.data ?? []) as Array<Record<string, unknown>>;
+
+    const academyEnrollments = enrollmentsRaw.map((enr) => {
+      const batch = batchesRaw.find((b) => b.id === enr.batch_id) ?? {};
+      const course = coursesRaw.find((c) => c.id === enr.course_id) ?? {};
+      const myAtt = attendanceRaw.filter((a) => a.enrollment_id === enr.id);
+      const presentCount = myAtt.filter((a) => a.status === 'present' || a.status === 'late').length;
+      const totalSess = Number((course as { sessions_count?: number }).sessions_count ?? 12);
+      const progressPct = totalSess > 0 ? Math.min(100, Math.round((presentCount / totalSess) * 100)) : 0;
+      const liveStatus = String((batch as { live_status?: string }).live_status ?? 'offline');
+      return {
+        enrollmentId: String(enr.id),
+        courseTitle: String((course as { title?: string }).title ?? 'CKC Academy Course'),
+        courseLevel: String((course as { level?: string }).level ?? 'Beginner'),
+        sessionsCount: totalSess,
+        batchId: String(enr.batch_id),
+        batchName: String((batch as { name?: string }).name ?? 'Active Batch'),
+        coachName: String((batch as { coach_name?: string }).coach_name ?? 'CKC Coach'),
+        scheduleText: String((batch as { schedule_text?: string }).schedule_text ?? ''),
+        enrollmentStatus: String(enr.enrollment_status ?? 'active'),
+        liveStatus,
+        liveTopic: (batch as { live_topic?: string | null }).live_topic ?? null,
+        liveNotes: (batch as { live_notes?: string | null }).live_notes ?? null,
+        // Only expose playbackUrl to enrolled students when class is live or scheduled
+        playbackUrl:
+          liveStatus === 'live' || liveStatus === 'scheduled'
+            ? ((batch as { playback_url?: string | null }).playback_url ?? null)
+            : null,
+        attendanceRecords: myAtt,
+        progressPct,
+      };
+    });
+    const avgProgressPct =
+      academyEnrollments.length > 0
+        ? Math.round(academyEnrollments.reduce((s, e) => s + e.progressPct, 0) / academyEnrollments.length)
+        : 0;
     const myResults = allResults.filter(
       (r) => String(r.ckc_player_id ?? '').toUpperCase() === profile.ckcPlayerId.toUpperCase()
     );
@@ -726,8 +772,8 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
         bestTournamentRank: myResults.length > 0 ? Math.min(...myResults.map((r) => Number(r.rank_position))) : null,
         totalMedals: myResults.filter((r) => Number(r.rank_position) <= 10).length,
         certificatesEarned: myResults.filter((r) => Boolean(r.certificate_code)).length,
-        academyCoursesEnrolled: (waitRes.data ?? []).length,
-        learningProgressPct: 0,
+        academyCoursesEnrolled: academyEnrollments.length || (waitRes.data ?? []).length,
+        learningProgressPct: avgProgressPct,
         pendingPayments: regs.filter((r) => r.payment_status === 'pending_payment').length,
       },
       registrations: regs,
@@ -744,6 +790,7 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
         details: parseJsonArray(a.details_json as string | null),
       })),
       academyWaitlist: waitRes.data ?? [],
+      academyEnrollments,
       inquiries: inqRes.data ?? [],
     });
   }

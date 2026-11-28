@@ -756,6 +756,199 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     return json({ ok: true });
   }
 
+  // 6b. ACADEMY (Courses, Coaches, Batches, Live RTMP Stream, Enrollments & Attendance)
+  if (path === '/api/admin/academy' && method === 'GET') {
+    if (!hasPanelAccess(auth, 'academy')) return json({ error: 'Permission denied.' }, 403);
+    const [cRes, bRes, eRes, aRes, wRes, uRes] = await Promise.all([
+      sb.from('academy_courses').select('*').order('created_at', { ascending: false }),
+      sb.from('academy_batches').select('*').order('created_at', { ascending: false }),
+      sb.from('academy_enrollments').select('*').order('enrolled_at', { ascending: false }),
+      sb.from('academy_attendance').select('*').order('session_date', { ascending: false }),
+      sb.from('academy_waitlist').select('*').order('created_at', { ascending: false }),
+      sb.from('users').select('*').in('role', ['coach', 'admin']),
+    ]);
+    return json({
+      courses: cRes.data ?? [],
+      batches: bRes.data ?? [],
+      enrollments: eRes.data ?? [],
+      attendance: aRes.data ?? [],
+      waitlist: wRes.data ?? [],
+      coaches: (uRes.data ?? []).map((u) => ctx.sanitizeUser(u as Record<string, unknown>)),
+    });
+  }
+
+  if (path === '/api/admin/academy/courses' && method === 'POST') {
+    if (!hasPanelAccess(auth, 'academy')) return json({ error: 'Permission denied.' }, 403);
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const title = String(b.title ?? '').trim();
+    if (!title) return json({ error: 'Course title is required.' }, 400);
+    const nowIso = new Date().toISOString();
+    const { data, error } = await sb
+      .from('academy_courses')
+      .insert({
+        id: `crs_${crypto.randomUUID().slice(0, 8)}`,
+        title,
+        level: String(b.level ?? 'Beginner'),
+        description: String(b.description ?? ''),
+        duration_weeks: Number(b.durationWeeks ?? 4),
+        sessions_count: Number(b.sessionsCount ?? 12),
+        fee_inr: Number(b.feeInr ?? 0),
+        status: String(b.status ?? 'active'),
+        is_published: b.isPublished !== false,
+        created_at: nowIso,
+        updated_at: nowIso,
+      })
+      .select('*')
+      .single();
+    if (error) return json({ error: error.message }, 400);
+    return json({ course: data }, 201);
+  }
+
+  if (path.startsWith('/api/admin/academy/courses/') && method === 'PATCH') {
+    if (!hasPanelAccess(auth, 'academy')) return json({ error: 'Permission denied.' }, 403);
+    const id = decodeURIComponent(path.replace('/api/admin/academy/courses/', ''));
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    if (b.title !== undefined) updates.title = b.title;
+    if (b.level !== undefined) updates.level = b.level;
+    if (b.description !== undefined) updates.description = b.description;
+    if (b.durationWeeks !== undefined) updates.duration_weeks = Number(b.durationWeeks);
+    if (b.sessionsCount !== undefined) updates.sessions_count = Number(b.sessionsCount);
+    if (b.feeInr !== undefined) updates.fee_inr = Number(b.feeInr);
+    if (b.status !== undefined) updates.status = b.status;
+    if (b.isPublished !== undefined) updates.is_published = Boolean(b.isPublished);
+    const { data, error } = await sb.from('academy_courses').update(updates).eq('id', id).select('*').single();
+    if (error) return json({ error: error.message }, 400);
+    return json({ course: data });
+  }
+
+  if (path === '/api/admin/academy/batches' && method === 'POST') {
+    if (!hasPanelAccess(auth, 'academy')) return json({ error: 'Permission denied.' }, 403);
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const name = String(b.name ?? '').trim();
+    const courseId = String(b.courseId ?? '').trim();
+    if (!name || !courseId) return json({ error: 'Batch name and courseId are required.' }, 400);
+    const nowIso = new Date().toISOString();
+    const generatedKey = `ckc_live_${crypto.randomBytes(8).toString('hex')}`;
+    const { data, error } = await sb
+      .from('academy_batches')
+      .insert({
+        id: `bat_${crypto.randomUUID().slice(0, 8)}`,
+        course_id: courseId,
+        name,
+        coach_name: String(b.coachName ?? 'CKC Head Coach'),
+        coach_email: b.coachEmail ? String(b.coachEmail).trim().toLowerCase() : null,
+        coach_user_id: b.coachUserId ? String(b.coachUserId) : null,
+        schedule_text: String(b.scheduleText ?? 'Mon / Wed / Fri • 6:00 PM IST'),
+        start_date: b.startDate ? String(b.startDate) : null,
+        end_date: b.endDate ? String(b.endDate) : null,
+        max_seats: Number(b.maxSeats ?? 20),
+        status: String(b.status ?? 'active'),
+        rtmp_ingest_url: String(b.rtmpIngestUrl ?? 'rtmp://live.chessknightclub.in/live'),
+        rtmp_stream_key: String(b.rtmpStreamKey ?? generatedKey),
+        playback_url: b.playbackUrl ? String(b.playbackUrl).trim() : null,
+        live_status: 'offline',
+        created_at: nowIso,
+        updated_at: nowIso,
+      })
+      .select('*')
+      .single();
+    if (error) return json({ error: error.message }, 400);
+    return json({ batch: data }, 201);
+  }
+
+  if (path.startsWith('/api/admin/academy/batches/') && path.endsWith('/live') && method === 'POST') {
+    if (!hasPanelAccess(auth, 'academy')) return json({ error: 'Permission denied.' }, 403);
+    const batchId = decodeURIComponent(path.replace('/api/admin/academy/batches/', '').replace('/live', ''));
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const liveStatus = String(b.liveStatus ?? 'live');
+    const updates: Record<string, unknown> = {
+      live_status: liveStatus,
+      updated_at: new Date().toISOString(),
+    };
+    if (b.rtmpIngestUrl !== undefined) updates.rtmp_ingest_url = String(b.rtmpIngestUrl).trim();
+    if (b.rtmpStreamKey !== undefined && String(b.rtmpStreamKey).trim()) {
+      updates.rtmp_stream_key = String(b.rtmpStreamKey).trim();
+    }
+    if (b.playbackUrl !== undefined) updates.playback_url = b.playbackUrl ? String(b.playbackUrl).trim() : null;
+    if (b.liveTopic !== undefined) updates.live_topic = b.liveTopic ? String(b.liveTopic).trim() : null;
+    if (b.liveNotes !== undefined) updates.live_notes = b.liveNotes ? String(b.liveNotes).trim() : null;
+    if (liveStatus === 'live') updates.live_started_at = new Date().toISOString();
+
+    const { data, error } = await sb
+      .from('academy_batches')
+      .update(updates)
+      .eq('id', batchId)
+      .select('*')
+      .single();
+    if (error) return json({ error: error.message }, 400);
+    await writeAudit(sb, auth, 'academy.live_stream', 'academy_batch', batchId, `Set batch live_status=${liveStatus}`);
+    return json({ batch: data });
+  }
+
+  if (path === '/api/admin/academy/enrollments' && method === 'POST') {
+    if (!hasPanelAccess(auth, 'academy')) return json({ error: 'Permission denied.' }, 403);
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const batchId = String(b.batchId ?? '').trim();
+    const courseId = String(b.courseId ?? '').trim();
+    const email = String(b.studentEmail ?? '').trim().toLowerCase();
+    const name = String(b.studentName ?? '').trim();
+    if (!batchId || !courseId || !email || !name) {
+      return json({ error: 'Batch, course, student name, and email are required.' }, 400);
+    }
+    const { data: u } = await sb.from('users').select('id, ckc_player_id').eq('email', email).maybeSingle();
+    const { data, error } = await sb
+      .from('academy_enrollments')
+      .insert({
+        id: `enr_${crypto.randomUUID().slice(0, 8)}`,
+        batch_id: batchId,
+        course_id: courseId,
+        user_id: (u as { id?: string } | null)?.id ?? null,
+        ckc_player_id: b.ckcPlayerId
+          ? String(b.ckcPlayerId).toUpperCase()
+          : ((u as { ckc_player_id?: string } | null)?.ckc_player_id ?? null),
+        student_name: name,
+        student_email: email,
+        student_phone: b.studentPhone ? String(b.studentPhone).trim() : null,
+        enrollment_status: String(b.enrollmentStatus ?? 'active'),
+        payment_status: String(b.paymentStatus ?? 'paid'),
+        enrolled_at: new Date().toISOString(),
+      })
+      .select('*')
+      .single();
+    if (error) return json({ error: error.message }, 400);
+    return json({ enrollment: data }, 201);
+  }
+
+  if (path === '/api/admin/academy/attendance' && method === 'POST') {
+    if (!hasPanelAccess(auth, 'academy')) return json({ error: 'Permission denied.' }, 403);
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const batchId = String(b.batchId ?? '').trim();
+    const enrollmentId = String(b.enrollmentId ?? '').trim();
+    const sessionDate = String(b.sessionDate ?? new Date().toISOString().slice(0, 10)).trim();
+    const status = String(b.status ?? 'present');
+    if (!batchId || !enrollmentId) {
+      return json({ error: 'batchId and enrollmentId are required.' }, 400);
+    }
+    const { data, error } = await sb
+      .from('academy_attendance')
+      .insert({
+        id: `att_${crypto.randomUUID().slice(0, 8)}`,
+        batch_id: batchId,
+        enrollment_id: enrollmentId,
+        session_date: sessionDate,
+        session_topic: b.sessionTopic ? String(b.sessionTopic).trim() : null,
+        status,
+        notes: b.notes ? String(b.notes).trim() : null,
+        marked_by: auth.sub,
+        created_at: new Date().toISOString(),
+      })
+      .select('*')
+      .single();
+    if (error) return json({ error: error.message }, 400);
+    return json({ attendance: data }, 201);
+  }
+
   // 7. ANNOUNCEMENTS
   if (path === '/api/admin/announcements' && method === 'GET') {
     const { data } = await sb.from('announcements').select('*').order('created_at', { ascending: false });

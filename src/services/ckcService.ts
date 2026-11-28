@@ -1,5 +1,10 @@
 import { CLUB_INFO } from '../data/clubData';
 import {
+  AcademyAttendanceRecord,
+  AcademyBatchRecord,
+  AcademyCourseRecord,
+  AcademyEnrollmentRecord,
+  AdminAcademyStateResponse,
   AdminCmsStateResponse,
   AdminEmailCenterResponse,
   AdminFinanceOverviewResponse,
@@ -951,6 +956,84 @@ export const ckcService = {
       newPassword: string;
     }): Promise<{ ok: boolean }> {
       return apiRequest('/api/admin/settings/change-password', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    getAcademy(): Promise<AdminAcademyStateResponse> {
+      return apiRequest('/api/admin/academy');
+    },
+
+    createAcademyCourse(payload: {
+      title: string;
+      level: string;
+      description: string;
+      durationWeeks: number;
+      sessionsCount: number;
+      feeInr: number;
+    }): Promise<{ course: AcademyCourseRecord }> {
+      return apiRequest('/api/admin/academy/courses', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    createAcademyBatch(payload: {
+      courseId: string;
+      name: string;
+      coachName: string;
+      coachEmail?: string;
+      scheduleText: string;
+      maxSeats: number;
+      rtmpIngestUrl?: string;
+      playbackUrl?: string;
+    }): Promise<{ batch: AcademyBatchRecord }> {
+      return apiRequest('/api/admin/academy/batches', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    setBatchLiveState(
+      batchId: string,
+      payload: {
+        liveStatus: 'offline' | 'scheduled' | 'live' | 'ended';
+        rtmpIngestUrl?: string;
+        rtmpStreamKey?: string;
+        playbackUrl?: string;
+        liveTopic?: string;
+        liveNotes?: string;
+      }
+    ): Promise<{ batch: AcademyBatchRecord }> {
+      return apiRequest(`/api/admin/academy/batches/${encodeURIComponent(batchId)}/live`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    createAcademyEnrollment(payload: {
+      batchId: string;
+      courseId: string;
+      studentName: string;
+      studentEmail: string;
+      studentPhone?: string;
+      ckcPlayerId?: string;
+    }): Promise<{ enrollment: AcademyEnrollmentRecord }> {
+      return apiRequest('/api/admin/academy/enrollments', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    markAcademyAttendance(payload: {
+      batchId: string;
+      enrollmentId: string;
+      sessionDate: string;
+      sessionTopic?: string;
+      status: 'present' | 'absent' | 'late' | 'excused';
+    }): Promise<{ attendance: AcademyAttendanceRecord }> {
+      return apiRequest('/api/admin/academy/attendance', {
         method: 'POST',
         body: JSON.stringify(payload),
       });

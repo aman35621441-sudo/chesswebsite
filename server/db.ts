@@ -420,6 +420,69 @@ export function getDb(): DatabaseSync {
     CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at ON audit_logs (created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_audit_logs_actor_user_id ON audit_logs (actor_user_id);
     CREATE INDEX IF NOT EXISTS idx_audit_logs_entity ON audit_logs (entity_type, entity_id);
+
+    CREATE TABLE IF NOT EXISTS academy_courses (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      level TEXT NOT NULL DEFAULT 'Beginner',
+      description TEXT NOT NULL DEFAULT '',
+      duration_weeks INTEGER NOT NULL DEFAULT 4,
+      sessions_count INTEGER NOT NULL DEFAULT 12,
+      fee_inr INTEGER NOT NULL DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'active',
+      is_published INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS academy_batches (
+      id TEXT PRIMARY KEY,
+      course_id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      coach_name TEXT NOT NULL,
+      coach_email TEXT,
+      coach_user_id TEXT,
+      schedule_text TEXT NOT NULL DEFAULT 'Mon / Wed / Fri • 6:00 PM IST',
+      start_date TEXT,
+      end_date TEXT,
+      max_seats INTEGER NOT NULL DEFAULT 20,
+      status TEXT NOT NULL DEFAULT 'active',
+      rtmp_ingest_url TEXT,
+      rtmp_stream_key TEXT,
+      playback_url TEXT,
+      live_status TEXT NOT NULL DEFAULT 'offline',
+      live_topic TEXT,
+      live_notes TEXT,
+      live_started_at TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS academy_enrollments (
+      id TEXT PRIMARY KEY,
+      batch_id TEXT NOT NULL,
+      course_id TEXT NOT NULL,
+      user_id TEXT,
+      ckc_player_id TEXT,
+      student_name TEXT NOT NULL,
+      student_email TEXT NOT NULL,
+      student_phone TEXT,
+      enrollment_status TEXT NOT NULL DEFAULT 'active',
+      payment_status TEXT NOT NULL DEFAULT 'pending',
+      enrolled_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS academy_attendance (
+      id TEXT PRIMARY KEY,
+      batch_id TEXT NOT NULL,
+      enrollment_id TEXT NOT NULL,
+      session_date TEXT NOT NULL,
+      session_topic TEXT,
+      status TEXT NOT NULL DEFAULT 'present',
+      notes TEXT,
+      marked_by TEXT,
+      created_at TEXT NOT NULL
+    );
   `);
 
   ensureColumns(db);

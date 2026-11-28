@@ -995,30 +995,139 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
             {/* 14. CKC ACADEMY & COURSES */}
             {activeTab === 'academy' && (
               <div className="space-y-4 text-xs">
-                <div className="liquid-glass-subtle rounded-2xl border border-white/15 p-5">
-                  <h4 className="font-display text-lg font-bold text-white">CKC Academy — 4-Week Beginner Program</h4>
-                  <p className="mt-1 text-zinc-300">12 live online sessions (3 sessions/week, 45–60 minutes each).</p>
-                  <p className="mt-2 text-zinc-400">
-                    Your Waitlist Status:{' '}
-                    <strong className="text-white">
-                      {(portal?.academyWaitlist ?? []).length > 0
-                        ? portal!.academyWaitlist[0].status.toUpperCase()
-                        : 'Not enrolled yet'}
-                    </strong>
-                  </p>
-                </div>
+                {(portal?.academyEnrollments ?? []).length > 0 ? (
+                  portal!.academyEnrollments!.map((enr) => (
+                    <div key={enr.enrollmentId} className="liquid-glass-subtle rounded-2xl border border-white/15 p-5 space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h4 className="font-display text-lg font-bold text-white">
+                          {enr.courseTitle} ({enr.courseLevel})
+                        </h4>
+                        {enr.liveStatus === 'live' && (
+                          <span className="rounded-full bg-rose-500 px-3 py-1 font-mono-id text-[10px] font-bold uppercase text-white animate-pulse">
+                            LIVE CLASS NOW
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-zinc-300">
+                        Batch: <strong className="text-white">{enr.batchName}</strong> • Coach:{' '}
+                        <strong className="text-white">{enr.coachName}</strong>
+                      </p>
+                      <p className="text-zinc-400">Schedule: {enr.scheduleText} • Progress: {enr.progressPct}%</p>
+                      {enr.liveStatus === 'live' && (
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('classes')}
+                          className="mt-2 rounded-full bg-white px-4 py-2 font-bold text-black"
+                        >
+                          Join Live Class Stream
+                        </button>
+                      )}
+                    </div>
+                  ))
+                ) : (
+                  <div className="liquid-glass-subtle rounded-2xl border border-white/15 p-5">
+                    <h4 className="font-display text-lg font-bold text-white">CKC Academy — 4-Week Beginner Program</h4>
+                    <p className="mt-1 text-zinc-300">12 live online sessions (3 sessions/week, 45–60 minutes each).</p>
+                    <p className="mt-2 text-zinc-400">
+                      Your Waitlist Status:{' '}
+                      <strong className="text-white">
+                        {(portal?.academyWaitlist ?? []).length > 0
+                          ? portal!.academyWaitlist[0].status.toUpperCase()
+                          : 'Not enrolled yet'}
+                      </strong>
+                    </p>
+                  </div>
+                )}
               </div>
             )}
 
-            {/* 15, 16, 17 ACADEMY EXPANSION */}
-            {(activeTab === 'classes' || activeTab === 'learning_progress' || activeTab === 'study_resources') && (
+            {/* 15, 16, 17 ACADEMY LIVE CLASSES, ATTENDANCE & RESOURCES */}
+            {activeTab === 'classes' && (
+              <div className="space-y-4 text-xs">
+                {(portal?.academyEnrollments ?? []).length === 0 ? (
+                  <div className="liquid-glass-subtle rounded-2xl border border-white/12 p-5 text-zinc-300">
+                    Your live class stream and batch schedule will appear here once an Academy coach/admin enrolls you in a batch.
+                  </div>
+                ) : (
+                  portal!.academyEnrollments!.map((enr) => (
+                    <div key={enr.enrollmentId} className="liquid-glass-subtle rounded-2xl border border-white/15 p-5 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h4 className="font-display text-lg font-bold text-white">{enr.courseTitle} — {enr.batchName}</h4>
+                          <p className="text-zinc-400">Coach: {enr.coachName} • {enr.scheduleText}</p>
+                        </div>
+                        <span className={`rounded-full px-3 py-1 font-mono-id text-[10px] font-bold uppercase ${enr.liveStatus === 'live' ? 'bg-rose-500 text-white animate-pulse' : 'bg-white/10 text-zinc-300'}`}>
+                          {enr.liveStatus === 'live' ? 'LIVE STREAM ACTIVE' : enr.liveStatus}
+                        </span>
+                      </div>
+
+                      {enr.liveTopic && <p className="text-zinc-200"><strong>Topic:</strong> {enr.liveTopic}</p>}
+                      {enr.liveNotes && <p className="rounded-xl bg-white/5 p-3 text-zinc-300">{enr.liveNotes}</p>}
+
+                      {(enr.liveStatus === 'live' || enr.liveStatus === 'scheduled') && enr.playbackUrl ? (
+                        enr.playbackUrl.includes('.m3u8') || enr.playbackUrl.includes('.mp4') ? (
+                          <video
+                            src={enr.playbackUrl}
+                            controls
+                            autoPlay={enr.liveStatus === 'live'}
+                            className="aspect-video w-full rounded-xl border border-white/15 bg-black"
+                          />
+                        ) : (
+                          <iframe
+                            src={enr.playbackUrl}
+                            title={`${enr.batchName} Live Class`}
+                            allow="autoplay; fullscreen; picture-in-picture"
+                            allowFullScreen
+                            className="aspect-video w-full rounded-xl border border-white/15 bg-black"
+                          />
+                        )
+                      ) : (
+                        <p className="text-zinc-400">No live stream is broadcasting right now. Check back at your scheduled class time.</p>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+
+            {activeTab === 'learning_progress' && (
+              <div className="space-y-4 text-xs">
+                {(portal?.academyEnrollments ?? []).length === 0 ? (
+                  <div className="liquid-glass-subtle rounded-2xl border border-white/12 p-5 text-zinc-300">
+                    Your attendance records and learning progress will appear here once enrolled in an Academy batch.
+                  </div>
+                ) : (
+                  portal!.academyEnrollments!.map((enr) => (
+                    <div key={enr.enrollmentId} className="liquid-glass-subtle rounded-2xl border border-white/15 p-5 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-white">{enr.courseTitle} ({enr.batchName})</span>
+                        <span className="font-mono-id font-bold text-white">{enr.progressPct}% Complete</span>
+                      </div>
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+                        <div className="h-full bg-white transition-all" style={{ width: `${enr.progressPct}%` }} />
+                      </div>
+                      {enr.attendanceRecords.length === 0 ? (
+                        <p className="text-zinc-400">No attendance marked yet.</p>
+                      ) : (
+                        <div className="space-y-1.5">
+                          {enr.attendanceRecords.map((a) => (
+                            <div key={a.id} className="flex justify-between rounded-lg bg-white/5 px-3 py-1.5">
+                              <span>{a.session_date} {a.session_topic ? `• ${a.session_topic}` : ''}</span>
+                              <span className="font-mono-id uppercase text-white">{a.status}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+
+            {activeTab === 'study_resources' && (
               <div className="liquid-glass-subtle rounded-2xl border border-white/12 p-5 text-xs text-zinc-300 space-y-2">
                 <p className="font-semibold text-white">{currentTabLabel}</p>
-                <p>
-                  {activeTab === 'study_resources'
-                    ? 'Core chess fundamentals: Opening development, center control, king safety, basic endgames (K+Q vs K, K+R vs K), and tactical motifs (fork, pin, skewer).'
-                    : 'Your class schedule and attendance progress will activate automatically once your Academy batch launches.'}
-                </p>
+                <p>Core chess fundamentals: Opening development, center control, king safety, basic endgames (K+Q vs K, K+R vs K), and tactical motifs (fork, pin, skewer).</p>
               </div>
             )}
 

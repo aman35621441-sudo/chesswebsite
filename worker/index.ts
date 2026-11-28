@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { DEFAULT_SITE_CMS_CONFIG } from '../src/data/cmsDefaults';
+import { handleAdminApi } from './admin';
 import { sendZohoSmtpWorker, type WorkerSmtpConfig } from './smtp';
 
 export interface Env {
@@ -176,7 +177,7 @@ async function getAuthUser(request: Request, env: Env) {
   const auth = request.headers.get('Authorization') || '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
   if (!token) return null;
-  const payload = verifyJwt<{ sub: string; email: string; role: string }>(token, getJwtSecret(env));
+  const payload = verifyJwt<{ sub: string; email: string; role: string; panelPermissions?: string[]; ckcPlayerId?: string }>(token, getJwtSecret(env));
   if (!payload) return null;
   return payload;
 }
@@ -689,6 +690,25 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
     });
     if (error) return json({ error: error.message }, 400);
     return json({ id, submittedAtIso: nowIso, deliveryMode: 'live_backend' }, 201);
+  }
+
+  // Admin Panel API
+  if (path.startsWith('/api/admin/')) {
+    const auth = await getAuthUser(request, env);
+    if (!auth) return json({ error: 'Authentication required.' }, 401);
+    return handleAdminApi({
+      request,
+      path,
+      method,
+      url,
+      sb,
+      smtp,
+      auth,
+      hashPassword,
+      verifyPassword,
+      sanitizeUser,
+      allocateCkcId,
+    });
   }
 
   return json({ error: `Endpoint ${method} ${path} is not available on Cloudflare Worker without BACKEND_ORIGIN.` }, 404);

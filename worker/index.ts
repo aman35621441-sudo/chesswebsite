@@ -17,6 +17,10 @@ export interface Env {
   ZOHO_SMTP_USER?: string;
   ZOHO_SMTP_PASS?: string;
   CKC_BUSINESS_EMAIL?: string;
+  RAZORPAY_KEY_SECRET?: string;
+  CASHFREE_CLIENT_SECRET?: string;
+  PHONEPE_SALT_KEY?: string;
+  PAYU_SALT?: string;
 }
 
 function json(data: unknown, status = 200): Response {
@@ -329,24 +333,135 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
     const playerName = String(b.playerName ?? '').trim();
     const email = String(b.email ?? '').trim().toLowerCase();
     const phone = String(b.phone ?? '').trim();
-    const city = String(b.city ?? 'India').trim();
-    if (playerName.length < 2 || !email || phone.length < 7) {
-      return json({ error: 'Player name, email, and phone are required.' }, 400);
+    const city = String(b.city ?? 'India').trim() || 'India';
+    const preferredGateway = String(
+      b.preferredPaymentGateway ?? b.preferredGateway ?? 'razorpay'
+    )
+      .trim()
+      .toLowerCase();
+    const joinWaitlist = Boolean(b.joinWaitlist);
+
+    if (!['razorpay', 'cashfree', 'phonepe', 'payu'].includes(preferredGateway)) {
+      return json({ error: 'Unsupported payment gateway option.' }, 400);
     }
+    if (playerName.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || phone.length < 7) {
+      return json({ error: 'Valid player name, email, and phone are required.' }, 400);
+    }
+
+    const { data: tour } = await sb
+      .from('tournaments')
+      .select('id, title, status, is_published, is_archived, registration_closes_at')
+      .eq('id', tournamentId)
+      .maybeSingle();
+    if (!tour) {
+      return json({ error: 'Selected tournament was not found.' }, 404);
+    }
+    const tRow = tour as {
+      id: string;
+      title: string;
+      status: string;
+      is_published?: boolean | number;
+      is_archived?: boolean | number;
+      registration_closes_at?: string | null;
+    };
+    if (
+      Boolean(tRow.is_archived) ||
+      tRow.is_published === false ||
+      tRow.is_published === 0 ||
+      !['upcoming', 'registration_open'].includes(tRow.status)
+    ) {
+      return json(
+        {
+          error: `Registrations are not currently open for ${tRow.title} (status: ${tRow.status}).`,
+        },
+        400
+      );
+    }
+    if (tRow.registration_closes_at) {
+      const closesMs = Date.parse(tRow.registration_closes_at);
+      if (!Number.isNaN(closesMs) && Date.now() > closesMs) {
+        return json({ error: `Registration deadline has passed for ${tRow.title}.` }, 400);
+      }
+    }
+
     const { data: cat } = await sb
       .from('tournament_categories')
       .select('*')
       .eq('tournament_id', tournamentId)
       .eq('category_key', categoryId)
       .maybeSingle();
-    const catName = String((cat as { name?: string } | null)?.name ?? categoryId.toUpperCase());
-    const fee = Number((cat as { entry_fee_inr?: number } | null)?.entry_fee_inr ?? 400);
+    if (!cat) {
+      return json({ error: 'Invalid tournament category selected.' }, 400);
+    }
+    const cRow = cat as {
+      name: string;
+      entry_fee_inr: number;
+      max_seats?: number | null;
+      is_enabled?: boolean | number;
+      registration_open?: boolean | number;
+    };
+    if (
+      cRow.is_enabled === false ||
+      cRow.is_enabled === 0 ||
+      cRow.registration_open === false ||
+      cRow.registration_open === 0
+    ) {
+      return json({ error: `Registration is currently closed for ${cRow.name}.` }, 400);
+    }
+
+    const { data: existingRegs } = await sb
+      .from('tournament_registrations')
+      .select('id, email, payment_status, registration_status, is_waitlisted')
+      .eq('tournament_id', tournamentId)
+      .eq('category_id', categoryId);
+    const activeRegs = (existingRegs ?? []).filter(
+      (r: Record<string, unknown>) =>
+        r.payment_status !== 'cancelled' && r.registration_status !== 'cancelled'
+    );
+    const duplicate = activeRegs.find(
+      (r: Record<string, unknown>) => String(r.email ?? '').toLowerCase() === email
+    );
+    if (duplicate) {
+      return json(
+        {
+          error: `An active registration already exists for ${email} in ${cRow.name}.`,
+        },
+        409
+      );
+    }
+
+    const confirmedCount = activeRegs.filter(
+      (r: Record<string, unknown>) => !r.is_waitlisted
+    ).length;
+    const isFull = cRow.max_seats != null && confirmedCount >= Number(cRow.max_seats);
+    if (isFull && !joinWaitlist) {
+      return json(
+        {
+          error: `${cRow.name} has reached its maximum seat capacity (${cRow.max_seats}).`,
+          full: true,
+        },
+        409
+      );
+    }
+
+    const catName = String(cRow.name ?? categoryId.toUpperCase());
+    const fee = Number(cRow.entry_fee_inr ?? 400);
     const auth = await getAuthUser(request, env);
-    const { data: u } = await sb.from('users').select('id, ckc_player_id').eq('email', email).maybeSingle();
+    const { data: u } = await sb
+      .from('users')
+      .select('id, ckc_player_id')
+      .eq('email', email)
+      .maybeSingle();
     const regId = `reg_${crypto.randomUUID()}`;
-    const orderId = `ckc_${Date.now()}`;
-    const ckcId = b.ckcPlayerId ? String(b.ckcPlayerId).toUpperCase() : ((u as { ckc_player_id?: string } | null)?.ckc_player_id ?? null);
+    const orderId = `ckc_${preferredGateway}_${Date.now()}`;
+    const rawCkcInput = b.ckcPlayerIdInput ?? b.ckcPlayerId;
+    const ckcId = rawCkcInput
+      ? String(rawCkcInput).trim().toUpperCase()
+      : ((u as { ckc_player_id?: string } | null)?.ckc_player_id ?? null);
     const nowIso = new Date().toISOString();
+    const registrationStatus = isFull ? 'waitlisted' : 'pending';
+    const paymentState = isFull ? 'waitlisted' : 'pending_payment';
+
     const { error } = await sb.from('tournament_registrations').insert({
       id: regId,
       user_id: auth?.sub ?? (u as { id?: string } | null)?.id ?? null,
@@ -359,13 +474,22 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
       email,
       phone,
       city,
-      preferred_gateway: String(b.preferredGateway ?? 'razorpay'),
+      preferred_gateway: preferredGateway,
       order_id: orderId,
       payment_status: 'pending_payment',
+      registration_status: registrationStatus,
+      is_waitlisted: isFull,
       verification_mode: 'gateway_pending',
       created_at: nowIso,
     });
     if (error) return json({ error: error.message }, 400);
+
+    await sendZohoSmtpWorker(getSmtpConfig(env), {
+      to: email,
+      subject: `[Chess Knight Club] Tournament Registration Recorded — ${tRow.title}`,
+      text: `Dear ${playerName},\n\nYour registration for ${tRow.title} (${catName}) has been recorded.\nRegistration ID: ${regId}\nOrder Ref: ${orderId}\nEntry Fee: INR ${fee}\nStatus: ${isFull ? 'Waitlisted' : 'Pending Payment'}\nCKC Player ID: ${ckcId || 'Pending / Guest'}\n\nhttps://chessknightclub.in`,
+    }).catch(() => undefined);
+
     return json(
       {
         registration: {
@@ -379,14 +503,152 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
           phone,
           city,
           ckcPlayerId: ckcId,
-          preferredGateway: String(b.preferredGateway ?? 'razorpay'),
+          preferredPaymentGateway: preferredGateway,
+          preferredGateway,
           orderId,
           paymentStatus: 'pending_payment',
+          paymentState,
+          isWaitlisted: isFull,
+          gatewayMessage: isFull
+            ? `Added to waitlist for ${catName} (${regId}). We will notify you if a seat opens.`
+            : `Order ${orderId} recorded for ${catName} (INR ${fee}).`,
           createdAtIso: nowIso,
         },
       },
       201
     );
+  }
+
+  // Verify Tournament Payment Signature
+  if (path === '/api/payments/verify' && method === 'POST') {
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const registrationId = String(b.registrationId ?? '').trim();
+    const orderId = String(b.orderId ?? '').trim();
+    const paymentId = String(b.paymentId ?? '').trim();
+    const signature = String(b.signature ?? '').trim();
+    if (!registrationId || !orderId || !paymentId || !signature) {
+      return json(
+        { error: 'registrationId, orderId, paymentId, and signature are all required.' },
+        400
+      );
+    }
+
+    const { data: reg } = await sb
+      .from('tournament_registrations')
+      .select('*')
+      .eq('id', registrationId)
+      .eq('order_id', orderId)
+      .maybeSingle();
+    if (!reg) {
+      return json({ error: 'Matching registration and orderId not found.' }, 404);
+    }
+    const rRow = reg as {
+      id: string;
+      preferred_gateway: string;
+      player_name: string;
+      email: string;
+      category_name: string;
+      entry_fee_inr: number;
+    };
+    const gateway = String(rRow.preferred_gateway ?? 'razorpay').toLowerCase();
+
+    let expected = '';
+    if (gateway === 'razorpay') {
+      const secret = env.RAZORPAY_KEY_SECRET?.trim();
+      if (!secret) {
+        return json(
+          { verified: false, error: 'Cannot verify RAZORPAY payment: secret is not configured in Worker secrets.' },
+          400
+        );
+      }
+      expected = crypto.createHmac('sha256', secret).update(`${orderId}|${paymentId}`).digest('hex');
+    } else if (gateway === 'cashfree') {
+      const secret = env.CASHFREE_CLIENT_SECRET?.trim();
+      if (!secret) {
+        return json(
+          { verified: false, error: 'Cannot verify CASHFREE payment: secret is not configured in Worker secrets.' },
+          400
+        );
+      }
+      expected = crypto.createHmac('sha256', secret).update(`${orderId}|${paymentId}`).digest('base64');
+    } else if (gateway === 'phonepe') {
+      const secret = env.PHONEPE_SALT_KEY?.trim();
+      if (!secret) {
+        return json(
+          { verified: false, error: 'Cannot verify PHONEPE payment: salt key is not configured in Worker secrets.' },
+          400
+        );
+      }
+      expected = crypto.createHash('sha256').update(`${orderId}|${paymentId}${secret}`).digest('hex');
+    } else {
+      return json({ verified: false, error: `Gateway ${gateway.toUpperCase()} server verification is not configured.` }, 400);
+    }
+
+    const a = Buffer.from(signature);
+    const bBuf = Buffer.from(expected);
+    const valid = a.length === bBuf.length && crypto.timingSafeEqual(a, bBuf);
+    if (!valid) {
+      return json({ verified: false, error: `Invalid ${gateway.toUpperCase()} payment signature.` }, 400);
+    }
+
+    const verifiedAt = new Date().toISOString();
+    const { error } = await sb
+      .from('tournament_registrations')
+      .update({
+        payment_status: 'paid_verified',
+        payment_id: paymentId,
+        verified_at: verifiedAt,
+        registration_status: 'confirmed',
+        verification_mode: 'gateway_signature_verified',
+      })
+      .eq('id', registrationId);
+    if (error) return json({ error: error.message }, 400);
+
+    await sendZohoSmtpWorker(getSmtpConfig(env), {
+      to: rRow.email,
+      subject: `[Chess Knight Club] Payment Verified — ${rRow.category_name}`,
+      text: `Dear ${rRow.player_name},\n\nYour tournament entry fee (INR ${rRow.entry_fee_inr}) for ${rRow.category_name} has been verified.\nRegistration ID: ${registrationId}\nPayment ID: ${paymentId}\n\nhttps://chessknightclub.in`,
+    }).catch(() => undefined);
+
+    return json({
+      verified: true,
+      message: `${gateway.toUpperCase()} signature verified.`,
+      registrationId,
+      paymentStatus: 'paid_verified',
+      verifiedAt,
+    });
+  }
+
+  // Public Tournament Certificate Verification
+  if (path.startsWith('/api/tournaments/certificates/verify/') && method === 'GET') {
+    const code = decodeURIComponent(path.replace('/api/tournaments/certificates/verify/', ''))
+      .trim()
+      .toUpperCase();
+    if (!code) return json({ valid: false, message: 'Certificate code is required.' }, 400);
+    const { data } = await sb
+      .from('tournament_results')
+      .select('*')
+      .eq('certificate_code', code)
+      .eq('is_published', true)
+      .maybeSingle();
+    if (!data) {
+      return json({ valid: false, message: 'Published tournament certificate code not found.' });
+    }
+    const r = data as Record<string, unknown>;
+    const { data: tour } = await sb
+      .from('tournaments')
+      .select('title, season_label, start_date_label, venue')
+      .eq('id', String(r.tournament_id ?? ''))
+      .maybeSingle();
+    return json({
+      valid: true,
+      certificate: {
+        ...r,
+        tournament_title: (tour as { title?: string } | null)?.title ?? r.tournament_id,
+        season_label: (tour as { season_label?: string } | null)?.season_label ?? '',
+        start_date_label: (tour as { start_date_label?: string } | null)?.start_date_label ?? '',
+      },
+    });
   }
 
   // Verify Player ID

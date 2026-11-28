@@ -674,6 +674,16 @@ export const ckcService = {
       });
     },
 
+    async cloneTournament(
+      id: string,
+      title?: string
+    ): Promise<{ tournament: ManagedTournament; categoriesCount: number }> {
+      return apiRequest(`/api/admin/tournaments/${encodeURIComponent(id)}/clone`, {
+        method: 'POST',
+        body: JSON.stringify({ title }),
+      });
+    },
+
     async addTournamentCategory(
       tournamentId: string,
       payload: {
@@ -1156,6 +1166,10 @@ export const ckcService = {
 
     verifyAcademyCertificate(code: string): Promise<{ valid: boolean; revoked?: boolean; certificate?: AcademyCertificateRecord; message?: string }> {
       return apiRequest(`/api/academy/certificates/verify/${encodeURIComponent(code)}`);
+    },
+
+    verifyTournamentCertificate(code: string): Promise<{ valid: boolean; certificate?: TournamentResultRecord & { tournament_title?: string; season_label?: string; start_date_label?: string }; message?: string }> {
+      return apiRequest(`/api/tournaments/certificates/verify/${encodeURIComponent(code)}`);
     },
     enrollAcademyBatch(payload: { batchId: string; courseId: string }): Promise<{ enrollment: AcademyEnrollmentRecord }> {
       return apiRequest('/api/academy/enroll', {

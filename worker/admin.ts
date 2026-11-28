@@ -427,6 +427,92 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     return json({ tournament: data }, 201);
   }
 
+  if (path.endsWith('/clone') && path.startsWith('/api/admin/tournaments/') && method === 'POST') {
+    if (!hasPanelAccess(auth, 'tournaments')) return json({ error: 'Permission denied.' }, 403);
+    const sourceId = decodeURIComponent(
+      path.replace('/api/admin/tournaments/', '').replace('/clone', '')
+    );
+    const b = (await request.json().catch(() => ({}))) as { title?: string };
+    const { data: src } = await sb.from('tournaments').select('*').eq('id', sourceId).maybeSingle();
+    if (!src) return json({ error: 'Source tournament not found.' }, 404);
+    const s = src as Record<string, unknown>;
+    const newId = `tour_${crypto.randomUUID().slice(0, 8)}`;
+    const newTitle = String(b.title ?? `${String(s.title ?? 'Tournament')} (Copy)`).trim();
+    const nowIso = new Date().toISOString();
+    const { data: cloned, error } = await sb
+      .from('tournaments')
+      .insert({
+        id: newId,
+        slug: `${newTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${newId.slice(-4)}`,
+        title: newTitle,
+        season_label: s.season_label ?? '',
+        description: s.description ?? '',
+        venue: s.venue ?? 'TBA',
+        format_summary: s.format_summary ?? 'Swiss / Rapid',
+        time_control: s.time_control ?? 'TBA',
+        rounds: s.rounds ?? 'TBA',
+        start_date_label: s.start_date_label ?? 'TBA',
+        start_date_iso: s.start_date_iso ?? null,
+        capacity: s.capacity ?? null,
+        prize_pool_inr: Number(s.prize_pool_inr ?? 0),
+        prize_summary_note: s.prize_summary_note ?? '',
+        rules_text: s.rules_text ?? '',
+        eligibility_text: s.eligibility_text ?? '',
+        organizer: s.organizer ?? 'Chess Knight Club',
+        contact_email: s.contact_email ?? 'business@chessknightclub.in',
+        contact_phone: s.contact_phone ?? '',
+        poster_path: s.poster_path ?? null,
+        sponsors_json: s.sponsors_json ?? '[]',
+        status: 'draft',
+        is_published: false,
+        is_featured: false,
+        is_archived: false,
+        created_at: nowIso,
+        updated_at: nowIso,
+      })
+      .select('*')
+      .single();
+    if (error) return json({ error: error.message }, 400);
+
+    const { data: cats } = await sb
+      .from('tournament_categories')
+      .select('*')
+      .eq('tournament_id', sourceId)
+      .order('sort_order', { ascending: true });
+    const clonedCats = (cats ?? []).map((c: Record<string, unknown>, idx: number) => ({
+      id: `${newId}__${String(c.category_key ?? idx)}`,
+      tournament_id: newId,
+      category_key: c.category_key,
+      name: c.name,
+      day_label: c.day_label,
+      event_date: c.event_date,
+      schedule_text: c.schedule_text,
+      registration_deadline: c.registration_deadline,
+      entry_fee_inr: c.entry_fee_inr,
+      max_seats: c.max_seats,
+      min_age: c.min_age,
+      max_age: c.max_age,
+      eligibility_note: c.eligibility_note,
+      top3_prizes_json: c.top3_prizes_json ?? '[]',
+      ranks4to10_note: c.ranks4to10_note ?? '',
+      is_enabled: c.is_enabled ?? true,
+      registration_open: true,
+      sort_order: Number(c.sort_order ?? idx),
+    }));
+    if (clonedCats.length > 0) {
+      await sb.from('tournament_categories').insert(clonedCats);
+    }
+    await writeAudit(
+      sb,
+      auth,
+      'tournament.clone',
+      'tournament',
+      newId,
+      `Cloned ${sourceId} into ${newTitle} (${clonedCats.length} categories).`
+    );
+    return json({ tournament: cloned, categoriesCount: clonedCats.length }, 201);
+  }
+
   if (path.endsWith('/categories') && path.startsWith('/api/admin/tournaments/') && method === 'POST') {
     if (!hasPanelAccess(auth, 'tournaments')) return json({ error: 'Permission denied.' }, 403);
     const tid = decodeURIComponent(path.replace('/api/admin/tournaments/', '').replace('/categories', ''));

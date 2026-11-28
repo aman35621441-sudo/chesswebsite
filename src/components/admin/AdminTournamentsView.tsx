@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   Archive,
   CheckCircle2,
+  Copy,
   Download,
   Edit3,
   ImagePlus,
@@ -175,6 +176,17 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
       await onRefresh();
     } catch (err) {
       onError(err instanceof Error ? err.message : 'Delete blocked or failed.');
+    }
+  };
+
+  const handleCloneTournament = async (t: ManagedTournament) => {
+    onError('');
+    try {
+      const res = await ckcService.adminApi.cloneTournament(t.id);
+      onToast(`Cloned "${t.title}" as draft (${res.categoriesCount} categories copied).`);
+      await onRefresh();
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Failed to clone tournament.');
     }
   };
 
@@ -418,6 +430,14 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Add Category
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleCloneTournament(season2Tournament)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/[0.06] px-4 py-2 text-xs font-semibold text-white hover:border-white/50"
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                  Clone Event
                 </button>
               </div>
             </div>
@@ -675,6 +695,15 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                       className="rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-black hover:bg-zinc-200"
                     >
                       Edit All Fields
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleCloneTournament(t)}
+                      className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-white hover:border-white/50"
+                      title="Clone tournament & categories as a new draft"
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                      Clone
                     </button>
                     <button
                       type="button"

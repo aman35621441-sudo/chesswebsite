@@ -1247,8 +1247,14 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
           >
             <h4 className="font-display text-sm font-bold text-white">Create Scholarship / Coupon</h4>
             <div className="grid grid-cols-2 gap-2">
-              <input required placeholder="Code (e.g. CKC20)" value={cpnCode} onChange={(e) => setCpnCode(e.target.value)} className="liquid-glass-input font-mono-id uppercase rounded-xl px-3 py-2" />
-              <input type="number" placeholder="% Discount" value={cpnVal} onChange={(e) => setCpnVal(Number(e.target.value))} className="liquid-glass-input rounded-xl px-3 py-2" />
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Coupon Code *</label>
+                <input required placeholder="e.g. CKC20" value={cpnCode} onChange={(e) => setCpnCode(e.target.value)} className="liquid-glass-input w-full font-mono-id uppercase rounded-xl px-3 py-2" />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Discount (%) *</label>
+                <input type="number" min={1} max={100} placeholder="20" value={cpnVal} onChange={(e) => setCpnVal(Number(e.target.value))} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+              </div>
             </div>
             <button type="submit" className="rounded-full bg-white px-4 py-1.5 font-bold text-black">Create Coupon</button>
           </form>

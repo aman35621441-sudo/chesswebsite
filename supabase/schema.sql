@@ -811,3 +811,64 @@ DROP POLICY IF EXISTS "service_role_only_academy_certificates" ON public.academy
 CREATE POLICY "service_role_only_academy_certificates" ON public.academy_certificates FOR ALL TO service_role USING (true) WITH CHECK (true);
 DROP POLICY IF EXISTS "service_role_only_academy_reviews" ON public.academy_reviews;
 CREATE POLICY "service_role_only_academy_reviews" ON public.academy_reviews FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+-- ─────────────────────────────────────────────────────────────────────────────
+-- TOURNAMENT PHASE 2: ROUNDS, PAIRINGS & LIVE STANDINGS
+-- ─────────────────────────────────────────────────────────────────────────────
+
+CREATE TABLE IF NOT EXISTS public.tournament_rounds (
+  id TEXT PRIMARY KEY,
+  tournament_id TEXT NOT NULL REFERENCES public.tournaments(id) ON DELETE CASCADE,
+  category_key TEXT NOT NULL,
+  round_number INTEGER NOT NULL CHECK (round_number >= 1),
+  format TEXT NOT NULL DEFAULT 'swiss' CHECK (format IN ('swiss', 'round_robin', 'knockout')),
+  status TEXT NOT NULL DEFAULT 'paired' CHECK (status IN ('paired', 'in_progress', 'completed')),
+  is_published BOOLEAN NOT NULL DEFAULT FALSE,
+  started_at TIMESTAMPTZ,
+  completed_at TIMESTAMPTZ,
+  created_by TEXT REFERENCES public.users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT uq_tournament_cat_round UNIQUE (tournament_id, category_key, round_number)
+);
+
+CREATE INDEX IF NOT EXISTS idx_tournament_rounds_tour ON public.tournament_rounds(tournament_id, category_key, round_number);
+
+CREATE TABLE IF NOT EXISTS public.tournament_pairings (
+  id TEXT PRIMARY KEY,
+  round_id TEXT NOT NULL REFERENCES public.tournament_rounds(id) ON DELETE CASCADE,
+  tournament_id TEXT NOT NULL REFERENCES public.tournaments(id) ON DELETE CASCADE,
+  category_key TEXT NOT NULL,
+  round_number INTEGER NOT NULL CHECK (round_number >= 1),
+  board_number INTEGER NOT NULL CHECK (board_number >= 1),
+  white_registration_id TEXT REFERENCES public.tournament_registrations(id) ON DELETE SET NULL,
+  white_player_name TEXT NOT NULL,
+  white_ckc_id TEXT,
+  black_registration_id TEXT REFERENCES public.tournament_registrations(id) ON DELETE SET NULL,
+  black_player_name TEXT,
+  black_ckc_id TEXT,
+  is_bye BOOLEAN NOT NULL DEFAULT FALSE,
+  result TEXT NOT NULL DEFAULT 'pending' CHECK (result IN ('pending', '1-0', '0-1', '0.5-0.5', '1-0F', '0-1F', 'bye')),
+  white_points DOUBLE PRECISION NOT NULL DEFAULT 0,
+  black_points DOUBLE PRECISION NOT NULL DEFAULT 0,
+  pgn_text TEXT,
+  notes TEXT,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_tournament_pairings_round ON public.tournament_pairings(round_id, board_number);
+CREATE INDEX IF NOT EXISTS idx_tournament_pairings_tour ON public.tournament_pairings(tournament_id, category_key, round_number);
+
+ALTER TABLE public.tournament_rounds ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.tournament_pairings ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON TABLE public.tournament_rounds FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.tournament_pairings FROM PUBLIC, anon, authenticated;
+
+GRANT ALL ON TABLE public.tournament_rounds TO service_role;
+GRANT ALL ON TABLE public.tournament_pairings TO service_role;
+
+DROP POLICY IF EXISTS "service_role_only_tournament_rounds" ON public.tournament_rounds;
+CREATE POLICY "service_role_only_tournament_rounds" ON public.tournament_rounds FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "service_role_only_tournament_pairings" ON public.tournament_pairings;
+CREATE POLICY "service_role_only_tournament_pairings" ON public.tournament_pairings FOR ALL TO service_role USING (true) WITH CHECK (true);

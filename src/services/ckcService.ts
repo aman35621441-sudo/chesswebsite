@@ -287,6 +287,31 @@ export const ckcService = {
     return data.results;
   },
 
+  getPublicTournamentLive(
+    tournamentId: string,
+    categoryKey = 'open'
+  ): Promise<{
+    rounds: import('../types/ckc').TournamentRoundRecord[];
+    pairings: import('../types/ckc').TournamentPairingRecord[];
+    standings: import('../types/ckc').TournamentStandingRow[];
+  }> {
+    return apiRequest(
+      `/api/tournaments/${encodeURIComponent(tournamentId)}/live?categoryKey=${encodeURIComponent(categoryKey)}`
+    );
+  },
+
+  verifyTournamentCertificate(code: string): Promise<{
+    valid: boolean;
+    certificate?: TournamentResultRecord & {
+      tournament_title?: string;
+      season_label?: string;
+      start_date_label?: string;
+    };
+    message?: string;
+  }> {
+    return apiRequest(`/api/tournaments/certificates/verify/${encodeURIComponent(code)}`);
+  },
+
   async submitInquiry(
     payload: Omit<
       ContactInquiryPayload,
@@ -962,6 +987,82 @@ export const ckcService = {
       });
     },
 
+    getTournamentRounds(
+      tournamentId: string,
+      categoryKey: string
+    ): Promise<{
+      rounds: import('../types/ckc').TournamentRoundRecord[];
+      pairings: import('../types/ckc').TournamentPairingRecord[];
+      standings: import('../types/ckc').TournamentStandingRow[];
+    }> {
+      return apiRequest(
+        `/api/admin/tournaments/${encodeURIComponent(tournamentId)}/rounds?categoryKey=${encodeURIComponent(categoryKey)}`
+      );
+    },
+
+    generateTournamentRound(
+      tournamentId: string,
+      payload: {
+        categoryKey: string;
+        format: 'swiss' | 'round_robin' | 'knockout';
+        excludeRegistrationIds?: string[];
+      }
+    ): Promise<{
+      round: import('../types/ckc').TournamentRoundRecord;
+      pairings: import('../types/ckc').TournamentPairingRecord[];
+    }> {
+      return apiRequest(
+        `/api/admin/tournaments/${encodeURIComponent(tournamentId)}/rounds/generate`,
+        {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        }
+      );
+    },
+
+    updatePairingResult(
+      pairingId: string,
+      payload: {
+        result?: 'pending' | '1-0' | '0-1' | '0.5-0.5' | '1-0F' | '0-1F' | 'bye';
+        pgnText?: string;
+        notes?: string;
+      }
+    ): Promise<{ pairing: import('../types/ckc').TournamentPairingRecord }> {
+      return apiRequest(`/api/admin/pairings/${encodeURIComponent(pairingId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    publishTournamentRound(
+      roundId: string,
+      isPublished: boolean
+    ): Promise<{ round: import('../types/ckc').TournamentRoundRecord }> {
+      return apiRequest(`/api/admin/rounds/${encodeURIComponent(roundId)}/publish`, {
+        method: 'POST',
+        body: JSON.stringify({ isPublished }),
+      });
+    },
+
+    deleteTournamentRound(roundId: string): Promise<{ ok: boolean }> {
+      return apiRequest(`/api/admin/rounds/${encodeURIComponent(roundId)}`, {
+        method: 'DELETE',
+      });
+    },
+
+    syncStandingsToResults(
+      tournamentId: string,
+      categoryKey: string
+    ): Promise<{ ok: boolean; syncedCount: number }> {
+      return apiRequest(
+        `/api/admin/tournaments/${encodeURIComponent(tournamentId)}/standings/sync-results`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ categoryKey }),
+        }
+      );
+    },
+
     getAdminSettings(): Promise<AdminSettingsResponse> {
       return apiRequest('/api/admin/settings');
     },
@@ -1166,10 +1267,6 @@ export const ckcService = {
 
     verifyAcademyCertificate(code: string): Promise<{ valid: boolean; revoked?: boolean; certificate?: AcademyCertificateRecord; message?: string }> {
       return apiRequest(`/api/academy/certificates/verify/${encodeURIComponent(code)}`);
-    },
-
-    verifyTournamentCertificate(code: string): Promise<{ valid: boolean; certificate?: TournamentResultRecord & { tournament_title?: string; season_label?: string; start_date_label?: string }; message?: string }> {
-      return apiRequest(`/api/tournaments/certificates/verify/${encodeURIComponent(code)}`);
     },
     enrollAcademyBatch(payload: { batchId: string; courseId: string }): Promise<{ enrollment: AcademyEnrollmentRecord }> {
       return apiRequest('/api/academy/enroll', {

@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { DEFAULT_SITE_CMS_CONFIG } from '../src/data/cmsDefaults';
+import { computeCategoryStandings, type EnginePairingInput } from '../src/lib/tournamentEngine';
 import { handleAdminApi } from './admin';
 import { sendZohoSmtpWorker, type WorkerSmtpConfig } from './smtp';
 
@@ -323,6 +324,67 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
       .eq('is_published', true)
       .order('rank_position', { ascending: true });
     return json({ results: data ?? [] });
+  }
+
+  // Public Live Rounds, Pairings & Standings
+  if (path.startsWith('/api/tournaments/') && path.endsWith('/live') && method === 'GET') {
+    const tid = decodeURIComponent(path.replace('/api/tournaments/', '').replace('/live', ''));
+    const categoryKey = url.searchParams.get('categoryKey')?.trim() || 'open';
+    const { data: pubRounds } = await sb
+      .from('tournament_rounds')
+      .select('*')
+      .eq('tournament_id', tid)
+      .eq('category_key', categoryKey)
+      .eq('is_published', true)
+      .order('round_number', { ascending: true });
+    const roundIds = ((pubRounds ?? []) as Array<Record<string, unknown>>).map((r) => String(r.id));
+    if (roundIds.length === 0) {
+      return json({ rounds: [], pairings: [], standings: [] });
+    }
+    const [pairingsRes, regsRes] = await Promise.all([
+      sb
+        .from('tournament_pairings')
+        .select('*')
+        .in('round_id', roundIds)
+        .order('round_number', { ascending: true })
+        .order('board_number', { ascending: true }),
+      sb
+        .from('tournament_registrations')
+        .select('id, player_name, ckc_player_id, payment_status, registration_status, is_waitlisted')
+        .eq('tournament_id', tid)
+        .eq('category_id', categoryKey),
+    ]);
+    const activeRegs = ((regsRes.data ?? []) as Array<Record<string, unknown>>)
+      .filter(
+        (r) =>
+          r.payment_status !== 'cancelled' &&
+          r.registration_status !== 'cancelled' &&
+          !r.is_waitlisted
+      )
+      .map((r) => ({
+        id: String(r.id),
+        playerName: String(r.player_name ?? ''),
+        ckcPlayerId: r.ckc_player_id ? String(r.ckc_player_id) : null,
+      }));
+    const enginePairings: EnginePairingInput[] = ((pairingsRes.data ?? []) as Array<Record<string, unknown>>).map(
+      (p) => ({
+        id: String(p.id),
+        roundNumber: Number(p.round_number),
+        boardNumber: Number(p.board_number),
+        whiteRegistrationId: p.white_registration_id ? String(p.white_registration_id) : null,
+        whitePlayerName: String(p.white_player_name ?? ''),
+        whiteCkcId: p.white_ckc_id ? String(p.white_ckc_id) : null,
+        blackRegistrationId: p.black_registration_id ? String(p.black_registration_id) : null,
+        blackPlayerName: p.black_player_name ? String(p.black_player_name) : null,
+        blackCkcId: p.black_ckc_id ? String(p.black_ckc_id) : null,
+        isBye: Boolean(p.is_bye),
+        result: String(p.result ?? 'pending'),
+        whitePoints: Number(p.white_points ?? 0),
+        blackPoints: Number(p.black_points ?? 0),
+      })
+    );
+    const standings = computeCategoryStandings(activeRegs, enginePairings);
+    return json({ rounds: pubRounds ?? [], pairings: pairingsRes.data ?? [], standings });
   }
 
   // Public Tournament Registration
@@ -1276,6 +1338,28 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
     const myResults = allResults.filter(
       (r) => String(r.ckc_player_id ?? '').toUpperCase() === profile.ckcPlayerId.toUpperCase()
     );
+    const myRegIds = regs.map((r) => String(r.id)).filter(Boolean);
+    let livePairings: Array<Record<string, unknown>> = [];
+    if (myRegIds.length > 0) {
+      const { data: pubRounds } = await sb
+        .from('tournament_rounds')
+        .select('id')
+        .eq('is_published', true);
+      const pubRoundIds = ((pubRounds ?? []) as Array<Record<string, unknown>>).map((r) => String(r.id));
+      if (pubRoundIds.length > 0) {
+        const { data: pRows } = await sb
+          .from('tournament_pairings')
+          .select('*')
+          .in('round_id', pubRoundIds)
+          .order('round_number', { ascending: false })
+          .order('board_number', { ascending: true });
+        livePairings = ((pRows ?? []) as Array<Record<string, unknown>>).filter(
+          (p) =>
+            myRegIds.includes(String(p.white_registration_id ?? '')) ||
+            myRegIds.includes(String(p.black_registration_id ?? ''))
+        );
+      }
+    }
     const tournaments = ((toursRes.data ?? []) as Array<Record<string, unknown>>).map((t) => ({
       id: t.id,
       slug: t.slug,
@@ -1326,6 +1410,7 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
       },
       registrations: regs,
       results: myResults,
+      livePairings,
       leaderboard: [],
       tournaments,
       announcements: (annRes.data ?? []).map((a: Record<string, unknown>) => ({

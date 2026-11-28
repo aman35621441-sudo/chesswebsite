@@ -880,7 +880,35 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
 
             {/* 8. TOURNAMENT RESULTS & STANDINGS */}
             {activeTab === 'results' && (
-              <div className="space-y-3">
+              <div className="space-y-4">
+                {(portal?.livePairings ?? []).length > 0 && (
+                  <div className="liquid-glass-subtle rounded-2xl border border-white/15 p-4 text-xs">
+                    <p className="mb-2 font-mono-id text-[11px] font-bold uppercase tracking-wider text-white">
+                      My Published Round Pairings
+                    </p>
+                    <div className="space-y-2">
+                      {portal!.livePairings!.map((p) => (
+                        <div
+                          key={p.id}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/5 px-3 py-2"
+                        >
+                          <div>
+                            <p className="font-semibold text-white">
+                              {p.tournament_id} ({p.category_key.toUpperCase()}) • Round {p.round_number} • Board #{p.board_number}
+                            </p>
+                            <p className="text-zinc-300">
+                              White: {p.white_player_name} vs Black: {p.black_player_name || 'BYE'}
+                            </p>
+                          </div>
+                          <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 font-mono-id font-bold text-white">
+                            {p.result}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 {(portal?.results ?? []).length === 0 ? (
                   <p className="text-xs text-zinc-400">No published tournament results for your ID yet.</p>
                 ) : (

@@ -15,7 +15,10 @@ import { MIND_MASTERS_SEASON_2 } from '../data/clubData';
 import {
   ManagedTournament,
   TournamentDetails,
+  TournamentPairingRecord,
   TournamentResultRecord,
+  TournamentRoundRecord,
+  TournamentStandingRow,
 } from '../types/ckc';
 
 interface TournamentsSectionProps {
@@ -33,6 +36,12 @@ export const TournamentsSection: React.FC<TournamentsSectionProps> = ({
 }) => {
   const [selectedFilter, setSelectedFilter] = useState<string>('all');
   const [publishedResults, setPublishedResults] = useState<TournamentResultRecord[]>([]);
+  const [liveCategory, setLiveCategory] = useState<string>(
+    tournament.categories[0]?.id ?? 'open'
+  );
+  const [liveRounds, setLiveRounds] = useState<TournamentRoundRecord[]>([]);
+  const [livePairings, setLivePairings] = useState<TournamentPairingRecord[]>([]);
+  const [liveStandings, setLiveStandings] = useState<TournamentStandingRow[]>([]);
 
   useEffect(() => {
     void ckcService
@@ -40,6 +49,21 @@ export const TournamentsSection: React.FC<TournamentsSectionProps> = ({
       .then(setPublishedResults)
       .catch(() => setPublishedResults([]));
   }, [tournament.id]);
+
+  useEffect(() => {
+    void ckcService
+      .getPublicTournamentLive(tournament.id, liveCategory)
+      .then((res) => {
+        setLiveRounds(res.rounds);
+        setLivePairings(res.pairings);
+        setLiveStandings(res.standings);
+      })
+      .catch(() => {
+        setLiveRounds([]);
+        setLivePairings([]);
+        setLiveStandings([]);
+      });
+  }, [tournament.id, liveCategory]);
 
   const filteredCategories =
     selectedFilter === 'all'
@@ -402,6 +426,107 @@ export const TournamentsSection: React.FC<TournamentsSectionProps> = ({
               <span>Top 10 Recognized Per Category</span>
             </div>
           </div>
+
+          {/* Published Live Rounds, Pairings & Standings */}
+          {liveRounds.length > 0 && (
+            <div className="mt-8 border-t border-white/10 pt-7">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="font-mono-id text-[10px] uppercase tracking-[0.2em] text-zinc-400">
+                    Live Tournament Desk
+                  </p>
+                  <h3 className="font-display text-lg font-bold text-white">
+                    Live Round Pairings &amp; Standings
+                  </h3>
+                </div>
+                <select
+                  value={liveCategory}
+                  onChange={(e) => setLiveCategory(e.target.value)}
+                  className="rounded-full border border-white/20 bg-zinc-950 px-3.5 py-1.5 text-xs font-semibold text-white"
+                >
+                  {tournament.categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="mt-4 grid gap-4 lg:grid-cols-2">
+                <div className="liquid-glass-subtle overflow-x-auto rounded-xl p-4 text-xs">
+                  <p className="mb-2 font-mono-id text-[11px] font-bold uppercase text-white">
+                    Round {liveRounds[liveRounds.length - 1].round_number} Pairings
+                  </p>
+                  <table className="w-full text-left">
+                    <thead className="border-b border-white/10 text-[10px] uppercase text-zinc-400">
+                      <tr>
+                        <th className="py-1.5 pr-2">Bd</th>
+                        <th className="py-1.5 pr-2">White</th>
+                        <th className="py-1.5 pr-2">Black</th>
+                        <th className="py-1.5 text-right">Res</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/10">
+                      {livePairings
+                        .filter(
+                          (p) =>
+                            p.round_number ===
+                            liveRounds[liveRounds.length - 1].round_number
+                        )
+                        .map((p) => (
+                          <tr key={p.id}>
+                            <td className="py-1.5 pr-2 font-mono-id text-zinc-400">
+                              #{p.board_number}
+                            </td>
+                            <td className="py-1.5 pr-2 font-medium text-white">
+                              {p.white_player_name}
+                            </td>
+                            <td className="py-1.5 pr-2 text-zinc-200">
+                              {p.black_player_name || 'BYE'}
+                            </td>
+                            <td className="py-1.5 text-right font-mono-id font-bold text-white">
+                              {p.result}
+                            </td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="liquid-glass-subtle overflow-x-auto rounded-xl p-4 text-xs">
+                  <p className="mb-2 font-mono-id text-[11px] font-bold uppercase text-white">
+                    Current Standings (Top 10)
+                  </p>
+                  <table className="w-full text-left">
+                    <thead className="border-b border-white/10 text-[10px] uppercase text-zinc-400">
+                      <tr>
+                        <th className="py-1.5 pr-2">#</th>
+                        <th className="py-1.5 pr-2">Player</th>
+                        <th className="py-1.5 pr-2">Pts</th>
+                        <th className="py-1.5 text-right">BH</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/10">
+                      {liveStandings.slice(0, 10).map((s) => (
+                        <tr key={s.registrationId}>
+                          <td className="py-1.5 pr-2 font-mono-id font-bold text-white">
+                            #{s.rank}
+                          </td>
+                          <td className="py-1.5 pr-2 text-white">{s.playerName}</td>
+                          <td className="py-1.5 pr-2 font-mono-id font-bold text-white">
+                            {s.points}
+                          </td>
+                          <td className="py-1.5 text-right font-mono-id text-zinc-300">
+                            {s.buchholz}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Published Official Results Showcase (when published from Admin Panel) */}
           {publishedResults.length > 0 && (

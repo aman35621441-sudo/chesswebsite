@@ -702,6 +702,59 @@ export interface TournamentResultRecord {
   updated_at: string;
 }
 
+export interface TournamentRoundRecord {
+  id: string;
+  tournament_id: string;
+  category_key: string;
+  round_number: number;
+  format: 'swiss' | 'round_robin' | 'knockout';
+  status: 'paired' | 'in_progress' | 'completed';
+  is_published: boolean | number;
+  started_at: string | null;
+  completed_at: string | null;
+  created_by: string | null;
+  created_at: string;
+}
+
+export interface TournamentPairingRecord {
+  id: string;
+  round_id: string;
+  tournament_id: string;
+  category_key: string;
+  round_number: number;
+  board_number: number;
+  white_registration_id: string | null;
+  white_player_name: string;
+  white_ckc_id: string | null;
+  black_registration_id: string | null;
+  black_player_name: string | null;
+  black_ckc_id: string | null;
+  is_bye: boolean | number;
+  result: 'pending' | '1-0' | '0-1' | '0.5-0.5' | '1-0F' | '0-1F' | 'bye';
+  white_points: number;
+  black_points: number;
+  pgn_text?: string | null;
+  notes?: string | null;
+  updated_at: string;
+}
+
+export interface TournamentStandingRow {
+  registrationId: string;
+  playerName: string;
+  ckcPlayerId: string | null;
+  played: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  byes: number;
+  points: number;
+  buchholz: number;
+  buchholzCut1: number;
+  sonnebornBerger: number;
+  blackGames: number;
+  rank: number;
+}
+
 export interface ClubSettingsConfig {
   organizationName: string;
   registrationCode: string;
@@ -763,6 +816,7 @@ export interface PlayerPortalResponse {
   stats: PlayerPortalStats;
   registrations: AdminRegistrationRow[];
   results: TournamentResultRecord[];
+  livePairings?: TournamentPairingRecord[];
   leaderboard: PlayerLeaderboardEntry[];
   tournaments: ManagedTournament[];
   announcements: AnnouncementItem[];

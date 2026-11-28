@@ -1,6 +1,14 @@
 import crypto from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { DEFAULT_SITE_CMS_CONFIG } from '../src/data/cmsDefaults';
+import {
+  computeCategoryStandings,
+  generateRoundPairings,
+  resultToPoints,
+  type EnginePairingInput,
+  type PairingFormat,
+  type PairingResult,
+} from '../src/lib/tournamentEngine';
 import { sendZohoSmtpWorker, type WorkerSmtpConfig } from './smtp';
 
 export interface WorkerAuthUser {
@@ -1467,6 +1475,450 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     const id = decodeURIComponent(path.replace('/api/admin/results/', ''));
     await sb.from('tournament_results').delete().eq('id', id);
     return json({ ok: true });
+  }
+
+  // 8B. TOURNAMENT ROUNDS, PAIRINGS & LIVE STANDINGS
+  if (
+    path.startsWith('/api/admin/tournaments/') &&
+    path.endsWith('/rounds') &&
+    method === 'GET'
+  ) {
+    if (!hasPanelAccess(auth, 'tournaments') && !hasPanelAccess(auth, 'certificates')) {
+      return json({ error: 'Permission denied.' }, 403);
+    }
+    const tid = decodeURIComponent(
+      path.replace('/api/admin/tournaments/', '').replace('/rounds', '')
+    );
+    const categoryKey = String(url.searchParams.get('categoryKey') ?? 'open').trim();
+    const [roundsRes, pairingsRes, regsRes] = await Promise.all([
+      sb
+        .from('tournament_rounds')
+        .select('*')
+        .eq('tournament_id', tid)
+        .eq('category_key', categoryKey)
+        .order('round_number', { ascending: true }),
+      sb
+        .from('tournament_pairings')
+        .select('*')
+        .eq('tournament_id', tid)
+        .eq('category_key', categoryKey)
+        .order('round_number', { ascending: true })
+        .order('board_number', { ascending: true }),
+      sb
+        .from('tournament_registrations')
+        .select('id, player_name, ckc_player_id, payment_status, registration_status, is_waitlisted')
+        .eq('tournament_id', tid)
+        .eq('category_id', categoryKey),
+    ]);
+
+    const activeRegs = ((regsRes.data ?? []) as Array<Record<string, unknown>>)
+      .filter(
+        (r) =>
+          r.payment_status !== 'cancelled' &&
+          r.registration_status !== 'cancelled' &&
+          !r.is_waitlisted
+      )
+      .map((r) => ({
+        id: String(r.id),
+        playerName: String(r.player_name ?? ''),
+        ckcPlayerId: r.ckc_player_id ? String(r.ckc_player_id) : null,
+      }));
+
+    const enginePairings: EnginePairingInput[] = ((pairingsRes.data ?? []) as Array<Record<string, unknown>>).map(
+      (p) => ({
+        id: String(p.id),
+        roundNumber: Number(p.round_number),
+        boardNumber: Number(p.board_number),
+        whiteRegistrationId: p.white_registration_id ? String(p.white_registration_id) : null,
+        whitePlayerName: String(p.white_player_name ?? ''),
+        whiteCkcId: p.white_ckc_id ? String(p.white_ckc_id) : null,
+        blackRegistrationId: p.black_registration_id ? String(p.black_registration_id) : null,
+        blackPlayerName: p.black_player_name ? String(p.black_player_name) : null,
+        blackCkcId: p.black_ckc_id ? String(p.black_ckc_id) : null,
+        isBye: Boolean(p.is_bye),
+        result: String(p.result ?? 'pending'),
+        whitePoints: Number(p.white_points ?? 0),
+        blackPoints: Number(p.black_points ?? 0),
+      })
+    );
+
+    const standings = computeCategoryStandings(activeRegs, enginePairings);
+    return json({
+      rounds: roundsRes.data ?? [],
+      pairings: pairingsRes.data ?? [],
+      standings,
+    });
+  }
+
+  if (
+    path.startsWith('/api/admin/tournaments/') &&
+    path.endsWith('/rounds/generate') &&
+    method === 'POST'
+  ) {
+    if (!hasPanelAccess(auth, 'tournaments') && !hasPanelAccess(auth, 'certificates')) {
+      return json({ error: 'Permission denied.' }, 403);
+    }
+    const tid = decodeURIComponent(
+      path.replace('/api/admin/tournaments/', '').replace('/rounds/generate', '')
+    );
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const categoryKey = String(b.categoryKey ?? 'open').trim();
+    const format = String(b.format ?? 'swiss').trim() as PairingFormat;
+    if (!['swiss', 'round_robin', 'knockout'].includes(format)) {
+      return json({ error: 'Invalid pairing format.' }, 400);
+    }
+
+    const [roundsRes, pairingsRes, regsRes] = await Promise.all([
+      sb
+        .from('tournament_rounds')
+        .select('*')
+        .eq('tournament_id', tid)
+        .eq('category_key', categoryKey)
+        .order('round_number', { ascending: true }),
+      sb
+        .from('tournament_pairings')
+        .select('*')
+        .eq('tournament_id', tid)
+        .eq('category_key', categoryKey)
+        .order('round_number', { ascending: true })
+        .order('board_number', { ascending: true }),
+      sb
+        .from('tournament_registrations')
+        .select('id, player_name, ckc_player_id, payment_status, registration_status, is_waitlisted, attendance_status')
+        .eq('tournament_id', tid)
+        .eq('category_id', categoryKey),
+    ]);
+
+    const existingRounds = (roundsRes.data ?? []) as Array<Record<string, unknown>>;
+    const nextRoundNumber =
+      existingRounds.length > 0
+        ? Math.max(...existingRounds.map((r) => Number(r.round_number))) + 1
+        : 1;
+
+    const excludeIds = new Set(
+      Array.isArray(b.excludeRegistrationIds)
+        ? b.excludeRegistrationIds.map((x) => String(x))
+        : []
+    );
+    const activeRegs = ((regsRes.data ?? []) as Array<Record<string, unknown>>)
+      .filter(
+        (r) =>
+          r.payment_status !== 'cancelled' &&
+          r.registration_status !== 'cancelled' &&
+          !r.is_waitlisted &&
+          !excludeIds.has(String(r.id))
+      )
+      .map((r) => ({
+        id: String(r.id),
+        playerName: String(r.player_name ?? ''),
+        ckcPlayerId: r.ckc_player_id ? String(r.ckc_player_id) : null,
+      }));
+
+    if (activeRegs.length < 2) {
+      return json(
+        { error: 'At least 2 active non-waitlisted players in this category are required to generate pairings.' },
+        400
+      );
+    }
+
+    const prevPairings: EnginePairingInput[] = ((pairingsRes.data ?? []) as Array<Record<string, unknown>>).map(
+      (p) => ({
+        id: String(p.id),
+        roundNumber: Number(p.round_number),
+        boardNumber: Number(p.board_number),
+        whiteRegistrationId: p.white_registration_id ? String(p.white_registration_id) : null,
+        whitePlayerName: String(p.white_player_name ?? ''),
+        whiteCkcId: p.white_ckc_id ? String(p.white_ckc_id) : null,
+        blackRegistrationId: p.black_registration_id ? String(p.black_registration_id) : null,
+        blackPlayerName: p.black_player_name ? String(p.black_player_name) : null,
+        blackCkcId: p.black_ckc_id ? String(p.black_ckc_id) : null,
+        isBye: Boolean(p.is_bye),
+        result: String(p.result ?? 'pending'),
+        whitePoints: Number(p.white_points ?? 0),
+        blackPoints: Number(p.black_points ?? 0),
+      })
+    );
+
+    const generated = generateRoundPairings({
+      format,
+      roundNumber: nextRoundNumber,
+      registrations: activeRegs,
+      previousPairings: prevPairings,
+    });
+
+    const roundId = `rnd_${crypto.randomUUID().slice(0, 10)}`;
+    const nowIso = new Date().toISOString();
+    const { data: roundRow, error: roundErr } = await sb
+      .from('tournament_rounds')
+      .insert({
+        id: roundId,
+        tournament_id: tid,
+        category_key: categoryKey,
+        round_number: nextRoundNumber,
+        format,
+        status: 'paired',
+        is_published: false,
+        created_by: auth.sub,
+        created_at: nowIso,
+      })
+      .select('*')
+      .single();
+    if (roundErr) return json({ error: roundErr.message }, 400);
+
+    const pairingRows = generated.map((g) => ({
+      id: `pair_${crypto.randomUUID().slice(0, 10)}`,
+      round_id: roundId,
+      tournament_id: tid,
+      category_key: categoryKey,
+      round_number: nextRoundNumber,
+      board_number: g.boardNumber,
+      white_registration_id: g.whiteRegistrationId,
+      white_player_name: g.whitePlayerName,
+      white_ckc_id: g.whiteCkcId,
+      black_registration_id: g.blackRegistrationId,
+      black_player_name: g.blackPlayerName,
+      black_ckc_id: g.blackCkcId,
+      is_bye: g.isBye,
+      result: g.result,
+      white_points: g.whitePoints,
+      black_points: g.blackPoints,
+      updated_at: nowIso,
+    }));
+
+    const { data: insertedPairings, error: pairErr } = await sb
+      .from('tournament_pairings')
+      .insert(pairingRows)
+      .select('*');
+    if (pairErr) return json({ error: pairErr.message }, 400);
+
+    await writeAudit(
+      sb,
+      auth,
+      'tournament.round_generate',
+      'tournament_round',
+      roundId,
+      `Generated Round ${nextRoundNumber} (${format}) for ${tid}/${categoryKey} with ${pairingRows.length} board(s).`
+    );
+
+    return json({ round: roundRow, pairings: insertedPairings ?? [] }, 201);
+  }
+
+  if (path.startsWith('/api/admin/pairings/') && method === 'PATCH') {
+    if (!hasPanelAccess(auth, 'tournaments') && !hasPanelAccess(auth, 'certificates')) {
+      return json({ error: 'Permission denied.' }, 403);
+    }
+    const id = decodeURIComponent(path.replace('/api/admin/pairings/', ''));
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    if (b.result !== undefined) {
+      const resVal = String(b.result) as PairingResult;
+      if (!['pending', '1-0', '0-1', '0.5-0.5', '1-0F', '0-1F', 'bye'].includes(resVal)) {
+        return json({ error: 'Invalid pairing result.' }, 400);
+      }
+      const pts = resultToPoints(resVal);
+      updates.result = resVal;
+      updates.white_points = pts.white;
+      updates.black_points = pts.black;
+    }
+    if (b.pgnText !== undefined) updates.pgn_text = String(b.pgnText);
+    if (b.notes !== undefined) updates.notes = String(b.notes);
+
+    const { data: updated, error } = await sb
+      .from('tournament_pairings')
+      .update(updates)
+      .eq('id', id)
+      .select('*')
+      .single();
+    if (error) return json({ error: error.message }, 400);
+
+    const roundId = String((updated as { round_id?: string }).round_id ?? '');
+    if (roundId) {
+      const { data: siblings } = await sb
+        .from('tournament_pairings')
+        .select('result')
+        .eq('round_id', roundId);
+      const anyPending = (siblings ?? []).some((s: Record<string, unknown>) => s.result === 'pending');
+      await sb
+        .from('tournament_rounds')
+        .update({
+          status: anyPending ? 'in_progress' : 'completed',
+          completed_at: anyPending ? null : new Date().toISOString(),
+        })
+        .eq('id', roundId);
+    }
+    return json({ pairing: updated });
+  }
+
+  if (path.startsWith('/api/admin/rounds/') && path.endsWith('/publish') && method === 'POST') {
+    if (!hasPanelAccess(auth, 'tournaments') && !hasPanelAccess(auth, 'certificates')) {
+      return json({ error: 'Permission denied.' }, 403);
+    }
+    const roundId = decodeURIComponent(
+      path.replace('/api/admin/rounds/', '').replace('/publish', '')
+    );
+    const b = (await request.json().catch(() => ({}))) as { isPublished?: boolean };
+    const { data, error } = await sb
+      .from('tournament_rounds')
+      .update({ is_published: Boolean(b.isPublished) })
+      .eq('id', roundId)
+      .select('*')
+      .single();
+    if (error) return json({ error: error.message }, 400);
+    return json({ round: data });
+  }
+
+  if (path.startsWith('/api/admin/rounds/') && method === 'DELETE') {
+    if (!hasPanelAccess(auth, 'tournaments') && !hasPanelAccess(auth, 'certificates')) {
+      return json({ error: 'Permission denied.' }, 403);
+    }
+    const roundId = decodeURIComponent(path.replace('/api/admin/rounds/', ''));
+    const { data: existing } = await sb
+      .from('tournament_rounds')
+      .select('is_published')
+      .eq('id', roundId)
+      .maybeSingle();
+    if ((existing as { is_published?: boolean } | null)?.is_published) {
+      return json({ error: 'Unpublish the round before deleting it.' }, 400);
+    }
+    await sb.from('tournament_rounds').delete().eq('id', roundId);
+    return json({ ok: true });
+  }
+
+  if (
+    path.startsWith('/api/admin/tournaments/') &&
+    path.endsWith('/standings/sync-results') &&
+    method === 'POST'
+  ) {
+    if (!hasPanelAccess(auth, 'certificates')) return json({ error: 'Permission denied.' }, 403);
+    const tid = decodeURIComponent(
+      path.replace('/api/admin/tournaments/', '').replace('/standings/sync-results', '')
+    );
+    const b = (await request.json().catch(() => ({}))) as { categoryKey?: string };
+    const categoryKey = String(b.categoryKey ?? 'open').trim();
+
+    const [pairingsRes, regsRes, catRes] = await Promise.all([
+      sb
+        .from('tournament_pairings')
+        .select('*')
+        .eq('tournament_id', tid)
+        .eq('category_key', categoryKey),
+      sb
+        .from('tournament_registrations')
+        .select('id, player_name, ckc_player_id, payment_status, registration_status, is_waitlisted')
+        .eq('tournament_id', tid)
+        .eq('category_id', categoryKey),
+      sb
+        .from('tournament_categories')
+        .select('top3_prizes_json')
+        .eq('tournament_id', tid)
+        .eq('category_key', categoryKey)
+        .maybeSingle(),
+    ]);
+
+    const activeRegs = ((regsRes.data ?? []) as Array<Record<string, unknown>>)
+      .filter(
+        (r) =>
+          r.payment_status !== 'cancelled' &&
+          r.registration_status !== 'cancelled' &&
+          !r.is_waitlisted
+      )
+      .map((r) => ({
+        id: String(r.id),
+        playerName: String(r.player_name ?? ''),
+        ckcPlayerId: r.ckc_player_id ? String(r.ckc_player_id) : null,
+      }));
+    const enginePairings: EnginePairingInput[] = ((pairingsRes.data ?? []) as Array<Record<string, unknown>>).map(
+      (p) => ({
+        id: String(p.id),
+        roundNumber: Number(p.round_number),
+        boardNumber: Number(p.board_number),
+        whiteRegistrationId: p.white_registration_id ? String(p.white_registration_id) : null,
+        whitePlayerName: String(p.white_player_name ?? ''),
+        whiteCkcId: p.white_ckc_id ? String(p.white_ckc_id) : null,
+        blackRegistrationId: p.black_registration_id ? String(p.black_registration_id) : null,
+        blackPlayerName: p.black_player_name ? String(p.black_player_name) : null,
+        blackCkcId: p.black_ckc_id ? String(p.black_ckc_id) : null,
+        isBye: Boolean(p.is_bye),
+        result: String(p.result ?? 'pending'),
+        whitePoints: Number(p.white_points ?? 0),
+        blackPoints: Number(p.black_points ?? 0),
+      })
+    );
+
+    const standings = computeCategoryStandings(activeRegs, enginePairings).slice(0, 10);
+    if (standings.length === 0) {
+      return json({ error: 'No standings available to sync.' }, 400);
+    }
+
+    const top3Prizes = parseJsonArray((catRes.data as { top3_prizes_json?: string } | null)?.top3_prizes_json) as Array<{
+      rank?: number;
+      cashInr?: number;
+    }>;
+
+    const nowIso = new Date().toISOString();
+    for (const s of standings) {
+      const cashPrize =
+        s.rank <= 3
+          ? Number(top3Prizes.find((p) => Number(p.rank) === s.rank)?.cashInr ?? 0)
+          : 0;
+      const awardTitle =
+        s.rank <= 3
+          ? `${s.rank === 1 ? '1st' : s.rank === 2 ? '2nd' : '3rd'} Place — Cash Prize + Medal + Certificate`
+          : `${s.rank}th Place Merit — Medal + Certificate`;
+      const certCode = `CKC-${tid.slice(0, 4).toUpperCase()}-${categoryKey.toUpperCase()}-R${s.rank}-${Date.now().toString(36).slice(-4).toUpperCase()}`;
+
+      const { data: existing } = await sb
+        .from('tournament_results')
+        .select('id, certificate_code')
+        .eq('tournament_id', tid)
+        .eq('category_key', categoryKey)
+        .eq('rank_position', s.rank)
+        .maybeSingle();
+
+      if (existing) {
+        await sb
+          .from('tournament_results')
+          .update({
+            registration_id: s.registrationId,
+            ckc_player_id: s.ckcPlayerId,
+            player_name: s.playerName,
+            score_points: `${s.points} (BH ${s.buchholz})`,
+            cash_prize_inr: cashPrize,
+            award_title: awardTitle,
+            updated_at: nowIso,
+          })
+          .eq('id', (existing as { id: string }).id);
+      } else {
+        await sb.from('tournament_results').insert({
+          id: `res_${crypto.randomUUID()}`,
+          tournament_id: tid,
+          category_key: categoryKey,
+          registration_id: s.registrationId,
+          ckc_player_id: s.ckcPlayerId,
+          player_name: s.playerName,
+          rank_position: s.rank,
+          score_points: `${s.points} (BH ${s.buchholz})`,
+          cash_prize_inr: cashPrize,
+          award_title: awardTitle,
+          certificate_code: certCode,
+          is_published: false,
+          notes: `Synced from Round Standings (SB ${s.sonnebornBerger})`,
+          created_by: auth.sub,
+          created_at: nowIso,
+          updated_at: nowIso,
+        });
+      }
+    }
+
+    await writeAudit(
+      sb,
+      auth,
+      'results.sync_from_standings',
+      'tournament_result',
+      `${tid}:${categoryKey}`,
+      `Synced top ${standings.length} standings into draft results.`
+    );
+    return json({ ok: true, syncedCount: standings.length });
   }
 
   // 9. TEAM & RBAC

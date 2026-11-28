@@ -11,6 +11,7 @@ import {
   Trophy,
 } from 'lucide-react';
 import { ckcService } from '../../services/ckcService';
+import { AdminPairingsPanel } from './AdminPairingsPanel';
 import {
   AdminRegistrationRow,
   ManagedTournament,
@@ -44,6 +45,7 @@ export const AdminResultsAwardsView: React.FC<AdminResultsAwardsViewProps> = ({
     tournaments[0]?.id ?? 'mind-masters-open-s2'
   );
   const [selectedCatKey, setSelectedCatKey] = useState<string>('open');
+  const [mode, setMode] = useState<'results' | 'pairings'>('results');
   const [busy, setBusy] = useState(false);
 
   const [form, setForm] = useState({
@@ -298,25 +300,50 @@ export const AdminResultsAwardsView: React.FC<AdminResultsAwardsViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono-id text-[10px] font-semibold uppercase ${
-              isPublished
-                ? 'border-emerald-400/40 bg-emerald-950/50 text-emerald-200'
-                : 'border-amber-400/40 bg-amber-950/40 text-amber-200'
-            }`}
-          >
-            {isPublished ? <Globe className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
-            {isPublished ? 'Category Published Live' : 'Draft Mode (Hidden from Public)'}
-          </span>
+          <div className="inline-flex rounded-full border border-white/15 bg-black/50 p-1 text-xs">
+            <button
+              type="button"
+              onClick={() => setMode('pairings')}
+              className={`rounded-full px-3.5 py-1.5 font-semibold transition-colors ${
+                mode === 'pairings' ? 'bg-white text-black' : 'text-zinc-300 hover:text-white'
+              }`}
+            >
+              Pairings &amp; Rounds
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode('results')}
+              className={`rounded-full px-3.5 py-1.5 font-semibold transition-colors ${
+                mode === 'results' ? 'bg-white text-black' : 'text-zinc-300 hover:text-white'
+              }`}
+            >
+              Winners &amp; Certificates
+            </button>
+          </div>
 
-          <button
-            type="button"
-            disabled={busy || categoryResults.length === 0}
-            onClick={() => void handleTogglePublish(!isPublished)}
-            className="rounded-full bg-white px-4 py-2 text-xs font-bold text-black hover:bg-zinc-200 disabled:opacity-50"
-          >
-            {isPublished ? 'Unpublish to Draft' : 'Publish Category Results'}
-          </button>
+          {mode === 'results' && (
+            <>
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono-id text-[10px] font-semibold uppercase ${
+                  isPublished
+                    ? 'border-emerald-400/40 bg-emerald-950/50 text-emerald-200'
+                    : 'border-amber-400/40 bg-amber-950/40 text-amber-200'
+                }`}
+              >
+                {isPublished ? <Globe className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
+                {isPublished ? 'Category Published Live' : 'Draft Mode (Hidden from Public)'}
+              </span>
+
+              <button
+                type="button"
+                disabled={busy || categoryResults.length === 0}
+                onClick={() => void handleTogglePublish(!isPublished)}
+                className="rounded-full bg-white px-4 py-2 text-xs font-bold text-black hover:bg-zinc-200 disabled:opacity-50"
+              >
+                {isPublished ? 'Unpublish to Draft' : 'Publish Category Results'}
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -358,6 +385,19 @@ export const AdminResultsAwardsView: React.FC<AdminResultsAwardsViewProps> = ({
       </div>
 
       {/* Add / Update Ranked Entry Form */}
+      {mode === 'pairings' ? (
+        <AdminPairingsPanel
+          tournamentId={selectedTid}
+          categoryKey={selectedCatKey}
+          onSyncComplete={async () => {
+            await loadResults();
+            setMode('results');
+          }}
+          onToast={onToast}
+          onError={onError}
+        />
+      ) : (
+        <>
       <form
         onSubmit={(e) => void handleSaveRank(e)}
         className="liquid-glass rounded-2xl p-5 space-y-3 text-xs"
@@ -558,6 +598,8 @@ export const AdminResultsAwardsView: React.FC<AdminResultsAwardsViewProps> = ({
           </tbody>
         </table>
       </div>
+        </>
+      )}
     </div>
   );
 };

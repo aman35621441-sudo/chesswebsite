@@ -101,6 +101,8 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [sortBy, setSortBy] = useState<SortKey>('newest');
+  const [checkInQuery, setCheckInQuery] = useState('');
+  const [checkingIn, setCheckingIn] = useState(false);
 
   const [inspectReg, setInspectReg] = useState<AdminRegistrationRow | null>(null);
   const [editingReg, setEditingReg] = useState<AdminRegistrationRow | null>(null);
@@ -347,6 +349,55 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Venue QR / Event Pass Check-In Desk */}
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (!checkInQuery.trim()) return;
+          setCheckingIn(true);
+          onError('');
+          try {
+            const res = await ckcService.adminApi.checkInRegistration({
+              query: checkInQuery.trim(),
+              tournamentId: tournamentFilter !== 'all' ? tournamentFilter : undefined,
+            });
+            onToast(
+              `Checked in ${res.registration.player_name} (${res.registration.ckc_player_id || res.registration.id}) as PRESENT.`
+            );
+            setCheckInQuery('');
+            await onRefresh();
+          } catch (err) {
+            onError(err instanceof Error ? err.message : 'Check-in failed.');
+          } finally {
+            setCheckingIn(false);
+          }
+        }}
+        className="liquid-glass flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 text-xs"
+      >
+        <div>
+          <p className="font-semibold text-white">Venue QR / Event Pass Check-In Desk</p>
+          <p className="text-[11px] text-zinc-400">
+            Scan or enter Registration ID (`reg_...`) or CKC Player ID (`CKC-YYYY-XXXX`) to mark player Present.
+          </p>
+        </div>
+        <div className="flex flex-1 min-w-[260px] max-w-md items-center gap-2">
+          <input
+            type="text"
+            value={checkInQuery}
+            onChange={(e) => setCheckInQuery(e.target.value)}
+            placeholder="Scan / enter reg_... or CKC-2026-0001"
+            className="liquid-glass-input flex-1 rounded-xl px-3 py-2 font-mono-id text-xs"
+          />
+          <button
+            type="submit"
+            disabled={checkingIn || !checkInQuery.trim()}
+            className="rounded-full bg-white px-4 py-2 text-xs font-bold text-black hover:bg-zinc-200 disabled:opacity-50"
+          >
+            {checkingIn ? 'Checking...' : 'Check In Present'}
+          </button>
+        </div>
+      </form>
 
       {/* Multi-Filter & Sort Bar */}
       <div className="liquid-glass rounded-2xl p-4">

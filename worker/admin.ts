@@ -652,6 +652,48 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     return json({ ok: true, id: regId }, 201);
   }
 
+  if (path === '/api/admin/registrations/checkin' && method === 'POST') {
+    if (!hasPanelAccess(auth, 'registrations')) return json({ error: 'Permission denied.' }, 403);
+    const b = (await request.json().catch(() => ({}))) as {
+      query?: string;
+      tournamentId?: string;
+    };
+    const q = String(b.query ?? '').trim();
+    if (!q) return json({ error: 'Registration ID or CKC Player ID is required.' }, 400);
+
+    let regQuery = sb.from('tournament_registrations').select('*');
+    if (b.tournamentId && b.tournamentId !== 'all') {
+      regQuery = regQuery.eq('tournament_id', String(b.tournamentId));
+    }
+    const { data: rows } = await regQuery;
+    const upper = q.toUpperCase();
+    const match = ((rows ?? []) as Array<Record<string, unknown>>).find(
+      (r) =>
+        String(r.id ?? '').toLowerCase() === q.toLowerCase() ||
+        String(r.ckc_player_id ?? '').toUpperCase() === upper
+    );
+    if (!match) {
+      return json({ error: `No matching registration found for "${q}".` }, 404);
+    }
+    const regId = String(match.id);
+    const { data: updated, error } = await sb
+      .from('tournament_registrations')
+      .update({ attendance_status: 'present' })
+      .eq('id', regId)
+      .select('*')
+      .single();
+    if (error) return json({ error: error.message }, 400);
+    await writeAudit(
+      sb,
+      auth,
+      'registration.checkin',
+      'tournament_registration',
+      regId,
+      `Checked in ${String(match.player_name ?? '')} (${String(match.ckc_player_id ?? regId)}).`
+    );
+    return json({ ok: true, registration: updated });
+  }
+
   if (path.startsWith('/api/admin/registrations/') && method === 'PATCH') {
     if (!hasPanelAccess(auth, 'registrations')) return json({ error: 'Permission denied.' }, 403);
     const clean = path.replace('/api/admin/registrations/', '');
@@ -1756,14 +1798,63 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     const roundId = decodeURIComponent(
       path.replace('/api/admin/rounds/', '').replace('/publish', '')
     );
-    const b = (await request.json().catch(() => ({}))) as { isPublished?: boolean };
+    const b = (await request.json().catch(() => ({}))) as {
+      isPublished?: boolean;
+      notifyPlayers?: boolean;
+    };
+    const nextPub = Boolean(b.isPublished);
     const { data, error } = await sb
       .from('tournament_rounds')
-      .update({ is_published: Boolean(b.isPublished) })
+      .update({ is_published: nextPub })
       .eq('id', roundId)
       .select('*')
       .single();
     if (error) return json({ error: error.message }, 400);
+
+    if (nextPub && b.notifyPlayers !== false) {
+      const roundObj = data as { tournament_id?: string; category_key?: string; round_number?: number };
+      const { data: pRows } = await sb
+        .from('tournament_pairings')
+        .select('*')
+        .eq('round_id', roundId);
+      const regIds = new Set<string>();
+      for (const p of (pRows ?? []) as Array<Record<string, unknown>>) {
+        if (p.white_registration_id) regIds.add(String(p.white_registration_id));
+        if (p.black_registration_id) regIds.add(String(p.black_registration_id));
+      }
+      if (regIds.size > 0) {
+        const { data: regs } = await sb
+          .from('tournament_registrations')
+          .select('id, email, player_name')
+          .in('id', Array.from(regIds));
+        const regEmailMap = new Map(
+          ((regs ?? []) as Array<Record<string, unknown>>).map((r) => [
+            String(r.id),
+            { email: String(r.email ?? ''), name: String(r.player_name ?? '') },
+          ])
+        );
+        for (const p of (pRows ?? []) as Array<Record<string, unknown>>) {
+          const wId = p.white_registration_id ? String(p.white_registration_id) : '';
+          const bId = p.black_registration_id ? String(p.black_registration_id) : '';
+          const wInfo = wId ? regEmailMap.get(wId) : undefined;
+          const bInfo = bId ? regEmailMap.get(bId) : undefined;
+          if (wInfo?.email) {
+            await sendZohoSmtpWorker(smtp, {
+              to: wInfo.email,
+              subject: `[CKC] Round ${roundObj.round_number} Pairing — Board #${p.board_number}`,
+              text: `Dear ${wInfo.name},\n\nRound ${roundObj.round_number} pairings are live for ${roundObj.tournament_id} (${String(roundObj.category_key ?? '').toUpperCase()}).\nBoard: #${p.board_number}\nYour Colour: WHITE\nOpponent: ${p.black_player_name || 'BYE (+1.0)'}\n\nhttps://chessknightclub.in`,
+            }).catch(() => undefined);
+          }
+          if (bInfo?.email) {
+            await sendZohoSmtpWorker(smtp, {
+              to: bInfo.email,
+              subject: `[CKC] Round ${roundObj.round_number} Pairing — Board #${p.board_number}`,
+              text: `Dear ${bInfo.name},\n\nRound ${roundObj.round_number} pairings are live for ${roundObj.tournament_id} (${String(roundObj.category_key ?? '').toUpperCase()}).\nBoard: #${p.board_number}\nYour Colour: BLACK\nOpponent: ${p.white_player_name}\n\nhttps://chessknightclub.in`,
+            }).catch(() => undefined);
+          }
+        }
+      }
+    }
     return json({ round: data });
   }
 
@@ -1919,6 +2010,121 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
       `Synced top ${standings.length} standings into draft results.`
     );
     return json({ ok: true, syncedCount: standings.length });
+  }
+
+  // 8C. ARBITER INCIDENTS, PROTESTS & TOURNAMENT COUPONS
+  if (
+    path.startsWith('/api/admin/tournaments/') &&
+    path.endsWith('/incidents') &&
+    method === 'GET'
+  ) {
+    if (!hasPanelAccess(auth, 'tournaments') && !hasPanelAccess(auth, 'certificates')) {
+      return json({ error: 'Permission denied.' }, 403);
+    }
+    const tid = decodeURIComponent(
+      path.replace('/api/admin/tournaments/', '').replace('/incidents', '')
+    );
+    const { data } = await sb
+      .from('tournament_incidents')
+      .select('*')
+      .eq('tournament_id', tid)
+      .order('created_at', { ascending: false });
+    return json({ incidents: data ?? [] });
+  }
+
+  if (
+    path.startsWith('/api/admin/tournaments/') &&
+    path.endsWith('/incidents') &&
+    method === 'POST'
+  ) {
+    if (!hasPanelAccess(auth, 'tournaments') && !hasPanelAccess(auth, 'certificates')) {
+      return json({ error: 'Permission denied.' }, 403);
+    }
+    const tid = decodeURIComponent(
+      path.replace('/api/admin/tournaments/', '').replace('/incidents', '')
+    );
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const description = String(b.description ?? '').trim();
+    if (!description) return json({ error: 'Incident description is required.' }, 400);
+    const nowIso = new Date().toISOString();
+    const id = `inc_${crypto.randomUUID().slice(0, 10)}`;
+    const { data, error } = await sb
+      .from('tournament_incidents')
+      .insert({
+        id,
+        tournament_id: tid,
+        category_key: b.categoryKey ? String(b.categoryKey) : null,
+        round_number: b.roundNumber ? Number(b.roundNumber) : null,
+        board_number: b.boardNumber ? Number(b.boardNumber) : null,
+        incident_type: String(b.incidentType ?? 'protest'),
+        player_name: b.playerName ? String(b.playerName).trim() : null,
+        ckc_player_id: b.ckcPlayerId ? String(b.ckcPlayerId).trim().toUpperCase() : null,
+        description,
+        resolution: b.resolution ? String(b.resolution).trim() : null,
+        status: String(b.status ?? 'open'),
+        reported_by: auth.sub,
+        created_at: nowIso,
+        updated_at: nowIso,
+      })
+      .select('*')
+      .single();
+    if (error) return json({ error: error.message }, 400);
+    await writeAudit(sb, auth, 'tournament.incident_log', 'tournament_incident', id, `Logged ${String(b.incidentType ?? 'protest')} in ${tid}.`);
+    return json({ incident: data }, 201);
+  }
+
+  if (path.startsWith('/api/admin/incidents/') && method === 'PATCH') {
+    if (!hasPanelAccess(auth, 'tournaments') && !hasPanelAccess(auth, 'certificates')) {
+      return json({ error: 'Permission denied.' }, 403);
+    }
+    const id = decodeURIComponent(path.replace('/api/admin/incidents/', ''));
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    if (b.status !== undefined) updates.status = String(b.status);
+    if (b.resolution !== undefined) updates.resolution = String(b.resolution);
+    const { data, error } = await sb
+      .from('tournament_incidents')
+      .update(updates)
+      .eq('id', id)
+      .select('*')
+      .single();
+    if (error) return json({ error: error.message }, 400);
+    return json({ incident: data });
+  }
+
+  if (path === '/api/admin/tournaments/coupons' && method === 'GET') {
+    if (!hasPanelAccess(auth, 'tournaments')) return json({ error: 'Permission denied.' }, 403);
+    const { data } = await sb
+      .from('tournament_coupons')
+      .select('*')
+      .order('created_at', { ascending: false });
+    return json({ coupons: data ?? [] });
+  }
+
+  if (path === '/api/admin/tournaments/coupons' && method === 'POST') {
+    if (!hasPanelAccess(auth, 'tournaments')) return json({ error: 'Permission denied.' }, 403);
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const code = String(b.code ?? '').trim().toUpperCase();
+    if (!code) return json({ error: 'Coupon code is required.' }, 400);
+    const { data, error } = await sb
+      .from('tournament_coupons')
+      .insert({
+        id: `tcoup_${crypto.randomUUID().slice(0, 8)}`,
+        code,
+        tournament_id: b.tournamentId ? String(b.tournamentId) : null,
+        discount_pct: Number(b.discountPct ?? 0),
+        discount_inr: Number(b.discountInr ?? 0),
+        max_uses: b.maxUses ? Number(b.maxUses) : null,
+        used_count: 0,
+        is_active: true,
+        expires_at: b.expiresAt ? String(b.expiresAt) : null,
+        created_by: auth.sub,
+        created_at: new Date().toISOString(),
+      })
+      .select('*')
+      .single();
+    if (error) return json({ error: error.message }, 400);
+    return json({ coupon: data }, 201);
   }
 
   // 9. TEAM & RBAC

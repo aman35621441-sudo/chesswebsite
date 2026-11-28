@@ -257,6 +257,7 @@ export const ckcService = {
     city: string;
     ckcPlayerIdInput?: string;
     preferredPaymentGateway: PaymentGatewayId;
+    couponCode?: string;
   }): Promise<TournamentInterestDraft> {
     const data = await apiRequest<{ registration: TournamentInterestDraft }>(
       '/api/registrations',
@@ -310,6 +311,22 @@ export const ckcService = {
     message?: string;
   }> {
     return apiRequest(`/api/tournaments/certificates/verify/${encodeURIComponent(code)}`);
+  },
+
+  validateTournamentCoupon(payload: {
+    code: string;
+    tournamentId?: string;
+    entryFeeInr: number;
+  }): Promise<{
+    valid: boolean;
+    discountInr: number;
+    finalFeeInr: number;
+    error?: string;
+  }> {
+    return apiRequest('/api/tournaments/coupons/validate', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
   },
 
   async submitInquiry(
@@ -1061,6 +1078,74 @@ export const ckcService = {
           body: JSON.stringify({ categoryKey }),
         }
       );
+    },
+
+    checkInRegistration(payload: {
+      query: string;
+      tournamentId?: string;
+    }): Promise<{ ok: boolean; registration: AdminRegistrationRow }> {
+      return apiRequest('/api/admin/registrations/checkin', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    getTournamentIncidents(
+      tournamentId: string
+    ): Promise<{ incidents: import('../types/ckc').TournamentIncidentRecord[] }> {
+      return apiRequest(
+        `/api/admin/tournaments/${encodeURIComponent(tournamentId)}/incidents`
+      );
+    },
+
+    createTournamentIncident(
+      tournamentId: string,
+      payload: {
+        categoryKey?: string;
+        roundNumber?: number;
+        boardNumber?: number;
+        incidentType: 'protest' | 'fair_play' | 'clock_dispute' | 'late_arrival' | 'withdrawal' | 'equipment';
+        playerName?: string;
+        ckcPlayerId?: string;
+        description: string;
+      }
+    ): Promise<{ incident: import('../types/ckc').TournamentIncidentRecord }> {
+      return apiRequest(
+        `/api/admin/tournaments/${encodeURIComponent(tournamentId)}/incidents`,
+        {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        }
+      );
+    },
+
+    updateTournamentIncident(
+      incidentId: string,
+      payload: { status?: 'open' | 'under_review' | 'resolved' | 'dismissed'; resolution?: string }
+    ): Promise<{ incident: import('../types/ckc').TournamentIncidentRecord }> {
+      return apiRequest(`/api/admin/incidents/${encodeURIComponent(incidentId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    getTournamentCoupons(): Promise<{
+      coupons: import('../types/ckc').TournamentCouponRecord[];
+    }> {
+      return apiRequest('/api/admin/tournaments/coupons');
+    },
+
+    createTournamentCoupon(payload: {
+      code: string;
+      tournamentId?: string;
+      discountPct?: number;
+      discountInr?: number;
+      maxUses?: number;
+    }): Promise<{ coupon: import('../types/ckc').TournamentCouponRecord }> {
+      return apiRequest('/api/admin/tournaments/coupons', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
     },
 
     getAdminSettings(): Promise<AdminSettingsResponse> {

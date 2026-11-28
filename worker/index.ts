@@ -507,7 +507,39 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
     }
 
     const catName = String(cRow.name ?? categoryId.toUpperCase());
-    const fee = Number(cRow.entry_fee_inr ?? 400);
+    let fee = Number(cRow.entry_fee_inr ?? 400);
+    const couponCode = b.couponCode ? String(b.couponCode).trim().toUpperCase() : '';
+    if (couponCode) {
+      const { data: coup } = await sb
+        .from('tournament_coupons')
+        .select('*')
+        .eq('code', couponCode)
+        .eq('is_active', true)
+        .maybeSingle();
+      if (coup) {
+        const cp = coup as {
+          id: string;
+          tournament_id?: string | null;
+          discount_pct?: number;
+          discount_inr?: number;
+          max_uses?: number | null;
+          used_count?: number;
+          expires_at?: string | null;
+        };
+        const notExpired = !cp.expires_at || Date.parse(cp.expires_at) > Date.now();
+        const underLimit = cp.max_uses == null || Number(cp.used_count ?? 0) < Number(cp.max_uses);
+        const matchesTour = !cp.tournament_id || cp.tournament_id === tournamentId;
+        if (notExpired && underLimit && matchesTour) {
+          const pctDiscount = Math.round((fee * Number(cp.discount_pct ?? 0)) / 100);
+          const flatDiscount = Number(cp.discount_inr ?? 0);
+          fee = Math.max(0, fee - Math.max(pctDiscount, flatDiscount));
+          await sb
+            .from('tournament_coupons')
+            .update({ used_count: Number(cp.used_count ?? 0) + 1 })
+            .eq('id', cp.id);
+        }
+      }
+    }
     const auth = await getAuthUser(request, env);
     const { data: u } = await sb
       .from('users')
@@ -678,6 +710,53 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
       registrationId,
       paymentStatus: 'paid_verified',
       verifiedAt,
+    });
+  }
+
+  // Validate Tournament Coupon
+  if (path === '/api/tournaments/coupons/validate' && method === 'POST') {
+    const b = (await request.json().catch(() => ({}))) as {
+      code?: string;
+      tournamentId?: string;
+      entryFeeInr?: number;
+    };
+    const code = String(b.code ?? '').trim().toUpperCase();
+    const tournamentId = String(b.tournamentId ?? '').trim();
+    const baseFee = Math.max(0, Number(b.entryFeeInr ?? 0));
+    if (!code) return json({ valid: false, error: 'Coupon code is required.' }, 400);
+    const { data: coup } = await sb
+      .from('tournament_coupons')
+      .select('*')
+      .eq('code', code)
+      .eq('is_active', true)
+      .maybeSingle();
+    if (!coup) return json({ valid: false, error: 'Invalid or inactive coupon code.' }, 404);
+    const cp = coup as {
+      id: string;
+      code: string;
+      tournament_id?: string | null;
+      discount_pct?: number;
+      discount_inr?: number;
+      max_uses?: number | null;
+      used_count?: number;
+      expires_at?: string | null;
+    };
+    if (cp.tournament_id && tournamentId && cp.tournament_id !== tournamentId) {
+      return json({ valid: false, error: 'This coupon is not valid for this tournament.' }, 400);
+    }
+    if (cp.expires_at && Date.parse(cp.expires_at) <= Date.now()) {
+      return json({ valid: false, error: 'This coupon has expired.' }, 400);
+    }
+    if (cp.max_uses != null && Number(cp.used_count ?? 0) >= Number(cp.max_uses)) {
+      return json({ valid: false, error: 'This coupon has reached its maximum usage limit.' }, 400);
+    }
+    const pctDiscount = Math.round((baseFee * Number(cp.discount_pct ?? 0)) / 100);
+    const discountInr = Math.min(baseFee, Math.max(pctDiscount, Number(cp.discount_inr ?? 0)));
+    return json({
+      valid: true,
+      coupon: cp,
+      discountInr,
+      finalFeeInr: Math.max(0, baseFee - discountInr),
     });
   }
 

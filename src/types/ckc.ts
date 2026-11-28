@@ -755,6 +755,36 @@ export interface TournamentStandingRow {
   rank: number;
 }
 
+export interface TournamentIncidentRecord {
+  id: string;
+  tournament_id: string;
+  category_key: string | null;
+  round_number: number | null;
+  board_number: number | null;
+  incident_type: 'protest' | 'fair_play' | 'clock_dispute' | 'late_arrival' | 'withdrawal' | 'equipment';
+  player_name: string | null;
+  ckc_player_id: string | null;
+  description: string;
+  resolution: string | null;
+  status: 'open' | 'under_review' | 'resolved' | 'dismissed';
+  reported_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TournamentCouponRecord {
+  id: string;
+  code: string;
+  tournament_id: string | null;
+  discount_pct: number;
+  discount_inr: number;
+  max_uses: number | null;
+  used_count: number;
+  is_active: boolean | number;
+  expires_at: string | null;
+  created_at: string;
+}
+
 export interface ClubSettingsConfig {
   organizationName: string;
   registrationCode: string;

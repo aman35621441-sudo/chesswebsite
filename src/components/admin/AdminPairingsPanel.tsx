@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowRightLeft,
   CheckCircle2,
   Globe,
@@ -11,6 +12,7 @@ import {
 } from 'lucide-react';
 import { ckcService } from '../../services/ckcService';
 import {
+  TournamentIncidentRecord,
   TournamentPairingRecord,
   TournamentRoundRecord,
   TournamentStandingRow,
@@ -48,13 +50,25 @@ export const AdminPairingsPanel: React.FC<AdminPairingsPanelProps> = ({
   const [selectedRoundId, setSelectedRoundId] = useState<string>('');
   const [format, setFormat] = useState<'swiss' | 'round_robin' | 'knockout'>('swiss');
   const [busy, setBusy] = useState(false);
+  const [incidents, setIncidents] = useState<TournamentIncidentRecord[]>([]);
+  const [incForm, setIncForm] = useState({
+    incidentType: 'protest' as TournamentIncidentRecord['incident_type'],
+    roundNumber: '',
+    boardNumber: '',
+    playerName: '',
+    description: '',
+  });
 
   const loadData = useCallback(async () => {
     try {
-      const res = await ckcService.adminApi.getTournamentRounds(tournamentId, categoryKey);
+      const [res, incRes] = await Promise.all([
+        ckcService.adminApi.getTournamentRounds(tournamentId, categoryKey),
+        ckcService.adminApi.getTournamentIncidents(tournamentId),
+      ]);
       setRounds(res.rounds);
       setPairings(res.pairings);
       setStandings(res.standings);
+      setIncidents(incRes.incidents);
       if (res.rounds.length > 0) {
         setSelectedRoundId((prev) =>
           res.rounds.some((r) => r.id === prev)
@@ -435,6 +449,159 @@ export const AdminPairingsPanel: React.FC<AdminPairingsPanelProps> = ({
             )}
           </tbody>
         </table>
+      </div>
+
+      {/* Arbiter Incidents & Protests Log */}
+      <div className="liquid-glass rounded-2xl p-5 space-y-4 text-xs">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 font-semibold text-white">
+            <AlertTriangle className="h-4 w-4 text-amber-300" />
+            <span>Arbiter Incidents, Protests &amp; Withdrawals</span>
+          </div>
+          <span className="font-mono-id text-[10px] text-zinc-400">
+            {incidents.length} recorded
+          </span>
+        </div>
+
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!incForm.description.trim()) return;
+            setBusy(true);
+            onError('');
+            try {
+              await ckcService.adminApi.createTournamentIncident(tournamentId, {
+                categoryKey,
+                incidentType: incForm.incidentType,
+                roundNumber: incForm.roundNumber ? Number(incForm.roundNumber) : undefined,
+                boardNumber: incForm.boardNumber ? Number(incForm.boardNumber) : undefined,
+                playerName: incForm.playerName.trim() || undefined,
+                description: incForm.description.trim(),
+              });
+              setIncForm({
+                incidentType: 'protest',
+                roundNumber: '',
+                boardNumber: '',
+                playerName: '',
+                description: '',
+              });
+              onToast('Arbiter incident logged.');
+              await loadData();
+            } catch (err) {
+              onError(err instanceof Error ? err.message : 'Failed to log incident.');
+            } finally {
+              setBusy(false);
+            }
+          }}
+          className="grid gap-2.5 sm:grid-cols-6"
+        >
+          <select
+            value={incForm.incidentType}
+            onChange={(e) =>
+              setIncForm((p) => ({
+                ...p,
+                incidentType: e.target.value as TournamentIncidentRecord['incident_type'],
+              }))
+            }
+            className="rounded-lg border border-white/15 bg-zinc-950 px-2.5 py-2 text-white"
+          >
+            <option value="protest">Protest</option>
+            <option value="fair_play">Fair Play</option>
+            <option value="clock_dispute">Clock Dispute</option>
+            <option value="late_arrival">Late Arrival</option>
+            <option value="withdrawal">Withdrawal</option>
+            <option value="equipment">Equipment</option>
+          </select>
+          <input
+            type="number"
+            min={1}
+            placeholder="Rnd #"
+            value={incForm.roundNumber}
+            onChange={(e) => setIncForm((p) => ({ ...p, roundNumber: e.target.value }))}
+            className="rounded-lg border border-white/15 bg-black/60 px-2.5 py-2 text-white"
+          />
+          <input
+            type="number"
+            min={1}
+            placeholder="Bd #"
+            value={incForm.boardNumber}
+            onChange={(e) => setIncForm((p) => ({ ...p, boardNumber: e.target.value }))}
+            className="rounded-lg border border-white/15 bg-black/60 px-2.5 py-2 text-white"
+          />
+          <input
+            type="text"
+            placeholder="Player Name"
+            value={incForm.playerName}
+            onChange={(e) => setIncForm((p) => ({ ...p, playerName: e.target.value }))}
+            className="rounded-lg border border-white/15 bg-black/60 px-2.5 py-2 text-white"
+          />
+          <input
+            type="text"
+            required
+            placeholder="Incident / protest details..."
+            value={incForm.description}
+            onChange={(e) => setIncForm((p) => ({ ...p, description: e.target.value }))}
+            className="rounded-lg border border-white/15 bg-black/60 px-2.5 py-2 text-white sm:col-span-2"
+          />
+          <button
+            type="submit"
+            disabled={busy || !incForm.description.trim()}
+            className="rounded-full bg-white px-4 py-2 font-bold text-black hover:bg-zinc-200 disabled:opacity-50 sm:col-span-6 sm:w-fit"
+          >
+            Log Arbiter Incident
+          </button>
+        </form>
+
+        {incidents.length > 0 && (
+          <div className="space-y-2">
+            {incidents.map((inc) => (
+              <div
+                key={inc.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/40 p-3"
+              >
+                <div>
+                  <p className="font-semibold text-white">
+                    [{inc.incident_type.toUpperCase()}] {inc.player_name || 'General'}{' '}
+                    {inc.round_number ? `• R${inc.round_number}` : ''}
+                    {inc.board_number ? ` Bd#${inc.board_number}` : ''}
+                  </p>
+                  <p className="text-zinc-300">{inc.description}</p>
+                  {inc.resolution && (
+                    <p className="text-[11px] text-emerald-300">Resolution: {inc.resolution}</p>
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 font-mono-id text-[10px] uppercase text-white">
+                    {inc.status}
+                  </span>
+                  {inc.status !== 'resolved' && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={async () => {
+                        const resText = window.prompt('Enter arbiter resolution note:', inc.resolution ?? 'Resolved by Chief Arbiter');
+                        if (resText === null) return;
+                        setBusy(true);
+                        try {
+                          await ckcService.adminApi.updateTournamentIncident(inc.id, {
+                            status: 'resolved',
+                            resolution: resText,
+                          });
+                          await loadData();
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
+                      className="rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3 py-1 text-[11px] font-semibold text-emerald-200 hover:bg-emerald-500/25"
+                    >
+                      Mark Resolved
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

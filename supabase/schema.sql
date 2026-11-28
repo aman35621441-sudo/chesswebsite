@@ -872,3 +872,55 @@ CREATE POLICY "service_role_only_tournament_rounds" ON public.tournament_rounds 
 
 DROP POLICY IF EXISTS "service_role_only_tournament_pairings" ON public.tournament_pairings;
 CREATE POLICY "service_role_only_tournament_pairings" ON public.tournament_pairings FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+-- ─────────────────────────────────────────────────────────────────────────────
+-- TOURNAMENT PHASE 3: ARBITER INCIDENTS, PROTESTS & TOURNAMENT COUPONS
+-- ─────────────────────────────────────────────────────────────────────────────
+
+CREATE TABLE IF NOT EXISTS public.tournament_incidents (
+  id TEXT PRIMARY KEY,
+  tournament_id TEXT NOT NULL REFERENCES public.tournaments(id) ON DELETE CASCADE,
+  category_key TEXT,
+  round_number INTEGER,
+  board_number INTEGER,
+  incident_type TEXT NOT NULL DEFAULT 'protest' CHECK (incident_type IN ('protest', 'fair_play', 'clock_dispute', 'late_arrival', 'withdrawal', 'equipment')),
+  player_name TEXT,
+  ckc_player_id TEXT,
+  description TEXT NOT NULL,
+  resolution TEXT,
+  status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'under_review', 'resolved', 'dismissed')),
+  reported_by TEXT REFERENCES public.users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_tournament_incidents_tour ON public.tournament_incidents(tournament_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS public.tournament_coupons (
+  id TEXT PRIMARY KEY,
+  code TEXT UNIQUE NOT NULL,
+  tournament_id TEXT REFERENCES public.tournaments(id) ON DELETE CASCADE,
+  discount_pct INTEGER NOT NULL DEFAULT 0 CHECK (discount_pct >= 0 AND discount_pct <= 100),
+  discount_inr INTEGER NOT NULL DEFAULT 0 CHECK (discount_inr >= 0),
+  max_uses INTEGER,
+  used_count INTEGER NOT NULL DEFAULT 0,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  expires_at TIMESTAMPTZ,
+  created_by TEXT REFERENCES public.users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.tournament_incidents ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.tournament_coupons ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON TABLE public.tournament_incidents FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.tournament_coupons FROM PUBLIC, anon, authenticated;
+
+GRANT ALL ON TABLE public.tournament_incidents TO service_role;
+GRANT ALL ON TABLE public.tournament_coupons TO service_role;
+
+DROP POLICY IF EXISTS "service_role_only_tournament_incidents" ON public.tournament_incidents;
+CREATE POLICY "service_role_only_tournament_incidents" ON public.tournament_incidents FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "service_role_only_tournament_coupons" ON public.tournament_coupons;
+CREATE POLICY "service_role_only_tournament_coupons" ON public.tournament_coupons FOR ALL TO service_role USING (true) WITH CHECK (true);

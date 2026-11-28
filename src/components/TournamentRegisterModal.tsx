@@ -44,6 +44,10 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
     useState<PaymentGatewayId>('razorpay');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [couponCode, setCouponCode] = useState('');
+  const [couponDiscount, setCouponDiscount] = useState(0);
+  const [couponMessage, setCouponMessage] = useState('');
+  const [applyingCoupon, setApplyingCoupon] = useState(false);
   const [savedDraft, setSavedDraft] = useState<TournamentInterestDraft | null>(
     null
   );
@@ -52,6 +56,9 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
     setCategoryId(initialCategoryId);
     setSavedDraft(null);
     setError('');
+    setCouponCode('');
+    setCouponDiscount(0);
+    setCouponMessage('');
   }, [initialCategoryId, isOpen]);
 
   useEffect(() => {
@@ -97,6 +104,7 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
         city: city.trim() || 'India',
         ckcPlayerIdInput: session?.user.ckcPlayerId,
         preferredPaymentGateway: preferredGateway,
+        couponCode: couponDiscount > 0 ? couponCode.trim().toUpperCase() : undefined,
       });
       setSavedDraft(registration);
     } catch (err) {
@@ -343,6 +351,63 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
               </select>
             </div>
 
+            <div>
+              <label className="block text-xs font-semibold text-zinc-200">
+                Promo / Discount Coupon (Optional)
+              </label>
+              <div className="mt-1 flex gap-2">
+                <input
+                  type="text"
+                  value={couponCode}
+                  onChange={(e) => {
+                    setCouponCode(e.target.value.toUpperCase());
+                    setCouponDiscount(0);
+                    setCouponMessage('');
+                  }}
+                  placeholder="Enter coupon code"
+                  className="liquid-glass-input flex-1 rounded-xl px-3 py-2 font-mono-id text-xs uppercase"
+                />
+                <button
+                  type="button"
+                  disabled={applyingCoupon || !couponCode.trim()}
+                  onClick={async () => {
+                    setApplyingCoupon(true);
+                    setCouponMessage('');
+                    try {
+                      const res = await ckcService.validateTournamentCoupon({
+                        code: couponCode.trim(),
+                        tournamentId: tournament.id,
+                        entryFeeInr: selectedCategory.entryFeeInr,
+                      });
+                      setCouponDiscount(res.discountInr);
+                      setCouponMessage(
+                        `Applied! Saved ₹${res.discountInr} • Final Fee: ₹${res.finalFeeInr}`
+                      );
+                    } catch (err) {
+                      setCouponDiscount(0);
+                      setCouponMessage(
+                        err instanceof Error ? err.message : 'Invalid coupon code.'
+                      );
+                    } finally {
+                      setApplyingCoupon(false);
+                    }
+                  }}
+                  className="rounded-xl border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold text-white hover:bg-white/20 disabled:opacity-50"
+                >
+                  {applyingCoupon ? '...' : 'Apply'}
+                </button>
+              </div>
+              {couponMessage && (
+                <p
+                  className={`mt-1 text-[11px] ${
+                    couponDiscount > 0 ? 'text-emerald-300' : 'text-amber-300'
+                  }`}
+                >
+                  {couponMessage}
+                </p>
+              )}
+            </div>
+
             {error && <p className="text-xs font-medium text-rose-400">{error}</p>}
 
             <button
@@ -352,7 +417,10 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
             >
               {submitting
                 ? 'Creating Server Registration...'
-                : `Submit Registration Order (₹${selectedCategory.entryFeeInr})`}
+                : `Submit Registration Order (₹${Math.max(
+                    0,
+                    selectedCategory.entryFeeInr - couponDiscount
+                  )})`}
             </button>
           </form>
         )}

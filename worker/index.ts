@@ -182,18 +182,11 @@ async function getAuthUser(request: Request, env: Env) {
 }
 
 async function allocateCkcId(sb: SupabaseClient, year = 2026): Promise<string> {
-  const { data } = await sb
-    .from('player_id_sequences')
-    .select('next_seq')
-    .eq('year', year)
-    .maybeSingle();
-  const nextSeq = Number((data as { next_seq?: number } | null)?.next_seq ?? 1);
-  if (data) {
-    await sb.from('player_id_sequences').update({ next_seq: nextSeq + 1 }).eq('year', year);
-  } else {
-    await sb.from('player_id_sequences').insert({ year, next_seq: nextSeq + 1 });
+  const { data, error } = await sb.rpc('allocate_ckc_player_id', { p_year: year });
+  if (error || typeof data !== 'string') {
+    throw new Error(`Failed to allocate CKC Player ID: ${error?.message ?? 'unknown error'}`);
   }
-  return `CKC-${year}-${String(nextSeq).padStart(6, '0')}`;
+  return data;
 }
 
 async function handleApi(request: Request, env: Env): Promise<Response> {

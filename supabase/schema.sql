@@ -588,3 +588,95 @@ CREATE INDEX IF NOT EXISTS idx_academy_batches_course ON public.academy_batches 
 CREATE INDEX IF NOT EXISTS idx_academy_enrollments_batch ON public.academy_enrollments (batch_id);
 CREATE INDEX IF NOT EXISTS idx_academy_enrollments_email ON public.academy_enrollments (student_email);
 CREATE INDEX IF NOT EXISTS idx_academy_attendance_batch ON public.academy_attendance (batch_id, session_date DESC);
+
+-- 19. Academy Curriculum (Modules, Lessons, Progress) & Homework (Assignments, Submissions)
+CREATE TABLE IF NOT EXISTS public.academy_modules (
+  id TEXT PRIMARY KEY,
+  course_id TEXT NOT NULL REFERENCES public.academy_courses(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  sort_order INTEGER NOT NULL DEFAULT 1,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.academy_lessons (
+  id TEXT PRIMARY KEY,
+  module_id TEXT NOT NULL REFERENCES public.academy_modules(id) ON DELETE CASCADE,
+  course_id TEXT NOT NULL REFERENCES public.academy_courses(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  lesson_type TEXT NOT NULL DEFAULT 'video',
+  objective TEXT NOT NULL DEFAULT '',
+  content_text TEXT NOT NULL DEFAULT '',
+  video_url TEXT,
+  pgn_text TEXT,
+  duration_minutes INTEGER NOT NULL DEFAULT 30,
+  sort_order INTEGER NOT NULL DEFAULT 1,
+  is_published BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.academy_lesson_progress (
+  id TEXT PRIMARY KEY,
+  enrollment_id TEXT NOT NULL REFERENCES public.academy_enrollments(id) ON DELETE CASCADE,
+  lesson_id TEXT NOT NULL REFERENCES public.academy_lessons(id) ON DELETE CASCADE,
+  status TEXT NOT NULL DEFAULT 'completed',
+  completed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (enrollment_id, lesson_id)
+);
+
+CREATE TABLE IF NOT EXISTS public.academy_assignments (
+  id TEXT PRIMARY KEY,
+  batch_id TEXT NOT NULL REFERENCES public.academy_batches(id) ON DELETE CASCADE,
+  course_id TEXT NOT NULL REFERENCES public.academy_courses(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  instructions TEXT NOT NULL DEFAULT '',
+  pgn_or_puzzle TEXT,
+  due_date TEXT,
+  max_marks INTEGER NOT NULL DEFAULT 10,
+  created_by TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.academy_submissions (
+  id TEXT PRIMARY KEY,
+  assignment_id TEXT NOT NULL REFERENCES public.academy_assignments(id) ON DELETE CASCADE,
+  enrollment_id TEXT NOT NULL REFERENCES public.academy_enrollments(id) ON DELETE CASCADE,
+  student_name TEXT NOT NULL,
+  student_email TEXT NOT NULL,
+  submission_text TEXT NOT NULL DEFAULT '',
+  pgn_text TEXT,
+  marks_awarded INTEGER,
+  coach_feedback TEXT,
+  status TEXT NOT NULL DEFAULT 'submitted',
+  submitted_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  graded_at TIMESTAMPTZ
+);
+
+ALTER TABLE public.academy_modules ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.academy_lessons ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.academy_lesson_progress ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.academy_assignments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.academy_submissions ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON TABLE public.academy_modules FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.academy_lessons FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.academy_lesson_progress FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.academy_assignments FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.academy_submissions FROM PUBLIC, anon, authenticated;
+
+GRANT ALL ON TABLE public.academy_modules TO service_role;
+GRANT ALL ON TABLE public.academy_lessons TO service_role;
+GRANT ALL ON TABLE public.academy_lesson_progress TO service_role;
+GRANT ALL ON TABLE public.academy_assignments TO service_role;
+GRANT ALL ON TABLE public.academy_submissions TO service_role;
+
+DROP POLICY IF EXISTS "service_role_only_academy_modules" ON public.academy_modules;
+CREATE POLICY "service_role_only_academy_modules" ON public.academy_modules FOR ALL TO service_role USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "service_role_only_academy_lessons" ON public.academy_lessons;
+CREATE POLICY "service_role_only_academy_lessons" ON public.academy_lessons FOR ALL TO service_role USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "service_role_only_academy_lesson_progress" ON public.academy_lesson_progress;
+CREATE POLICY "service_role_only_academy_lesson_progress" ON public.academy_lesson_progress FOR ALL TO service_role USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "service_role_only_academy_assignments" ON public.academy_assignments;
+CREATE POLICY "service_role_only_academy_assignments" ON public.academy_assignments FOR ALL TO service_role USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "service_role_only_academy_submissions" ON public.academy_submissions;
+CREATE POLICY "service_role_only_academy_submissions" ON public.academy_submissions FOR ALL TO service_role USING (true) WITH CHECK (true);

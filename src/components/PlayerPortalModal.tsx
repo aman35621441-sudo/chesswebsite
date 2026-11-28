@@ -291,6 +291,10 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
   const [ticketMessage, setTicketMessage] = useState('');
   const [sendingTicket, setSendingTicket] = useState(false);
 
+  // Homework submission drafts
+  const [hwDraft, setHwDraft] = useState<Record<string, string>>({});
+  const [hwPgnDraft, setHwPgnDraft] = useState<Record<string, string>>({});
+
   // Saved / Favourite tournaments (persisted locally per user)
   const favStorageKey = `ckc_saved_tournaments_${session.user.id}`;
   const [savedTournamentIds, setSavedTournamentIds] = useState<string[]>(() => {
@@ -992,52 +996,205 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
               </div>
             )}
 
-            {/* 14. CKC ACADEMY & COURSES */}
+            {/* 14. CKC ACADEMY & COURSES (Catalogue, Enrollment, Modules, Lessons, Homework & Coach Feedback) */}
             {activeTab === 'academy' && (
-              <div className="space-y-4 text-xs">
-                {(portal?.academyEnrollments ?? []).length > 0 ? (
-                  portal!.academyEnrollments!.map((enr) => (
-                    <div key={enr.enrollmentId} className="liquid-glass-subtle rounded-2xl border border-white/15 p-5 space-y-2">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h4 className="font-display text-lg font-bold text-white">
-                          {enr.courseTitle} ({enr.courseLevel})
-                        </h4>
-                        {enr.liveStatus === 'live' && (
-                          <span className="rounded-full bg-rose-500 px-3 py-1 font-mono-id text-[10px] font-bold uppercase text-white animate-pulse">
-                            LIVE CLASS NOW
-                          </span>
+              <div className="space-y-6 text-xs">
+                {(portal?.academyEnrollments ?? []).length > 0 && (
+                  <div className="space-y-4">
+                    <h4 className="font-display text-base font-bold text-white">My Enrolled Courses</h4>
+                    {portal!.academyEnrollments!.map((enr) => (
+                      <div key={enr.enrollmentId} className="liquid-glass-subtle rounded-2xl border border-white/15 p-5 space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <h5 className="font-display text-lg font-bold text-white">{enr.courseTitle} ({enr.courseLevel})</h5>
+                            <p className="text-zinc-300">
+                              Batch: <strong className="text-white">{enr.batchName}</strong> • Coach: <strong className="text-white">{enr.coachName}</strong>
+                              {enr.coachEmail ? ` (${enr.coachEmail})` : ''}
+                            </p>
+                            <p className="text-zinc-400">
+                              Schedule: {enr.scheduleText} • Progress: {enr.progressPct}% • Attendance: {enr.attendancePct}% • Fee: ₹{enr.feeInr} ({enr.paymentStatus})
+                            </p>
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            {enr.liveStatus === 'live' && (
+                              <button type="button" onClick={() => setActiveTab('classes')} className="rounded-full bg-rose-500 px-4 py-1.5 font-bold text-white animate-pulse">
+                                Join Live Class
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const html = `<html><body style="font-family:Arial;padding:32px"><h2>CKC Academy Fee Receipt</h2><p>Student: ${profile.fullName} (${profile.ckcPlayerId})</p><p>Course: ${enr.courseTitle} — ${enr.batchName}</p><p>Fee: ₹${enr.feeInr} (${enr.paymentStatus})</p><p>Enrolled: ${enr.enrolledAt}</p></body></html>`;
+                                const blob = new Blob([html], { type: 'text/html' });
+                                const u = URL.createObjectURL(blob);
+                                const a = document.createElement('a');
+                                a.href = u;
+                                a.download = `CKC-Academy-Receipt-${enr.enrollmentId}.html`;
+                                a.click();
+                                URL.revokeObjectURL(u);
+                              }}
+                              className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 font-semibold text-white"
+                            >
+                              <Download className="h-3.5 w-3.5" /> Receipt
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Curriculum & Lessons */}
+                        {enr.modules.length > 0 && (
+                          <div className="space-y-2 border-t border-white/10 pt-3">
+                            <p className="font-semibold text-white">Curriculum &amp; Lessons</p>
+                            {enr.modules.map((m) => (
+                              <div key={m.id} className="rounded-xl bg-white/5 p-3 space-y-1.5">
+                                <p className="font-semibold text-white">{m.title}</p>
+                                {enr.lessons.filter((l) => l.module_id === m.id).map((l) => {
+                                  const done = enr.completedLessonIds.includes(l.id);
+                                  return (
+                                    <div key={l.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-black/40 px-3 py-2">
+                                      <div>
+                                        <p className="font-medium text-white">{l.title} <span className="text-zinc-400">({l.lesson_type} • {l.duration_minutes}m)</span></p>
+                                        {l.objective && <p className="text-[11px] text-zinc-400">{l.objective}</p>}
+                                        {l.video_url && <a href={l.video_url} target="_blank" rel="noreferrer" className="text-[11px] text-zinc-200 underline">Open Lesson Material</a>}
+                                      </div>
+                                      <button
+                                        type="button"
+                                        disabled={done}
+                                        onClick={() => {
+                                          void ckcService.playerApi.completeAcademyLesson(l.id, enr.enrollmentId).then(() => {
+                                            showToast('Lesson marked complete!');
+                                            return loadPortal();
+                                          });
+                                        }}
+                                        className={`rounded-full px-3 py-1 font-semibold ${done ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white text-black'}`}
+                                      >
+                                        {done ? 'Completed ✓' : 'Mark Complete'}
+                                      </button>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {/* Homework & Coach Feedback */}
+                        {enr.assignments.length > 0 && (
+                          <div className="space-y-2 border-t border-white/10 pt-3">
+                            <p className="font-semibold text-white">Homework &amp; Assignments</p>
+                            {enr.assignments.map((asg) => {
+                              const sub = enr.submissions.find((s) => s.assignment_id === asg.id);
+                              return (
+                                <div key={asg.id} className="rounded-xl bg-white/5 p-3 space-y-2">
+                                  <div className="flex justify-between">
+                                    <strong className="text-white">{asg.title}</strong>
+                                    {asg.due_date && <span className="text-zinc-400">Due: {asg.due_date}</span>}
+                                  </div>
+                                  <p className="text-zinc-300">{asg.instructions}</p>
+                                  {sub ? (
+                                    <div className="rounded-lg bg-black/40 p-2.5 space-y-1">
+                                      <p className="text-emerald-300 font-semibold">Submitted ({sub.status}) {sub.marks_awarded !== null ? `• Marks: ${sub.marks_awarded}/${asg.max_marks}` : ''}</p>
+                                      <p className="text-zinc-300">{sub.submission_text}</p>
+                                      {sub.coach_feedback && <p className="text-white"><strong>Coach Feedback:</strong> {sub.coach_feedback}</p>}
+                                    </div>
+                                  ) : (
+                                    <div className="flex flex-col gap-2 sm:flex-row">
+                                      <input
+                                        placeholder="Your answer / solution..."
+                                        value={hwDraft[asg.id] ?? ''}
+                                        onChange={(e) => setHwDraft({ ...hwDraft, [asg.id]: e.target.value })}
+                                        className="liquid-glass-input w-full rounded-lg px-3 py-1.5"
+                                      />
+                                      <input
+                                        placeholder="PGN moves (optional)"
+                                        value={hwPgnDraft[asg.id] ?? ''}
+                                        onChange={(e) => setHwPgnDraft({ ...hwPgnDraft, [asg.id]: e.target.value })}
+                                        className="liquid-glass-input w-full rounded-lg px-3 py-1.5 sm:w-48"
+                                      />
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          void ckcService.playerApi
+                                            .submitAcademyAssignment(asg.id, {
+                                              enrollmentId: enr.enrollmentId,
+                                              submissionText: hwDraft[asg.id] ?? '',
+                                              pgnText: hwPgnDraft[asg.id] || undefined,
+                                            })
+                                            .then(() => { showToast('Homework submitted!'); return loadPortal(); })
+                                            .catch((err) => setError(err instanceof Error ? err.message : 'Submit failed.'));
+                                        }}
+                                        className="shrink-0 rounded-lg bg-white px-4 py-1.5 font-bold text-black"
+                                      >
+                                        Submit
+                                      </button>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
                         )}
                       </div>
-                      <p className="text-zinc-300">
-                        Batch: <strong className="text-white">{enr.batchName}</strong> • Coach:{' '}
-                        <strong className="text-white">{enr.coachName}</strong>
-                      </p>
-                      <p className="text-zinc-400">Schedule: {enr.scheduleText} • Progress: {enr.progressPct}%</p>
-                      {enr.liveStatus === 'live' && (
-                        <button
-                          type="button"
-                          onClick={() => setActiveTab('classes')}
-                          className="mt-2 rounded-full bg-white px-4 py-2 font-bold text-black"
-                        >
-                          Join Live Class Stream
-                        </button>
-                      )}
-                    </div>
-                  ))
-                ) : (
-                  <div className="liquid-glass-subtle rounded-2xl border border-white/15 p-5">
-                    <h4 className="font-display text-lg font-bold text-white">CKC Academy — 4-Week Beginner Program</h4>
-                    <p className="mt-1 text-zinc-300">12 live online sessions (3 sessions/week, 45–60 minutes each).</p>
-                    <p className="mt-2 text-zinc-400">
-                      Your Waitlist Status:{' '}
-                      <strong className="text-white">
-                        {(portal?.academyWaitlist ?? []).length > 0
-                          ? portal!.academyWaitlist[0].status.toUpperCase()
-                          : 'Not enrolled yet'}
-                      </strong>
-                    </p>
+                    ))}
                   </div>
                 )}
+
+                {/* Course Catalogue */}
+                <div className="space-y-3">
+                  <h4 className="font-display text-base font-bold text-white">Course Catalogue &amp; Enrollment</h4>
+                  {(portal?.academyCatalogue ?? []).length === 0 ? (
+                    <div className="liquid-glass-subtle rounded-2xl border border-white/15 p-5">
+                      <h4 className="font-display text-lg font-bold text-white">CKC Academy — 4-Week Beginner Program</h4>
+                      <p className="mt-1 text-zinc-300">12 live online sessions (3 sessions/week, 45–60 minutes each).</p>
+                      <p className="mt-2 text-zinc-400">
+                        Your Waitlist Status:{' '}
+                        <strong className="text-white">
+                          {(portal?.academyWaitlist ?? []).length > 0
+                            ? portal!.academyWaitlist[0].status.toUpperCase()
+                            : 'Not enrolled yet'}
+                        </strong>
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="grid gap-4 md:grid-cols-2">
+                      {portal!.academyCatalogue!.map((item) => (
+                        <div key={item.course.id} className="liquid-glass-subtle rounded-2xl border border-white/15 p-4 space-y-2">
+                          <div className="flex justify-between font-semibold text-white">
+                            <span>{item.course.title} ({item.course.level})</span>
+                            <span>₹{item.course.fee_inr}</span>
+                          </div>
+                          <p className="text-zinc-400">{item.course.duration_weeks} weeks • {item.course.sessions_count} sessions • {item.lessons.length} lessons</p>
+                          {item.course.description && <p className="text-zinc-300">{item.course.description}</p>}
+                          <div className="space-y-1.5 pt-2">
+                            {item.batches.map((b) => {
+                              const already = (portal?.academyEnrollments ?? []).some((e) => e.batchId === b.id);
+                              return (
+                                <div key={b.id} className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-2">
+                                  <div>
+                                    <p className="font-semibold text-white">{b.name}</p>
+                                    <p className="text-[11px] text-zinc-400">Coach: {b.coach_name} • {b.schedule_text}</p>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    disabled={already}
+                                    onClick={() => {
+                                      void ckcService.playerApi
+                                        .enrollAcademyBatch({ batchId: b.id, courseId: item.course.id })
+                                        .then(() => { showToast(`Enrolled in ${b.name}!`); return loadPortal(); })
+                                        .catch((err) => setError(err instanceof Error ? err.message : 'Enrollment failed.'));
+                                    }}
+                                    className="rounded-full bg-white px-3.5 py-1.5 font-bold text-black disabled:opacity-50"
+                                  >
+                                    {already ? 'Enrolled ✓' : 'Enroll'}
+                                  </button>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 

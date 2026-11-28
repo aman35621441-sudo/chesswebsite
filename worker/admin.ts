@@ -756,14 +756,18 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     return json({ ok: true });
   }
 
-  // 6b. ACADEMY (Courses, Coaches, Batches, Live RTMP Stream, Enrollments & Attendance)
+  // 6b. ACADEMY (Courses, Coaches, Batches, Modules, Lessons, Assignments, Grading, Live RTMP, Attendance)
   if (path === '/api/admin/academy' && method === 'GET') {
     if (!hasPanelAccess(auth, 'academy')) return json({ error: 'Permission denied.' }, 403);
-    const [cRes, bRes, eRes, aRes, wRes, uRes] = await Promise.all([
+    const [cRes, bRes, eRes, aRes, mRes, lRes, asRes, subRes, wRes, uRes] = await Promise.all([
       sb.from('academy_courses').select('*').order('created_at', { ascending: false }),
       sb.from('academy_batches').select('*').order('created_at', { ascending: false }),
       sb.from('academy_enrollments').select('*').order('enrolled_at', { ascending: false }),
       sb.from('academy_attendance').select('*').order('session_date', { ascending: false }),
+      sb.from('academy_modules').select('*').order('sort_order', { ascending: true }).then((r) => r, () => ({ data: [] })),
+      sb.from('academy_lessons').select('*').order('sort_order', { ascending: true }).then((r) => r, () => ({ data: [] })),
+      sb.from('academy_assignments').select('*').order('created_at', { ascending: false }).then((r) => r, () => ({ data: [] })),
+      sb.from('academy_submissions').select('*').order('submitted_at', { ascending: false }).then((r) => r, () => ({ data: [] })),
       sb.from('academy_waitlist').select('*').order('created_at', { ascending: false }),
       sb.from('users').select('*').in('role', ['coach', 'admin']),
     ]);
@@ -772,9 +776,168 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
       batches: bRes.data ?? [],
       enrollments: eRes.data ?? [],
       attendance: aRes.data ?? [],
+      modules: mRes.data ?? [],
+      lessons: lRes.data ?? [],
+      assignments: asRes.data ?? [],
+      submissions: subRes.data ?? [],
       waitlist: wRes.data ?? [],
       coaches: (uRes.data ?? []).map((u) => ctx.sanitizeUser(u as Record<string, unknown>)),
     });
+  }
+
+  if (path === '/api/admin/academy/modules' && method === 'POST') {
+    if (!hasPanelAccess(auth, 'academy')) return json({ error: 'Permission denied.' }, 403);
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!b.courseId || !b.title) return json({ error: 'courseId and title required.' }, 400);
+    const { data, error } = await sb
+      .from('academy_modules')
+      .insert({
+        id: `mod_${crypto.randomUUID().slice(0, 8)}`,
+        course_id: String(b.courseId),
+        title: String(b.title).trim(),
+        description: String(b.description ?? ''),
+        sort_order: Number(b.sortOrder ?? 1),
+        created_at: new Date().toISOString(),
+      })
+      .select('*')
+      .single();
+    if (error) return json({ error: error.message }, 400);
+    return json({ module: data }, 201);
+  }
+
+  if (path.startsWith('/api/admin/academy/modules/') && method === 'DELETE') {
+    if (!hasPanelAccess(auth, 'academy')) return json({ error: 'Permission denied.' }, 403);
+    const id = decodeURIComponent(path.replace('/api/admin/academy/modules/', ''));
+    await sb.from('academy_modules').delete().eq('id', id);
+    return json({ ok: true });
+  }
+
+  if (path === '/api/admin/academy/lessons' && method === 'POST') {
+    if (!hasPanelAccess(auth, 'academy')) return json({ error: 'Permission denied.' }, 403);
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!b.moduleId || !b.courseId || !b.title) return json({ error: 'moduleId, courseId, and title required.' }, 400);
+    const { data, error } = await sb
+      .from('academy_lessons')
+      .insert({
+        id: `les_${crypto.randomUUID().slice(0, 8)}`,
+        module_id: String(b.moduleId),
+        course_id: String(b.courseId),
+        title: String(b.title).trim(),
+        lesson_type: String(b.lessonType ?? 'video'),
+        objective: String(b.objective ?? ''),
+        content_text: String(b.contentText ?? ''),
+        video_url: b.videoUrl ? String(b.videoUrl).trim() : null,
+        pgn_text: b.pgnText ? String(b.pgnText).trim() : null,
+        duration_minutes: Number(b.durationMinutes ?? 30),
+        sort_order: Number(b.sortOrder ?? 1),
+        is_published: b.isPublished !== false,
+        created_at: new Date().toISOString(),
+      })
+      .select('*')
+      .single();
+    if (error) return json({ error: error.message }, 400);
+    return json({ lesson: data }, 201);
+  }
+
+  if (path.startsWith('/api/admin/academy/lessons/') && method === 'DELETE') {
+    if (!hasPanelAccess(auth, 'academy')) return json({ error: 'Permission denied.' }, 403);
+    const id = decodeURIComponent(path.replace('/api/admin/academy/lessons/', ''));
+    await sb.from('academy_lessons').delete().eq('id', id);
+    return json({ ok: true });
+  }
+
+  if (path.startsWith('/api/admin/academy/batches/') && path.endsWith('/remind') && method === 'POST') {
+    if (!hasPanelAccess(auth, 'academy')) return json({ error: 'Permission denied.' }, 403);
+    const batchId = decodeURIComponent(path.replace('/api/admin/academy/batches/', '').replace('/remind', ''));
+    const b = (await request.json().catch(() => ({}))) as { message?: string };
+    const [{ data: batch }, { data: enrs }] = await Promise.all([
+      sb.from('academy_batches').select('*').eq('id', batchId).maybeSingle(),
+      sb.from('academy_enrollments').select('student_name, student_email').eq('batch_id', batchId).eq('enrollment_status', 'active'),
+    ]);
+    if (!batch) return json({ error: 'Batch not found.' }, 404);
+    const bat = batch as Record<string, unknown>;
+    let sentCount = 0;
+    for (const s of (enrs ?? []) as Array<{ student_name: string; student_email: string }>) {
+      const mail = await sendZohoSmtpWorker(smtp, {
+        to: s.student_email,
+        subject: `[CKC Academy] Class Reminder: ${bat.name}`,
+        text: `Dear ${s.student_name},\n\nReminder for your upcoming CKC Academy class:\nBatch: ${bat.name}\nCoach: ${bat.coach_name}\nSchedule: ${bat.schedule_text}\n${b.message ? `\nNote: ${b.message}\n` : ''}\nJoin in your Student Portal at https://chessknightclub.in`,
+      });
+      if (mail.sent) sentCount += 1;
+    }
+    return json({ ok: true, sentCount, totalEnrolled: (enrs ?? []).length });
+  }
+
+  if (path.startsWith('/api/admin/academy/batches/') && !path.endsWith('/live') && !path.endsWith('/remind') && method === 'PATCH') {
+    if (!hasPanelAccess(auth, 'academy')) return json({ error: 'Permission denied.' }, 403);
+    const batchId = decodeURIComponent(path.replace('/api/admin/academy/batches/', ''));
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    if (b.name !== undefined) updates.name = b.name;
+    if (b.coachName !== undefined) updates.coach_name = b.coachName;
+    if (b.coachEmail !== undefined) updates.coach_email = b.coachEmail;
+    if (b.scheduleText !== undefined) updates.schedule_text = b.scheduleText;
+    if (b.maxSeats !== undefined) updates.max_seats = Number(b.maxSeats);
+    if (b.status !== undefined) updates.status = b.status;
+    const { data, error } = await sb.from('academy_batches').update(updates).eq('id', batchId).select('*').single();
+    if (error) return json({ error: error.message }, 400);
+    return json({ batch: data });
+  }
+
+  if (path.startsWith('/api/admin/academy/enrollments/') && method === 'PATCH') {
+    if (!hasPanelAccess(auth, 'academy')) return json({ error: 'Permission denied.' }, 403);
+    const id = decodeURIComponent(path.replace('/api/admin/academy/enrollments/', ''));
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const updates: Record<string, unknown> = {};
+    if (b.batchId !== undefined) updates.batch_id = b.batchId;
+    if (b.enrollmentStatus !== undefined) updates.enrollment_status = b.enrollmentStatus;
+    if (b.paymentStatus !== undefined) updates.payment_status = b.paymentStatus;
+    const { data, error } = await sb.from('academy_enrollments').update(updates).eq('id', id).select('*').single();
+    if (error) return json({ error: error.message }, 400);
+    return json({ enrollment: data });
+  }
+
+  if (path === '/api/admin/academy/assignments' && method === 'POST') {
+    if (!hasPanelAccess(auth, 'academy')) return json({ error: 'Permission denied.' }, 403);
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!b.batchId || !b.courseId || !b.title) return json({ error: 'batchId, courseId, and title required.' }, 400);
+    const { data, error } = await sb
+      .from('academy_assignments')
+      .insert({
+        id: `asg_${crypto.randomUUID().slice(0, 8)}`,
+        batch_id: String(b.batchId),
+        course_id: String(b.courseId),
+        title: String(b.title).trim(),
+        instructions: String(b.instructions ?? ''),
+        pgn_or_puzzle: b.pgnOrPuzzle ? String(b.pgnOrPuzzle).trim() : null,
+        due_date: b.dueDate ? String(b.dueDate) : null,
+        max_marks: Number(b.maxMarks ?? 10),
+        created_by: auth.sub,
+        created_at: new Date().toISOString(),
+      })
+      .select('*')
+      .single();
+    if (error) return json({ error: error.message }, 400);
+    return json({ assignment: data }, 201);
+  }
+
+  if (path.startsWith('/api/admin/academy/submissions/') && path.endsWith('/grade') && method === 'PATCH') {
+    if (!hasPanelAccess(auth, 'academy')) return json({ error: 'Permission denied.' }, 403);
+    const id = decodeURIComponent(path.replace('/api/admin/academy/submissions/', '').replace('/grade', ''));
+    const b = (await request.json().catch(() => ({}))) as { marksAwarded?: number; coachFeedback?: string };
+    const { data, error } = await sb
+      .from('academy_submissions')
+      .update({
+        marks_awarded: b.marksAwarded !== undefined ? Number(b.marksAwarded) : null,
+        coach_feedback: b.coachFeedback ?? null,
+        status: 'graded',
+        graded_at: new Date().toISOString(),
+      })
+      .eq('id', id)
+      .select('*')
+      .single();
+    if (error) return json({ error: error.message }, 400);
+    return json({ submission: data });
   }
 
   if (path === '/api/admin/academy/courses' && method === 'POST') {

@@ -1,9 +1,13 @@
 import { CLUB_INFO } from '../data/clubData';
 import {
+  AcademyAssignmentRecord,
   AcademyAttendanceRecord,
   AcademyBatchRecord,
   AcademyCourseRecord,
   AcademyEnrollmentRecord,
+  AcademyLessonRecord,
+  AcademyModuleRecord,
+  AcademySubmissionRecord,
   AdminAcademyStateResponse,
   AdminCmsStateResponse,
   AdminEmailCenterResponse,
@@ -1038,9 +1042,94 @@ export const ckcService = {
         body: JSON.stringify(payload),
       });
     },
+
+    createAcademyModule(payload: {
+      courseId: string;
+      title: string;
+      description?: string;
+      sortOrder?: number;
+    }): Promise<{ module: AcademyModuleRecord }> {
+      return apiRequest('/api/admin/academy/modules', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    createAcademyLesson(payload: {
+      moduleId: string;
+      courseId: string;
+      title: string;
+      lessonType: 'video' | 'live' | 'text' | 'interactive';
+      objective?: string;
+      contentText?: string;
+      videoUrl?: string;
+      pgnText?: string;
+      durationMinutes?: number;
+    }): Promise<{ lesson: AcademyLessonRecord }> {
+      return apiRequest('/api/admin/academy/lessons', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    sendBatchClassReminder(batchId: string, message?: string): Promise<{ ok: boolean; sentCount: number; totalEnrolled: number }> {
+      return apiRequest(`/api/admin/academy/batches/${encodeURIComponent(batchId)}/remind`, {
+        method: 'POST',
+        body: JSON.stringify({ message }),
+      });
+    },
+
+    updateAcademyEnrollment(id: string, payload: { batchId?: string; enrollmentStatus?: string; paymentStatus?: string }): Promise<{ enrollment: AcademyEnrollmentRecord }> {
+      return apiRequest(`/api/admin/academy/enrollments/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    createAcademyAssignment(payload: {
+      batchId: string;
+      courseId: string;
+      title: string;
+      instructions: string;
+      pgnOrPuzzle?: string;
+      dueDate?: string;
+      maxMarks?: number;
+    }): Promise<{ assignment: AcademyAssignmentRecord }> {
+      return apiRequest('/api/admin/academy/assignments', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    gradeAcademySubmission(id: string, payload: { marksAwarded: number; coachFeedback: string }): Promise<{ submission: AcademySubmissionRecord }> {
+      return apiRequest(`/api/admin/academy/submissions/${encodeURIComponent(id)}/grade`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      });
+    },
   },
 
   playerApi: {
+    enrollAcademyBatch(payload: { batchId: string; courseId: string }): Promise<{ enrollment: AcademyEnrollmentRecord }> {
+      return apiRequest('/api/academy/enroll', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    completeAcademyLesson(lessonId: string, enrollmentId: string): Promise<{ ok: boolean }> {
+      return apiRequest(`/api/player/academy/lessons/${encodeURIComponent(lessonId)}/complete`, {
+        method: 'POST',
+        body: JSON.stringify({ enrollmentId }),
+      });
+    },
+
+    submitAcademyAssignment(assignmentId: string, payload: { enrollmentId: string; submissionText: string; pgnText?: string }): Promise<{ submission: AcademySubmissionRecord }> {
+      return apiRequest(`/api/player/academy/assignments/${encodeURIComponent(assignmentId)}/submit`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    },
     getPortal(): Promise<PlayerPortalResponse> {
       return apiRequest('/api/player/portal');
     },

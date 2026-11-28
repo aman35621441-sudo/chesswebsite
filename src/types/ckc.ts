@@ -768,7 +768,72 @@ export interface PlayerPortalResponse {
   announcements: AnnouncementItem[];
   academyWaitlist: AdminWaitlistRow[];
   academyEnrollments?: StudentAcademyEnrollmentView[];
+  academyCatalogue?: AcademyCatalogueCourse[];
   inquiries: AdminInquiryRow[];
+}
+
+export interface AcademyModuleRecord {
+  id: string;
+  course_id: string;
+  title: string;
+  description: string;
+  sort_order: number;
+  created_at: string;
+}
+
+export interface AcademyLessonRecord {
+  id: string;
+  module_id: string;
+  course_id: string;
+  title: string;
+  lesson_type: 'video' | 'live' | 'text' | 'interactive';
+  objective: string;
+  content_text: string;
+  video_url: string | null;
+  pgn_text: string | null;
+  duration_minutes: number;
+  sort_order: number;
+  is_published: boolean;
+  created_at: string;
+}
+
+export interface AcademyAssignmentRecord {
+  id: string;
+  batch_id: string;
+  course_id: string;
+  title: string;
+  instructions: string;
+  pgn_or_puzzle: string | null;
+  due_date: string | null;
+  max_marks: number;
+  created_by: string | null;
+  created_at: string;
+}
+
+export interface AcademySubmissionRecord {
+  id: string;
+  assignment_id: string;
+  enrollment_id: string;
+  student_name: string;
+  student_email: string;
+  submission_text: string;
+  pgn_text: string | null;
+  marks_awarded: number | null;
+  coach_feedback: string | null;
+  status: 'submitted' | 'graded';
+  submitted_at: string;
+  graded_at: string | null;
+}
+
+export interface AcademyCatalogueCourse {
+  course: AcademyCourseRecord;
+  modules: AcademyModuleRecord[];
+  lessons: AcademyLessonRecord[];
+  batches: Array<
+    Omit<AcademyBatchRecord, 'rtmp_stream_key' | 'rtmp_ingest_url'> & {
+      enrolledCount: number;
+    }
+  >;
 }
 
 export interface AcademyCourseRecord {
@@ -837,24 +902,39 @@ export interface AdminAcademyStateResponse {
   batches: AcademyBatchRecord[];
   enrollments: AcademyEnrollmentRecord[];
   attendance: AcademyAttendanceRecord[];
+  modules: AcademyModuleRecord[];
+  lessons: AcademyLessonRecord[];
+  assignments: AcademyAssignmentRecord[];
+  submissions: AcademySubmissionRecord[];
   waitlist: AdminWaitlistRow[];
   coaches: PlayerProfile[];
 }
 
 export interface StudentAcademyEnrollmentView {
   enrollmentId: string;
+  courseId: string;
   courseTitle: string;
   courseLevel: string;
+  feeInr: number;
   sessionsCount: number;
   batchId: string;
   batchName: string;
   coachName: string;
+  coachEmail: string | null;
   scheduleText: string;
   enrollmentStatus: string;
+  paymentStatus: string;
+  enrolledAt: string;
   liveStatus: 'offline' | 'scheduled' | 'live' | 'ended';
   liveTopic: string | null;
   liveNotes: string | null;
   playbackUrl: string | null;
+  modules: AcademyModuleRecord[];
+  lessons: AcademyLessonRecord[];
+  completedLessonIds: string[];
+  assignments: AcademyAssignmentRecord[];
+  submissions: AcademySubmissionRecord[];
   attendanceRecords: AcademyAttendanceRecord[];
   progressPct: number;
+  attendancePct: number;
 }

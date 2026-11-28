@@ -663,6 +663,105 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
     return json({ ok: true });
   }
 
+  // Student Portal: Self-enroll in Academy Batch (with capacity check)
+  if (path === '/api/academy/enroll' && method === 'POST') {
+    const auth = await getAuthUser(request, env);
+    if (!auth) return json({ error: 'Please sign in to enroll in an Academy batch.' }, 401);
+    const b = (await request.json().catch(() => ({}))) as { batchId?: string; courseId?: string };
+    const batchId = String(b.batchId ?? '').trim();
+    const courseId = String(b.courseId ?? '').trim();
+    if (!batchId || !courseId) return json({ error: 'batchId and courseId are required.' }, 400);
+
+    const [{ data: userRow }, { data: batchRow }, { count: currentCount }] = await Promise.all([
+      sb.from('users').select('*').eq('id', auth.sub).maybeSingle(),
+      sb.from('academy_batches').select('*').eq('id', batchId).maybeSingle(),
+      sb.from('academy_enrollments').select('*', { count: 'exact', head: true }).eq('batch_id', batchId).eq('enrollment_status', 'active'),
+    ]);
+    if (!userRow || !batchRow) return json({ error: 'User or batch not found.' }, 404);
+    const maxSeats = Number((batchRow as { max_seats?: number }).max_seats ?? 20);
+    if ((currentCount ?? 0) >= maxSeats) {
+      return json({ error: 'This batch is full. Please choose another batch or join the waitlist.' }, 409);
+    }
+    const u = userRow as Record<string, unknown>;
+    const { data: existing } = await sb
+      .from('academy_enrollments')
+      .select('id')
+      .eq('batch_id', batchId)
+      .eq('student_email', String(u.email).toLowerCase())
+      .maybeSingle();
+    if (existing) return json({ error: 'You are already enrolled in this batch.' }, 409);
+
+    const { data: enrolled, error } = await sb
+      .from('academy_enrollments')
+      .insert({
+        id: `enr_${crypto.randomUUID().slice(0, 8)}`,
+        batch_id: batchId,
+        course_id: courseId,
+        user_id: String(u.id),
+        ckc_player_id: String(u.ckc_player_id ?? ''),
+        student_name: String(u.full_name),
+        student_email: String(u.email).toLowerCase(),
+        student_phone: u.phone ? String(u.phone) : null,
+        enrollment_status: 'active',
+        payment_status: 'pending',
+        enrolled_at: new Date().toISOString(),
+      })
+      .select('*')
+      .single();
+    if (error) return json({ error: error.message }, 400);
+    return json({ enrollment: enrolled }, 201);
+  }
+
+  // Student Portal: Mark Lesson Complete
+  if (path.startsWith('/api/player/academy/lessons/') && path.endsWith('/complete') && method === 'POST') {
+    const auth = await getAuthUser(request, env);
+    if (!auth) return json({ error: 'Authentication required.' }, 401);
+    const lessonId = decodeURIComponent(path.replace('/api/player/academy/lessons/', '').replace('/complete', ''));
+    const b = (await request.json().catch(() => ({}))) as { enrollmentId?: string };
+    if (!b.enrollmentId) return json({ error: 'enrollmentId is required.' }, 400);
+    const { error } = await sb.from('academy_lesson_progress').upsert(
+      {
+        id: `lp_${crypto.randomUUID().slice(0, 8)}`,
+        enrollment_id: b.enrollmentId,
+        lesson_id: lessonId,
+        status: 'completed',
+        completed_at: new Date().toISOString(),
+      },
+      { onConflict: 'enrollment_id,lesson_id' }
+    );
+    if (error) return json({ error: error.message }, 400);
+    return json({ ok: true });
+  }
+
+  // Student Portal: Submit Assignment / Homework
+  if (path.startsWith('/api/player/academy/assignments/') && path.endsWith('/submit') && method === 'POST') {
+    const auth = await getAuthUser(request, env);
+    if (!auth) return json({ error: 'Authentication required.' }, 401);
+    const assignmentId = decodeURIComponent(path.replace('/api/player/academy/assignments/', '').replace('/submit', ''));
+    const b = (await request.json().catch(() => ({}))) as { enrollmentId?: string; submissionText?: string; pgnText?: string };
+    if (!b.enrollmentId || (!b.submissionText && !b.pgnText)) {
+      return json({ error: 'enrollmentId and submission answer/PGN are required.' }, 400);
+    }
+    const { data: userRow } = await sb.from('users').select('full_name, email').eq('id', auth.sub).maybeSingle();
+    const { data, error } = await sb
+      .from('academy_submissions')
+      .insert({
+        id: `sub_${crypto.randomUUID().slice(0, 8)}`,
+        assignment_id: assignmentId,
+        enrollment_id: b.enrollmentId,
+        student_name: String((userRow as { full_name?: string } | null)?.full_name ?? 'Student'),
+        student_email: String((userRow as { email?: string } | null)?.email ?? auth.email),
+        submission_text: String(b.submissionText ?? ''),
+        pgn_text: b.pgnText ? String(b.pgnText) : null,
+        status: 'submitted',
+        submitted_at: new Date().toISOString(),
+      })
+      .select('*')
+      .single();
+    if (error) return json({ error: error.message }, 400);
+    return json({ submission: data }, 201);
+  }
+
   // Player Portal
   if (path === '/api/player/portal' && method === 'GET') {
     const auth = await getAuthUser(request, env);
@@ -670,7 +769,7 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
     const { data: userRow } = await sb.from('users').select('*').eq('id', auth.sub).maybeSingle();
     if (!userRow) return json({ error: 'Player not found.' }, 404);
     const profile = sanitizeUser(userRow as Record<string, unknown>);
-    const [regsRes, resultsRes, toursRes, catsRes, annRes, waitRes, inqRes, enrRes, batRes, crsRes, attRes] = await Promise.all([
+    const [regsRes, resultsRes, toursRes, catsRes, annRes, waitRes, inqRes, enrRes, batRes, crsRes, attRes, modRes, lesRes, lpRes, asgRes, subRes] = await Promise.all([
       sb.from('tournament_registrations').select('*').or(`user_id.eq.${profile.id},email.eq.${profile.email}`),
       sb.from('tournament_results').select('*').eq('is_published', true),
       sb.from('tournaments').select('*').neq('status', 'draft'),
@@ -679,9 +778,14 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
       sb.from('academy_waitlist').select('*').eq('email', profile.email),
       sb.from('inquiries').select('*').eq('email', profile.email),
       sb.from('academy_enrollments').select('*').or(`user_id.eq.${profile.id},student_email.eq.${profile.email}`).then((r) => r, () => ({ data: [] })),
-      sb.from('academy_batches').select('id, course_id, name, coach_name, schedule_text, playback_url, live_status, live_topic, live_notes, live_started_at').then((r) => r, () => ({ data: [] })),
+      sb.from('academy_batches').select('id, course_id, name, coach_name, coach_email, schedule_text, max_seats, status, playback_url, live_status, live_topic, live_notes, live_started_at').then((r) => r, () => ({ data: [] })),
       sb.from('academy_courses').select('*').then((r) => r, () => ({ data: [] })),
       sb.from('academy_attendance').select('*').order('session_date', { ascending: false }).then((r) => r, () => ({ data: [] })),
+      sb.from('academy_modules').select('*').order('sort_order', { ascending: true }).then((r) => r, () => ({ data: [] })),
+      sb.from('academy_lessons').select('*').order('sort_order', { ascending: true }).then((r) => r, () => ({ data: [] })),
+      sb.from('academy_lesson_progress').select('*').then((r) => r, () => ({ data: [] })),
+      sb.from('academy_assignments').select('*').order('created_at', { ascending: false }).then((r) => r, () => ({ data: [] })),
+      sb.from('academy_submissions').select('*').eq('student_email', profile.email).then((r) => r, () => ({ data: [] })),
     ]);
     const regs = (regsRes.data ?? []) as Array<Record<string, unknown>>;
     const allResults = (resultsRes.data ?? []) as Array<Record<string, unknown>>;
@@ -690,6 +794,22 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
     const batchesRaw = (batRes.data ?? []) as Array<Record<string, unknown>>;
     const coursesRaw = (crsRes.data ?? []) as Array<Record<string, unknown>>;
     const attendanceRaw = (attRes.data ?? []) as Array<Record<string, unknown>>;
+    const modulesRaw = (modRes.data ?? []) as Array<Record<string, unknown>>;
+    const lessonsRaw = (lesRes.data ?? []) as Array<Record<string, unknown>>;
+    const lpRaw = (lpRes.data ?? []) as Array<Record<string, unknown>>;
+    const assignmentsRaw = (asgRes.data ?? []) as Array<Record<string, unknown>>;
+    const submissionsRaw = (subRes.data ?? []) as Array<Record<string, unknown>>;
+
+    const academyCatalogue = coursesRaw
+      .filter((c) => c.is_published !== false)
+      .map((c) => ({
+        course: c,
+        modules: modulesRaw.filter((m) => m.course_id === c.id),
+        lessons: lessonsRaw.filter((l) => l.course_id === c.id && l.is_published !== false),
+        batches: batchesRaw
+          .filter((b) => b.course_id === c.id && b.status !== 'completed')
+          .map((b) => ({ ...b, enrolledCount: 0 })),
+      }));
 
     const academyEnrollments = enrollmentsRaw.map((enr) => {
       const batch = batchesRaw.find((b) => b.id === enr.batch_id) ?? {};
@@ -697,28 +817,47 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
       const myAtt = attendanceRaw.filter((a) => a.enrollment_id === enr.id);
       const presentCount = myAtt.filter((a) => a.status === 'present' || a.status === 'late').length;
       const totalSess = Number((course as { sessions_count?: number }).sessions_count ?? 12);
-      const progressPct = totalSess > 0 ? Math.min(100, Math.round((presentCount / totalSess) * 100)) : 0;
+      const attendancePct = myAtt.length > 0 ? Math.round((presentCount / myAtt.length) * 100) : 0;
+      const courseModules = modulesRaw.filter((m) => m.course_id === enr.course_id);
+      const courseLessons = lessonsRaw.filter((l) => l.course_id === enr.course_id && l.is_published !== false);
+      const completedLessonIds = lpRaw.filter((p) => p.enrollment_id === enr.id && p.status === 'completed').map((p) => String(p.lesson_id));
+      const progressPct =
+        courseLessons.length > 0
+          ? Math.round((completedLessonIds.length / courseLessons.length) * 100)
+          : totalSess > 0
+            ? Math.min(100, Math.round((presentCount / totalSess) * 100))
+            : 0;
       const liveStatus = String((batch as { live_status?: string }).live_status ?? 'offline');
       return {
         enrollmentId: String(enr.id),
+        courseId: String(enr.course_id),
         courseTitle: String((course as { title?: string }).title ?? 'CKC Academy Course'),
         courseLevel: String((course as { level?: string }).level ?? 'Beginner'),
+        feeInr: Number((course as { fee_inr?: number }).fee_inr ?? 0),
         sessionsCount: totalSess,
         batchId: String(enr.batch_id),
         batchName: String((batch as { name?: string }).name ?? 'Active Batch'),
         coachName: String((batch as { coach_name?: string }).coach_name ?? 'CKC Coach'),
+        coachEmail: (batch as { coach_email?: string | null }).coach_email ?? null,
         scheduleText: String((batch as { schedule_text?: string }).schedule_text ?? ''),
         enrollmentStatus: String(enr.enrollment_status ?? 'active'),
+        paymentStatus: String(enr.payment_status ?? 'pending'),
+        enrolledAt: String(enr.enrolled_at ?? ''),
         liveStatus,
         liveTopic: (batch as { live_topic?: string | null }).live_topic ?? null,
         liveNotes: (batch as { live_notes?: string | null }).live_notes ?? null,
-        // Only expose playbackUrl to enrolled students when class is live or scheduled
         playbackUrl:
           liveStatus === 'live' || liveStatus === 'scheduled'
             ? ((batch as { playback_url?: string | null }).playback_url ?? null)
             : null,
+        modules: courseModules,
+        lessons: courseLessons,
+        completedLessonIds,
+        assignments: assignmentsRaw.filter((a) => a.batch_id === enr.batch_id),
+        submissions: submissionsRaw.filter((s) => s.enrollment_id === enr.id),
         attendanceRecords: myAtt,
         progressPct,
+        attendancePct,
       };
     });
     const avgProgressPct =
@@ -791,6 +930,7 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
       })),
       academyWaitlist: waitRes.data ?? [],
       academyEnrollments,
+      academyCatalogue,
       inquiries: inqRes.data ?? [],
     });
   }

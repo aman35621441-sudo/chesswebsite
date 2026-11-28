@@ -483,6 +483,68 @@ export function getDb(): DatabaseSync {
       marked_by TEXT,
       created_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS academy_modules (
+      id TEXT PRIMARY KEY,
+      course_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      sort_order INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS academy_lessons (
+      id TEXT PRIMARY KEY,
+      module_id TEXT NOT NULL,
+      course_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      lesson_type TEXT NOT NULL DEFAULT 'video',
+      objective TEXT NOT NULL DEFAULT '',
+      content_text TEXT NOT NULL DEFAULT '',
+      video_url TEXT,
+      pgn_text TEXT,
+      duration_minutes INTEGER NOT NULL DEFAULT 30,
+      sort_order INTEGER NOT NULL DEFAULT 1,
+      is_published INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS academy_lesson_progress (
+      id TEXT PRIMARY KEY,
+      enrollment_id TEXT NOT NULL,
+      lesson_id TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'completed',
+      completed_at TEXT NOT NULL,
+      UNIQUE (enrollment_id, lesson_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS academy_assignments (
+      id TEXT PRIMARY KEY,
+      batch_id TEXT NOT NULL,
+      course_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      instructions TEXT NOT NULL DEFAULT '',
+      pgn_or_puzzle TEXT,
+      due_date TEXT,
+      max_marks INTEGER NOT NULL DEFAULT 10,
+      created_by TEXT,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS academy_submissions (
+      id TEXT PRIMARY KEY,
+      assignment_id TEXT NOT NULL,
+      enrollment_id TEXT NOT NULL,
+      student_name TEXT NOT NULL,
+      student_email TEXT NOT NULL,
+      submission_text TEXT NOT NULL DEFAULT '',
+      pgn_text TEXT,
+      marks_awarded INTEGER,
+      coach_feedback TEXT,
+      status TEXT NOT NULL DEFAULT 'submitted',
+      submitted_at TEXT NOT NULL,
+      graded_at TEXT
+    );
   `);
 
   ensureColumns(db);

@@ -1,10 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import {
+  BookOpen,
   CheckCircle2,
+  ClipboardList,
   Copy,
+  Download,
   Eye,
   EyeOff,
   GraduationCap,
+  Mail,
   Plus,
   Radio,
   RefreshCw,
@@ -19,7 +23,15 @@ interface AdminAcademyViewProps {
   onError: (msg: string) => void;
 }
 
-type AcademySubTab = 'courses' | 'batches' | 'live_studio' | 'enrollments' | 'attendance' | 'waitlist';
+type AcademySubTab =
+  | 'courses'
+  | 'curriculum'
+  | 'batches'
+  | 'live_studio'
+  | 'enrollments'
+  | 'assignments'
+  | 'attendance'
+  | 'waitlist';
 
 export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onError }) => {
   const [subTab, setSubTab] = useState<AcademySubTab>('live_studio');
@@ -63,17 +75,40 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
   const [attDate, setAttDate] = useState(new Date().toISOString().slice(0, 10));
   const [attTopic, setAttTopic] = useState('');
 
+  // Curriculum Builder state
+  const [modCourseId, setModCourseId] = useState('');
+  const [modTitle, setModTitle] = useState('');
+  const [lesModuleId, setLesModuleId] = useState('');
+  const [lesTitle, setLesTitle] = useState('');
+  const [lesType, setLesType] = useState<'video' | 'live' | 'text' | 'interactive'>('video');
+  const [lesObjective, setLesObjective] = useState('');
+  const [lesContent, setLesContent] = useState('');
+  const [lesVideoUrl, setLesVideoUrl] = useState('');
+
+  // Assignments & Grading state
+  const [asgBatchId, setAsgBatchId] = useState('');
+  const [asgTitle, setAsgTitle] = useState('');
+  const [asgInstructions, setAsgInstructions] = useState('');
+  const [asgDueDate, setAsgDueDate] = useState('');
+  const [gradeMarks, setGradeMarks] = useState<Record<string, number>>({});
+  const [gradeFeedback, setGradeFeedback] = useState<Record<string, string>>({});
+
   const load = async () => {
     setLoading(true);
     try {
       const res = await ckcService.adminApi.getAcademy();
       setData(res);
-      if (res.courses.length > 0 && !batchCourseId) setBatchCourseId(res.courses[0].id);
+      if (res.courses.length > 0) {
+        if (!batchCourseId) setBatchCourseId(res.courses[0].id);
+        if (!modCourseId) setModCourseId(res.courses[0].id);
+      }
+      if (res.modules.length > 0 && !lesModuleId) setLesModuleId(res.modules[0].id);
       if (res.batches.length > 0) {
         const activeId = selectedBatchId || res.batches[0].id;
         setSelectedBatchId(activeId);
         if (!enrollBatchId) setEnrollBatchId(res.batches[0].id);
         if (!attBatchId) setAttBatchId(res.batches[0].id);
+        if (!asgBatchId) setAsgBatchId(res.batches[0].id);
         const b = res.batches.find((x) => x.id === activeId);
         if (b) {
           setRtmpIngestUrl(b.rtmp_ingest_url || 'rtmp://live.chessknightclub.in/live');
@@ -213,8 +248,28 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
   const batches = data?.batches ?? [];
   const enrollments = data?.enrollments ?? [];
   const attendance = data?.attendance ?? [];
+  const modules = data?.modules ?? [];
+  const lessons = data?.lessons ?? [];
+  const assignments = data?.assignments ?? [];
+  const submissions = data?.submissions ?? [];
   const waitlist = data?.waitlist ?? [];
   const selectedBatch = batches.find((b) => b.id === selectedBatchId);
+
+  const exportAttendanceCsv = () => {
+    const rows = [
+      ['Date', 'Batch ID', 'Enrollment ID', 'Topic', 'Status'].join(','),
+      ...attendance.map((a) =>
+        [a.session_date, a.batch_id, a.enrollment_id, `"${(a.session_topic || '').replaceAll('"', '""')}"`, a.status].join(',')
+      ),
+    ];
+    const blob = new Blob([rows.join('\n')], { type: 'text/csv' });
+    const u = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = u;
+    a.download = `ckc-academy-attendance-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(u);
+  };
 
   return (
     <div className="space-y-4">
@@ -223,8 +278,10 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
           {[
             { id: 'live_studio', label: 'Live RTMP Studio', icon: Radio },
             { id: 'courses', label: `Courses (${courses.length})`, icon: GraduationCap },
+            { id: 'curriculum', label: `Curriculum (${lessons.length})`, icon: BookOpen },
             { id: 'batches', label: `Batches & Coaches (${batches.length})`, icon: Video },
-            { id: 'enrollments', label: `Enrolled Students (${enrollments.length})`, icon: Users },
+            { id: 'enrollments', label: `Students (${enrollments.length})`, icon: Users },
+            { id: 'assignments', label: `Homework (${assignments.length})`, icon: ClipboardList },
             { id: 'attendance', label: 'Attendance', icon: CheckCircle2 },
             { id: 'waitlist', label: `Waitlist (${waitlist.length})`, icon: Users },
           ].map((t) => {
@@ -400,6 +457,18 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                   >
                     End Class
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void ckcService.adminApi
+                        .sendBatchClassReminder(selectedBatchId, liveTopic || undefined)
+                        .then((r) => onToast(`Sent class reminder to ${r.sentCount}/${r.totalEnrolled} students.`))
+                        .catch((e) => onError(e instanceof Error ? e.message : 'Failed to send reminders.'));
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-4 py-2 font-semibold text-white hover:bg-white/20"
+                  >
+                    <Mail className="h-3.5 w-3.5" /> Email Class Reminder
+                  </button>
                 </div>
               </>
             )}
@@ -527,6 +596,12 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
       {/* ATTENDANCE */}
       {subTab === 'attendance' && (
         <div className="liquid-glass rounded-2xl p-5 space-y-4 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="font-semibold text-white">Mark &amp; Export Attendance</p>
+            <button type="button" onClick={exportAttendanceCsv} className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 font-semibold text-white">
+              <Download className="h-3.5 w-3.5" /> Export CSV
+            </button>
+          </div>
           <div className="grid gap-2 sm:grid-cols-3">
             <select value={attBatchId} onChange={(e) => setAttBatchId(e.target.value)} className="liquid-glass-input rounded-xl px-3 py-2">
               {batches.map((b) => (
@@ -565,6 +640,161 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                   </div>
                 );
               })}
+          </div>
+        </div>
+      )}
+
+      {/* CURRICULUM BUILDER (Modules & Lessons) */}
+      {subTab === 'curriculum' && (
+        <div className="grid gap-4 lg:grid-cols-2 text-xs">
+          <div className="space-y-4">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void ckcService.adminApi
+                  .createAcademyModule({ courseId: modCourseId, title: modTitle, sortOrder: modules.length + 1 })
+                  .then(() => { setModTitle(''); onToast('Module added.'); return load(); })
+                  .catch((err) => onError(err instanceof Error ? err.message : 'Failed.'));
+              }}
+              className="liquid-glass rounded-2xl p-4 space-y-2.5"
+            >
+              <h4 className="font-display text-sm font-bold text-white">1. Add Course Module</h4>
+              <select required value={modCourseId} onChange={(e) => setModCourseId(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2">
+                {courses.map((c) => <option key={c.id} value={c.id} className="bg-zinc-950">{c.title}</option>)}
+              </select>
+              <input required placeholder="Module Title *" value={modTitle} onChange={(e) => setModTitle(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+              <button type="submit" className="rounded-full bg-white px-4 py-1.5 font-bold text-black">Add Module</button>
+            </form>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const mod = modules.find((m) => m.id === lesModuleId);
+                if (!mod) { onError('Add/select a module first.'); return; }
+                void ckcService.adminApi
+                  .createAcademyLesson({
+                    moduleId: mod.id,
+                    courseId: mod.course_id,
+                    title: lesTitle,
+                    lessonType: lesType,
+                    objective: lesObjective,
+                    contentText: lesContent,
+                    videoUrl: lesVideoUrl || undefined,
+                  })
+                  .then(() => { setLesTitle(''); setLesObjective(''); setLesContent(''); setLesVideoUrl(''); onToast('Lesson added.'); return load(); })
+                  .catch((err) => onError(err instanceof Error ? err.message : 'Failed.'));
+              }}
+              className="liquid-glass rounded-2xl p-4 space-y-2.5"
+            >
+              <h4 className="font-display text-sm font-bold text-white">2. Add Lesson</h4>
+              <select required value={lesModuleId} onChange={(e) => setLesModuleId(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2">
+                <option value="" className="bg-zinc-950">Select Module *</option>
+                {modules.map((m) => <option key={m.id} value={m.id} className="bg-zinc-950">{m.title}</option>)}
+              </select>
+              <div className="grid grid-cols-2 gap-2">
+                <input required placeholder="Lesson Title *" value={lesTitle} onChange={(e) => setLesTitle(e.target.value)} className="liquid-glass-input rounded-xl px-3 py-2" />
+                <select value={lesType} onChange={(e) => setLesType(e.target.value as 'video' | 'live' | 'text' | 'interactive')} className="liquid-glass-input rounded-xl px-3 py-2">
+                  <option value="video" className="bg-zinc-950">Video</option>
+                  <option value="live" className="bg-zinc-950">Live</option>
+                  <option value="text" className="bg-zinc-950">Text / Notes</option>
+                  <option value="interactive" className="bg-zinc-950">Interactive / PGN</option>
+                </select>
+              </div>
+              <input placeholder="Learning Objective" value={lesObjective} onChange={(e) => setLesObjective(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+              <input placeholder="Video / Resource URL (optional)" value={lesVideoUrl} onChange={(e) => setLesVideoUrl(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+              <textarea rows={2} placeholder="Lesson Content / Notes" value={lesContent} onChange={(e) => setLesContent(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+              <button type="submit" className="rounded-full bg-white px-4 py-1.5 font-bold text-black">Add Lesson</button>
+            </form>
+          </div>
+
+          <div className="space-y-2">
+            {modules.map((m) => (
+              <div key={m.id} className="liquid-glass rounded-2xl p-4 space-y-2">
+                <p className="font-semibold text-white">{m.title}</p>
+                {lessons.filter((l) => l.module_id === m.id).map((l) => (
+                  <div key={l.id} className="flex justify-between rounded-lg bg-white/5 px-3 py-1.5 text-zinc-300">
+                    <span>{l.title} ({l.lesson_type})</span>
+                    <span>{l.duration_minutes}m</span>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ASSIGNMENTS & GRADING */}
+      {subTab === 'assignments' && (
+        <div className="grid gap-4 lg:grid-cols-2 text-xs">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const bat = batches.find((b) => b.id === asgBatchId);
+              if (!bat) { onError('Select a batch first.'); return; }
+              void ckcService.adminApi
+                .createAcademyAssignment({
+                  batchId: bat.id,
+                  courseId: bat.course_id,
+                  title: asgTitle,
+                  instructions: asgInstructions,
+                  dueDate: asgDueDate || undefined,
+                })
+                .then(() => { setAsgTitle(''); setAsgInstructions(''); onToast('Assignment created.'); return load(); })
+                .catch((err) => onError(err instanceof Error ? err.message : 'Failed.'));
+            }}
+            className="liquid-glass rounded-2xl p-4 space-y-2.5 h-fit"
+          >
+            <h4 className="font-display text-sm font-bold text-white">Create Homework / Assignment</h4>
+            <select required value={asgBatchId} onChange={(e) => setAsgBatchId(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2">
+              {batches.map((b) => <option key={b.id} value={b.id} className="bg-zinc-950">{b.name}</option>)}
+            </select>
+            <input required placeholder="Assignment Title *" value={asgTitle} onChange={(e) => setAsgTitle(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+            <input type="date" value={asgDueDate} onChange={(e) => setAsgDueDate(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+            <textarea rows={3} required placeholder="Instructions / Puzzle / PGN *" value={asgInstructions} onChange={(e) => setAsgInstructions(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+            <button type="submit" className="rounded-full bg-white px-4 py-1.5 font-bold text-black">Assign Homework</button>
+          </form>
+
+          <div className="space-y-3">
+            <h4 className="font-semibold text-white">Student Submissions ({submissions.length})</h4>
+            {submissions.map((s) => (
+              <div key={s.id} className="liquid-glass rounded-2xl p-4 space-y-2">
+                <div className="flex justify-between">
+                  <strong className="text-white">{s.student_name}</strong>
+                  <span className="uppercase font-mono-id text-[10px]">{s.status}</span>
+                </div>
+                <p className="text-zinc-300">{s.submission_text}</p>
+                {s.pgn_text && <p className="font-mono-id text-[11px] text-zinc-400">PGN: {s.pgn_text}</p>}
+                <div className="flex gap-2 pt-1">
+                  <input
+                    type="number"
+                    placeholder="Marks / 10"
+                    value={gradeMarks[s.id] ?? s.marks_awarded ?? ''}
+                    onChange={(e) => setGradeMarks({ ...gradeMarks, [s.id]: Number(e.target.value) })}
+                    className="liquid-glass-input w-24 rounded-lg px-2 py-1"
+                  />
+                  <input
+                    placeholder="Coach feedback..."
+                    value={gradeFeedback[s.id] ?? s.coach_feedback ?? ''}
+                    onChange={(e) => setGradeFeedback({ ...gradeFeedback, [s.id]: e.target.value })}
+                    className="liquid-glass-input w-full rounded-lg px-2 py-1"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void ckcService.adminApi
+                        .gradeAcademySubmission(s.id, {
+                          marksAwarded: gradeMarks[s.id] ?? 10,
+                          coachFeedback: gradeFeedback[s.id] ?? 'Well done!',
+                        })
+                        .then(() => { onToast('Graded!'); return load(); });
+                    }}
+                    className="rounded-lg bg-white px-3 py-1 font-bold text-black"
+                  >
+                    Grade
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}

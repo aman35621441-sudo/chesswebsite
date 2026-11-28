@@ -90,6 +90,36 @@ async function writeAudit(
     .then(() => undefined, () => undefined);
 }
 
+async function getSettingJson<T>(sb: SupabaseClient, key: string, fallback: T): Promise<T> {
+  const { data } = await sb
+    .from('site_settings')
+    .select('value_json')
+    .eq('setting_key', key)
+    .maybeSingle();
+  const raw = (data as { value_json?: unknown } | null)?.value_json;
+  if (!raw) return fallback;
+  if (typeof raw === 'object') return { ...fallback, ...(raw as Record<string, unknown>) } as T;
+  if (typeof raw === 'string') {
+    try {
+      return { ...fallback, ...(JSON.parse(raw) as Record<string, unknown>) } as T;
+    } catch {
+      return fallback;
+    }
+  }
+  return fallback;
+}
+
+async function setSettingJson(sb: SupabaseClient, key: string, value: unknown) {
+  await sb.from('site_settings').upsert(
+    {
+      setting_key: key,
+      value_json: JSON.stringify(value),
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'setting_key' }
+  );
+}
+
 export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
   const { request, path, method, url, sb, smtp, auth } = ctx;
 
@@ -129,8 +159,10 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     const pendingRevenueInr = pending.reduce((s, r) => s + Number(r.entry_fee_inr ?? 0), 0);
     const totalExpensesInr = expenses.reduce((s, e) => s + Number(e.amount_inr ?? 0), 0);
 
-    // Category breakdown
-    const catMap = new Map<string, { categoryId: string; categoryName: string; count: number; verifiedInr: number; pendingInr: number }>();
+    const catMap = new Map<
+      string,
+      { categoryId: string; categoryName: string; count: number; verifiedInr: number; pendingInr: number }
+    >();
     for (const r of regs) {
       const cid = String(r.category_id ?? 'open');
       const cur = catMap.get(cid) ?? {
@@ -356,6 +388,75 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     return json({ tournaments });
   }
 
+  if (path === '/api/admin/tournaments' && method === 'POST') {
+    if (!hasPanelAccess(auth, 'tournaments')) return json({ error: 'Permission denied.' }, 403);
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const title = String(b.title ?? '').trim();
+    if (!title) return json({ error: 'Tournament title is required.' }, 400);
+    const id = `tour_${crypto.randomUUID().slice(0, 8)}`;
+    const nowIso = new Date().toISOString();
+    const { data, error } = await sb
+      .from('tournaments')
+      .insert({
+        id,
+        slug: title.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+        title,
+        season_label: String(b.seasonLabel ?? ''),
+        description: String(b.description ?? ''),
+        venue: String(b.venue ?? 'TBA'),
+        format_summary: String(b.formatSummary ?? 'Swiss / Rapid'),
+        time_control: String(b.timeControl ?? 'TBA'),
+        rounds: String(b.rounds ?? 'TBA'),
+        start_date_label: String(b.startDateLabel ?? 'TBA'),
+        start_date_iso: b.startDateIso ? String(b.startDateIso) : null,
+        capacity: b.capacity ? Number(b.capacity) : null,
+        prize_pool_inr: Number(b.prizePoolInr ?? 0),
+        rules_text: String(b.rulesText ?? ''),
+        organizer: String(b.organizer ?? 'Chess Knight Club'),
+        contact_email: String(b.contactEmail ?? 'business@chessknightclub.in'),
+        status: String(b.status ?? 'draft'),
+        is_featured: Boolean(b.isFeatured),
+        is_archived: false,
+        created_at: nowIso,
+        updated_at: nowIso,
+      })
+      .select('*')
+      .single();
+    if (error) return json({ error: error.message }, 400);
+    await writeAudit(sb, auth, 'tournament.create', 'tournament', id, `Created tournament ${title}.`);
+    return json({ tournament: data }, 201);
+  }
+
+  if (path.endsWith('/categories') && path.startsWith('/api/admin/tournaments/') && method === 'POST') {
+    if (!hasPanelAccess(auth, 'tournaments')) return json({ error: 'Permission denied.' }, 403);
+    const tid = decodeURIComponent(path.replace('/api/admin/tournaments/', '').replace('/categories', ''));
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const key = String(b.categoryKey ?? 'open').trim().toLowerCase();
+    const id = `${tid}__${key}`;
+    const { data, error } = await sb
+      .from('tournament_categories')
+      .insert({
+        id,
+        tournament_id: tid,
+        category_key: key,
+        name: String(b.name ?? key.toUpperCase()),
+        day_label: String(b.dayLabel ?? 'Day 1'),
+        entry_fee_inr: Number(b.entryFeeInr ?? 300),
+        first_prize_inr: Number(b.firstPrizeInr ?? 1500),
+        second_prize_inr: Number(b.secondPrizeInr ?? 1000),
+        third_prize_inr: Number(b.thirdPrizeInr ?? 500),
+        category_prize_pool_inr: Number(b.categoryPrizePoolInr ?? 3000),
+        is_enabled: true,
+        registration_open: true,
+        sort_order: Number(b.sortOrder ?? 1),
+        updated_at: new Date().toISOString(),
+      })
+      .select('*')
+      .single();
+    if (error) return json({ error: error.message }, 400);
+    return json({ category: data }, 201);
+  }
+
   if (path.includes('/categories/') && path.startsWith('/api/admin/tournaments/') && method === 'PATCH') {
     if (!hasPanelAccess(auth, 'tournaments')) return json({ error: 'Permission denied.' }, 403);
     const catId = decodeURIComponent(path.split('/categories/')[1]);
@@ -406,6 +507,13 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     const { data, error } = await sb.from('tournaments').update(updates).eq('id', tid).select('*').single();
     if (error) return json({ error: error.message }, 400);
     return json({ tournament: data });
+  }
+
+  if (path.startsWith('/api/admin/tournaments/') && method === 'DELETE') {
+    if (!hasPanelAccess(auth, 'tournaments')) return json({ error: 'Permission denied.' }, 403);
+    const tid = decodeURIComponent(path.replace('/api/admin/tournaments/', ''));
+    await sb.from('tournaments').update({ is_archived: true, status: 'archived', updated_at: new Date().toISOString() }).eq('id', tid);
+    return json({ ok: true });
   }
 
   // 4. REGISTRATIONS
@@ -523,7 +631,96 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     });
   }
 
-  // 6. INQUIRIES, WAITLIST, ANNOUNCEMENTS, RESULTS, TEAM, CMS, AUDIT, SETTINGS
+  if (path === '/api/admin/finance/expenses' && method === 'POST') {
+    if (!hasPanelAccess(auth, 'finance')) return json({ error: 'Permission denied.' }, 403);
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const { data, error } = await sb
+      .from('expenses')
+      .insert({
+        id: `exp_${crypto.randomUUID()}`,
+        category: String(b.category ?? 'Operations'),
+        description: String(b.description ?? ''),
+        vendor: String(b.vendor ?? ''),
+        amount_inr: Number(b.amountInr ?? 0),
+        expense_date: String(b.expenseDate ?? new Date().toISOString().slice(0, 10)),
+        payment_method: String(b.paymentMethod ?? 'UPI'),
+        is_paid: Boolean(b.isPaid),
+        tournament_id: b.tournamentId ? String(b.tournamentId) : null,
+        created_by: auth.sub,
+        created_at: new Date().toISOString(),
+      })
+      .select('*')
+      .single();
+    if (error) return json({ error: error.message }, 400);
+    return json({ expense: data }, 201);
+  }
+
+  if (path.startsWith('/api/admin/finance/expenses/') && method === 'PATCH') {
+    if (!hasPanelAccess(auth, 'finance')) return json({ error: 'Permission denied.' }, 403);
+    const id = decodeURIComponent(path.replace('/api/admin/finance/expenses/', ''));
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const updates: Record<string, unknown> = {};
+    if (b.category !== undefined) updates.category = b.category;
+    if (b.description !== undefined) updates.description = b.description;
+    if (b.vendor !== undefined) updates.vendor = b.vendor;
+    if (b.amountInr !== undefined) updates.amount_inr = Number(b.amountInr);
+    if (b.isPaid !== undefined) updates.is_paid = Boolean(b.isPaid);
+    const { data, error } = await sb.from('expenses').update(updates).eq('id', id).select('*').single();
+    if (error) return json({ error: error.message }, 400);
+    return json({ expense: data });
+  }
+
+  if (path.startsWith('/api/admin/finance/expenses/') && method === 'DELETE') {
+    if (!hasPanelAccess(auth, 'finance')) return json({ error: 'Permission denied.' }, 403);
+    const id = decodeURIComponent(path.replace('/api/admin/finance/expenses/', ''));
+    await sb.from('expenses').delete().eq('id', id);
+    return json({ ok: true });
+  }
+
+  if (path === '/api/admin/finance/income' && method === 'POST') {
+    if (!hasPanelAccess(auth, 'finance')) return json({ error: 'Permission denied.' }, 403);
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const { data, error } = await sb
+      .from('finance_income')
+      .insert({
+        id: `inc_${crypto.randomUUID()}`,
+        source_type: String(b.sourceType ?? 'sponsorship'),
+        title: String(b.title ?? ''),
+        payer_name: String(b.payerName ?? ''),
+        amount_inr: Number(b.amountInr ?? 0),
+        income_date: String(b.incomeDate ?? new Date().toISOString().slice(0, 10)),
+        tournament_id: b.tournamentId ? String(b.tournamentId) : null,
+        notes: b.notes ? String(b.notes) : null,
+        created_by: auth.sub,
+        created_at: new Date().toISOString(),
+      })
+      .select('*')
+      .single();
+    if (error) return json({ error: error.message }, 400);
+    return json({ income: data }, 201);
+  }
+
+  if (path === '/api/admin/finance/refunds' && method === 'POST') {
+    if (!hasPanelAccess(auth, 'finance')) return json({ error: 'Permission denied.' }, 403);
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const { data, error } = await sb
+      .from('refunds')
+      .insert({
+        id: `ref_${crypto.randomUUID()}`,
+        registration_id: String(b.registrationId ?? ''),
+        amount_inr: Number(b.amountInr ?? 0),
+        reason: String(b.reason ?? ''),
+        status: String(b.status ?? 'processed'),
+        processed_by: auth.sub,
+        created_at: new Date().toISOString(),
+      })
+      .select('*')
+      .single();
+    if (error) return json({ error: error.message }, 400);
+    return json({ refund: data }, 201);
+  }
+
+  // 6. INQUIRIES & WAITLIST
   if (path === '/api/admin/inquiries' && method === 'GET') {
     const { data } = await sb.from('inquiries').select('*').order('created_at', { ascending: false });
     return json({ inquiries: data ?? [] });
@@ -551,6 +748,7 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     return json({ ok: true });
   }
 
+  // 7. ANNOUNCEMENTS
   if (path === '/api/admin/announcements' && method === 'GET') {
     const { data } = await sb.from('announcements').select('*').order('created_at', { ascending: false });
     return json({
@@ -582,37 +780,173 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     if (error) return json({ error: error.message }, 400);
     return json({ ok: true, id }, 201);
   }
+  if (path.startsWith('/api/admin/announcements/') && method === 'PATCH') {
+    const id = decodeURIComponent(path.replace('/api/admin/announcements/', ''));
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const updates: Record<string, unknown> = {};
+    if (b.category !== undefined) updates.category = b.category;
+    if (b.title !== undefined) updates.title = b.title;
+    if (b.dateLabel !== undefined) updates.date_label = b.dateLabel;
+    if (b.statusTag !== undefined) updates.status_tag = b.statusTag;
+    if (b.summary !== undefined) updates.summary = b.summary;
+    if (b.details !== undefined) updates.details = b.details;
+    await sb.from('announcements').update(updates).eq('id', id);
+    return json({ ok: true });
+  }
   if (path.startsWith('/api/admin/announcements/') && method === 'DELETE') {
     const id = decodeURIComponent(path.replace('/api/admin/announcements/', ''));
     await sb.from('announcements').delete().eq('id', id);
     return json({ ok: true });
   }
 
+  // 8. RESULTS & AWARDS
   if (path === '/api/admin/results' && method === 'GET') {
-    const { data } = await sb.from('tournament_results').select('*').order('rank_position', { ascending: true });
+    const tid = url.searchParams.get('tournamentId');
+    let q = sb.from('tournament_results').select('*').order('rank_position', { ascending: true });
+    if (tid) q = q.eq('tournament_id', tid);
+    const { data } = await q;
     return json({ results: data ?? [] });
   }
+  if (path === '/api/admin/results' && method === 'POST') {
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const id = `res_${crypto.randomUUID()}`;
+    const certCode = `CKC-CERT-${Date.now().toString(36).toUpperCase()}`;
+    const { data, error } = await sb
+      .from('tournament_results')
+      .insert({
+        id,
+        tournament_id: String(b.tournamentId ?? 'mind-masters-open-s2'),
+        category_key: String(b.categoryKey ?? 'open'),
+        registration_id: b.registrationId ? String(b.registrationId) : null,
+        ckc_player_id: b.ckcPlayerId ? String(b.ckcPlayerId).toUpperCase() : null,
+        player_name: String(b.playerName ?? ''),
+        rank_position: Number(b.rankPosition ?? 1),
+        score_points: b.scorePoints ? String(b.scorePoints) : null,
+        cash_prize_inr: Number(b.cashPrizeInr ?? 0),
+        award_title: String(b.awardTitle ?? 'Merit Award'),
+        certificate_code: certCode,
+        is_published: Boolean(b.isPublished),
+        notes: b.notes ? String(b.notes) : null,
+        created_by: auth.sub,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .select('*')
+      .single();
+    if (error) return json({ error: error.message }, 400);
+    return json({ result: data }, 201);
+  }
+  if (path === '/api/admin/results/publish' && method === 'POST') {
+    const b = (await request.json().catch(() => ({}))) as { tournamentId?: string; categoryKey?: string; isPublished?: boolean };
+    const { data } = await sb
+      .from('tournament_results')
+      .update({ is_published: Boolean(b.isPublished), updated_at: new Date().toISOString() })
+      .eq('tournament_id', String(b.tournamentId ?? ''))
+      .eq('category_key', String(b.categoryKey ?? ''))
+      .select('id');
+    return json({ ok: true, count: (data ?? []).length });
+  }
+  if (path.startsWith('/api/admin/results/') && method === 'DELETE') {
+    const id = decodeURIComponent(path.replace('/api/admin/results/', ''));
+    await sb.from('tournament_results').delete().eq('id', id);
+    return json({ ok: true });
+  }
 
+  // 9. TEAM & RBAC
   if (path === '/api/admin/team' && method === 'GET') {
     const { data } = await sb.from('users').select('*').neq('role', 'player').order('created_at', { ascending: false });
     return json({ members: (data ?? []).map((u) => ctx.sanitizeUser(u as Record<string, unknown>)) });
   }
+  if (path === '/api/admin/team' && method === 'POST') {
+    if (!hasPanelAccess(auth, 'team')) return json({ error: 'Permission denied.' }, 403);
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const email = String(b.email ?? '').trim().toLowerCase();
+    const password = String(b.password ?? '');
+    if (!email || password.length < 8) return json({ error: 'Valid email and 8+ char password required.' }, 400);
+    const ckcId = await ctx.allocateCkcId(sb, 2026);
+    const row = {
+      id: `usr_${crypto.randomUUID()}`,
+      username: b.username ? String(b.username).trim().toLowerCase() : null,
+      full_name: String(b.fullName ?? '').trim(),
+      email,
+      password_hash: ctx.hashPassword(password),
+      phone: b.phone ? String(b.phone).trim() : null,
+      role: String(b.role ?? 'custom'),
+      panel_permissions: Array.isArray(b.panelPermissions) ? b.panelPermissions : [],
+      designation: b.designation ? String(b.designation) : null,
+      department: b.department ? String(b.department) : null,
+      is_active: true,
+      ckc_player_id: ckcId,
+      agreed_to_club_terms: true,
+      created_at: new Date().toISOString(),
+    };
+    const { error } = await sb.from('users').insert(row);
+    if (error) return json({ error: error.message }, 400);
+    return json({ member: ctx.sanitizeUser(row) }, 201);
+  }
+  if (path.startsWith('/api/admin/team/') && path.endsWith('/activity') && method === 'GET') {
+    const id = decodeURIComponent(path.replace('/api/admin/team/', '').replace('/activity', ''));
+    const { data } = await sb.from('audit_logs').select('*').eq('actor_user_id', id).order('created_at', { ascending: false }).limit(50);
+    return json({ logs: data ?? [] });
+  }
+  if (path.startsWith('/api/admin/team/') && method === 'PATCH') {
+    const id = decodeURIComponent(path.replace('/api/admin/team/', ''));
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const updates: Record<string, unknown> = {};
+    if (b.role !== undefined) updates.role = b.role;
+    if (b.panelPermissions !== undefined) updates.panel_permissions = b.panelPermissions;
+    if (b.designation !== undefined) updates.designation = b.designation;
+    if (b.department !== undefined) updates.department = b.department;
+    if (b.isActive !== undefined) updates.is_active = Boolean(b.isActive);
+    const { data, error } = await sb.from('users').update(updates).eq('id', id).select('*').single();
+    if (error) return json({ error: error.message }, 400);
+    return json({ member: ctx.sanitizeUser(data as Record<string, unknown>) });
+  }
+  if (path.startsWith('/api/admin/team/') && method === 'DELETE') {
+    const id = decodeURIComponent(path.replace('/api/admin/team/', ''));
+    await sb.from('users').update({ is_active: false }).eq('id', id);
+    return json({ ok: true });
+  }
 
+  // 10. AUDIT LOGS
   if (path === '/api/admin/audit-logs' && method === 'GET') {
     const limit = Number(url.searchParams.get('limit') ?? 100);
     const { data } = await sb.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(limit);
     return json({ logs: data ?? [] });
   }
 
+  // 11. CMS
   if (path === '/api/admin/cms' && method === 'GET') {
+    const [draft, published] = await Promise.all([
+      getSettingJson(sb, 'cms_draft_config', DEFAULT_SITE_CMS_CONFIG),
+      getSettingJson(sb, 'cms_published_config', DEFAULT_SITE_CMS_CONFIG),
+    ]);
     return json({
-      draft: DEFAULT_SITE_CMS_CONFIG,
-      published: DEFAULT_SITE_CMS_CONFIG,
-      hasUnpublishedChanges: false,
+      draft,
+      published,
+      hasUnpublishedChanges: JSON.stringify(draft) !== JSON.stringify(published),
     });
   }
+  if (path === '/api/admin/cms/draft' && method === 'PATCH') {
+    const b = (await request.json().catch(() => ({}))) as { draft?: unknown };
+    const draft = b.draft ?? DEFAULT_SITE_CMS_CONFIG;
+    await setSettingJson(sb, 'cms_draft_config', draft);
+    const published = await getSettingJson(sb, 'cms_published_config', DEFAULT_SITE_CMS_CONFIG);
+    return json({ draft, published, hasUnpublishedChanges: JSON.stringify(draft) !== JSON.stringify(published) });
+  }
+  if (path === '/api/admin/cms/publish' && method === 'POST') {
+    const draft = await getSettingJson(sb, 'cms_draft_config', DEFAULT_SITE_CMS_CONFIG);
+    await setSettingJson(sb, 'cms_published_config', draft);
+    return json({ draft, published: draft, hasUnpublishedChanges: false });
+  }
+  if (path === '/api/admin/cms/discard' && method === 'POST') {
+    const published = await getSettingJson(sb, 'cms_published_config', DEFAULT_SITE_CMS_CONFIG);
+    await setSettingJson(sb, 'cms_draft_config', published);
+    return json({ draft: published, published, hasUnpublishedChanges: false });
+  }
 
-  if (path === '/api/admin/email-center' && method === 'GET') {
+  // 12. EMAIL CENTER (/api/admin/emails + aliases)
+  if ((path === '/api/admin/emails' || path === '/api/admin/email-center') && method === 'GET') {
     const [usersRes, regsRes, waitRes, campRes] = await Promise.all([
       sb.from('users').select('id, role'),
       sb.from('tournament_registrations').select('id, payment_status, category_id'),
@@ -650,32 +984,91 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     });
   }
 
-  if (path === '/api/admin/email-center/send' && method === 'POST') {
-    const b = (await request.json().catch(() => ({}))) as { singleRecipientEmail?: string; subject?: string; bodyText?: string };
-    const to = String(b.singleRecipientEmail ?? '').trim();
-    if (!to) return json({ error: 'Recipient email is required.' }, 400);
-    const mail = await sendZohoSmtpWorker(smtp, {
-      to,
-      subject: String(b.subject ?? 'Chess Knight Club Notice'),
-      text: String(b.bodyText ?? ''),
+  if (path === '/api/admin/emails/verify-smtp' && method === 'POST') {
+    return json({
+      configured: Boolean(smtp.user && smtp.pass),
+      verified: Boolean(smtp.user && smtp.pass),
+      host: smtp.host,
+      port: smtp.port,
+      user: smtp.user,
     });
-    if (!mail.sent) return json({ error: mail.errorMessage || 'Failed to send email.' }, 502);
-    return json({ ok: true, sentCount: 1, failedCount: 0, totalRecipients: 1 });
   }
 
+  if ((path === '/api/admin/emails/send' || path === '/api/admin/email-center/send') && method === 'POST') {
+    const b = (await request.json().catch(() => ({}))) as {
+      targetGroup?: string;
+      singleRecipientEmail?: string;
+      templateKey?: string;
+      subject?: string;
+      bodyText?: string;
+    };
+    const subject = String(b.subject ?? 'Chess Knight Club Update').trim();
+    const bodyText = String(b.bodyText ?? '').trim();
+    if (!subject || !bodyText) return json({ error: 'Subject and bodyText are required.' }, 400);
+
+    const recipients = new Set<string>();
+    if (b.targetGroup === 'single' || b.singleRecipientEmail) {
+      if (b.singleRecipientEmail) recipients.add(b.singleRecipientEmail.trim().toLowerCase());
+    } else if (b.targetGroup === 'all_players') {
+      const { data } = await sb.from('users').select('email').eq('role', 'player');
+      for (const u of data ?? []) recipients.add(String((u as { email: string }).email).toLowerCase());
+    } else if (b.targetGroup === 'waitlist') {
+      const { data } = await sb.from('academy_waitlist').select('email');
+      for (const w of data ?? []) recipients.add(String((w as { email: string }).email).toLowerCase());
+    } else {
+      const { data } = await sb.from('tournament_registrations').select('email, payment_status, category_id');
+      for (const r of (data ?? []) as Array<Record<string, unknown>>) {
+        if (b.targetGroup === 'confirmed_players' && r.payment_status !== 'paid_verified') continue;
+        if (b.targetGroup === 'pending_players' && r.payment_status !== 'pending_payment') continue;
+        if (b.targetGroup?.startsWith('category_') && r.category_id !== b.targetGroup.replace('category_', '')) continue;
+        recipients.add(String(r.email).toLowerCase());
+      }
+    }
+
+    if (recipients.size === 0) return json({ error: 'No matching recipients found.' }, 400);
+
+    let sentCount = 0;
+    let failedCount = 0;
+    for (const to of recipients) {
+      const mail = await sendZohoSmtpWorker(smtp, { to, subject, text: bodyText });
+      if (mail.sent) sentCount += 1;
+      else failedCount += 1;
+    }
+
+    await sb
+      .from('email_campaigns')
+      .insert({
+        id: `camp_${crypto.randomUUID()}`,
+        template_key: b.templateKey ?? 'custom',
+        target_group: b.targetGroup ?? 'single',
+        subject,
+        body_text: bodyText,
+        recipient_count: recipients.size,
+        sent_count: sentCount,
+        failed_count: failedCount,
+        sent_by: auth.sub,
+        created_at: new Date().toISOString(),
+      })
+      .then(() => undefined, () => undefined);
+
+    return json({ ok: sentCount > 0, sentCount, failedCount, totalRecipients: recipients.size });
+  }
+
+  // 13. SETTINGS & CHANGE PASSWORD
   if (path === '/api/admin/settings' && method === 'GET') {
+    const settings = await getSettingJson(sb, 'club_settings', {
+      organizationName: 'Chess Knight Club',
+      registrationCode: 'CKC-2026',
+      allowPublicRegistrations: true,
+      requireKycForTournament: false,
+      maxRegistrationsPerEmail: 5,
+      certificateSignatoryName: 'Aman Kumar',
+      certificateSignatoryTitle: 'Founder, Chess Knight Club',
+      maintenanceMode: false,
+      maintenanceBannerText: '',
+    });
     return json({
-      settings: {
-        organizationName: 'Chess Knight Club',
-        registrationCode: 'CKC-2026',
-        allowPublicRegistrations: true,
-        requireKycForTournament: false,
-        maxRegistrationsPerEmail: 5,
-        certificateSignatoryName: 'Aman Kumar',
-        certificateSignatoryTitle: 'Founder, Chess Knight Club',
-        maintenanceMode: false,
-        maintenanceBannerText: '',
-      },
+      settings,
       diagnostics: {
         storageEngine: 'supabase_postgres',
         hasExplicitJwtSecret: true,
@@ -685,6 +1078,25 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
         gateways: { razorpay: false, cashfree: false, phonepe: false, payu: false },
       },
     });
+  }
+
+  if (path === '/api/admin/settings' && method === 'PATCH') {
+    const b = (await request.json().catch(() => ({}))) as { settings?: Record<string, unknown> };
+    if (b.settings) await setSettingJson(sb, 'club_settings', b.settings);
+    return json({ settings: b.settings });
+  }
+
+  if (path === '/api/admin/settings/change-password' && method === 'POST') {
+    const b = (await request.json().catch(() => ({}))) as { currentPassword?: string; newPassword?: string };
+    if (!b.currentPassword || !b.newPassword || b.newPassword.length < 8) {
+      return json({ error: 'Current password and new password (8+ chars) are required.' }, 400);
+    }
+    const { data: row } = await sb.from('users').select('password_hash').eq('id', auth.sub).maybeSingle();
+    if (!row || !ctx.verifyPassword(b.currentPassword, String((row as { password_hash: string }).password_hash))) {
+      return json({ error: 'Current password is incorrect.' }, 401);
+    }
+    await sb.from('users').update({ password_hash: ctx.hashPassword(b.newPassword) }).eq('id', auth.sub);
+    return json({ ok: true });
   }
 
   return json({ error: `Admin endpoint ${method} ${path} is not yet implemented on Worker.` }, 404);

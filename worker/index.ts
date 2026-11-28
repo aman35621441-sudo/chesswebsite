@@ -309,6 +309,86 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
     return json({ tournaments });
   }
 
+  // Public Tournament Results
+  if (path.startsWith('/api/tournaments/') && path.endsWith('/results') && method === 'GET') {
+    const tid = decodeURIComponent(path.replace('/api/tournaments/', '').replace('/results', ''));
+    const { data } = await sb
+      .from('tournament_results')
+      .select('*')
+      .eq('tournament_id', tid)
+      .eq('is_published', true)
+      .order('rank_position', { ascending: true });
+    return json({ results: data ?? [] });
+  }
+
+  // Public Tournament Registration
+  if (path === '/api/registrations' && method === 'POST') {
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const tournamentId = String(b.tournamentId ?? 'mind-masters-open-s2').trim();
+    const categoryId = String(b.categoryId ?? 'open').trim();
+    const playerName = String(b.playerName ?? '').trim();
+    const email = String(b.email ?? '').trim().toLowerCase();
+    const phone = String(b.phone ?? '').trim();
+    const city = String(b.city ?? 'India').trim();
+    if (playerName.length < 2 || !email || phone.length < 7) {
+      return json({ error: 'Player name, email, and phone are required.' }, 400);
+    }
+    const { data: cat } = await sb
+      .from('tournament_categories')
+      .select('*')
+      .eq('tournament_id', tournamentId)
+      .eq('category_key', categoryId)
+      .maybeSingle();
+    const catName = String((cat as { name?: string } | null)?.name ?? categoryId.toUpperCase());
+    const fee = Number((cat as { entry_fee_inr?: number } | null)?.entry_fee_inr ?? 400);
+    const auth = await getAuthUser(request, env);
+    const { data: u } = await sb.from('users').select('id, ckc_player_id').eq('email', email).maybeSingle();
+    const regId = `reg_${crypto.randomUUID()}`;
+    const orderId = `ckc_${Date.now()}`;
+    const ckcId = b.ckcPlayerId ? String(b.ckcPlayerId).toUpperCase() : ((u as { ckc_player_id?: string } | null)?.ckc_player_id ?? null);
+    const nowIso = new Date().toISOString();
+    const { error } = await sb.from('tournament_registrations').insert({
+      id: regId,
+      user_id: auth?.sub ?? (u as { id?: string } | null)?.id ?? null,
+      ckc_player_id: ckcId,
+      tournament_id: tournamentId,
+      category_id: categoryId,
+      category_name: catName,
+      entry_fee_inr: fee,
+      player_name: playerName,
+      email,
+      phone,
+      city,
+      preferred_gateway: String(b.preferredGateway ?? 'razorpay'),
+      order_id: orderId,
+      payment_status: 'pending_payment',
+      verification_mode: 'gateway_pending',
+      created_at: nowIso,
+    });
+    if (error) return json({ error: error.message }, 400);
+    return json(
+      {
+        registration: {
+          id: regId,
+          tournamentId,
+          categoryId,
+          categoryName: catName,
+          entryFeeInr: fee,
+          playerName,
+          email,
+          phone,
+          city,
+          ckcPlayerId: ckcId,
+          preferredGateway: String(b.preferredGateway ?? 'razorpay'),
+          orderId,
+          paymentStatus: 'pending_payment',
+          createdAtIso: nowIso,
+        },
+      },
+      201
+    );
+  }
+
   // Verify Player ID
   if (path.startsWith('/api/players/verify/') && method === 'GET') {
     const id = decodeURIComponent(path.replace('/api/players/verify/', '')).trim().toUpperCase();
@@ -587,25 +667,58 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
     const { data: userRow } = await sb.from('users').select('*').eq('id', auth.sub).maybeSingle();
     if (!userRow) return json({ error: 'Player not found.' }, 404);
     const profile = sanitizeUser(userRow as Record<string, unknown>);
-    const [regsRes, resultsRes, toursRes, annRes, waitRes, inqRes] = await Promise.all([
+    const [regsRes, resultsRes, toursRes, catsRes, annRes, waitRes, inqRes] = await Promise.all([
       sb.from('tournament_registrations').select('*').or(`user_id.eq.${profile.id},email.eq.${profile.email}`),
       sb.from('tournament_results').select('*').eq('is_published', true),
       sb.from('tournaments').select('*').neq('status', 'draft'),
+      sb.from('tournament_categories').select('*').order('sort_order', { ascending: true }),
       sb.from('announcements').select('*').order('created_at', { ascending: false }),
       sb.from('academy_waitlist').select('*').eq('email', profile.email),
       sb.from('inquiries').select('*').eq('email', profile.email),
     ]);
     const regs = (regsRes.data ?? []) as Array<Record<string, unknown>>;
     const allResults = (resultsRes.data ?? []) as Array<Record<string, unknown>>;
+    const cats = (catsRes.data ?? []) as Array<Record<string, unknown>>;
     const myResults = allResults.filter(
       (r) => String(r.ckc_player_id ?? '').toUpperCase() === profile.ckcPlayerId.toUpperCase()
     );
+    const tournaments = ((toursRes.data ?? []) as Array<Record<string, unknown>>).map((t) => ({
+      id: t.id,
+      slug: t.slug,
+      title: t.title,
+      seasonLabel: t.season_label,
+      description: t.description,
+      venue: t.venue,
+      formatSummary: t.format_summary,
+      timeControl: t.time_control,
+      rounds: t.rounds,
+      startDateLabel: t.start_date_label,
+      startDateIso: t.start_date_iso,
+      prizePoolInr: Number(t.prize_pool_inr ?? 0),
+      status: t.status,
+      isFeatured: Boolean(t.is_featured),
+      isArchived: Boolean(t.is_archived),
+      updatedAt: t.updated_at,
+      categories: cats
+        .filter((c) => c.tournament_id === t.id)
+        .map((c) => ({
+          id: c.id,
+          tournamentId: c.tournament_id,
+          categoryKey: c.category_key,
+          name: c.name,
+          dayLabel: c.day_label,
+          entryFeeInr: Number(c.entry_fee_inr ?? 0),
+          isEnabled: c.is_enabled !== false && c.is_enabled !== 0,
+          registrationOpen: c.registration_open !== false && c.registration_open !== 0,
+          sortOrder: Number(c.sort_order ?? 0),
+        })),
+    }));
     return json({
       profile,
       photoDataUrl: null,
       stats: {
         totalTournamentsPlayed: new Set(myResults.map((r) => r.tournament_id)).size,
-        upcomingTournaments: (toursRes.data ?? []).length,
+        upcomingTournaments: tournaments.length,
         confirmedRegistrations: regs.filter((r) => r.payment_status === 'paid_verified').length,
         totalWins: 0,
         totalDraws: 0,
@@ -620,7 +733,7 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
       registrations: regs,
       results: myResults,
       leaderboard: [],
-      tournaments: toursRes.data ?? [],
+      tournaments,
       announcements: (annRes.data ?? []).map((a: Record<string, unknown>) => ({
         id: a.id,
         category: a.category,

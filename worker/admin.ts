@@ -759,7 +759,7 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
   // 6b. ACADEMY (Courses, Coaches, Batches, Modules, Lessons, Assignments, Grading, Live RTMP, Attendance)
   if (path === '/api/admin/academy' && method === 'GET') {
     if (!hasPanelAccess(auth, 'academy')) return json({ error: 'Permission denied.' }, 403);
-    const [cRes, bRes, eRes, aRes, mRes, lRes, asRes, subRes, wRes, uRes] = await Promise.all([
+    const [cRes, bRes, eRes, aRes, mRes, lRes, asRes, subRes, puzRes, libRes, qzRes, cpnRes, certRes, revRes, wRes, uRes] = await Promise.all([
       sb.from('academy_courses').select('*').order('created_at', { ascending: false }),
       sb.from('academy_batches').select('*').order('created_at', { ascending: false }),
       sb.from('academy_enrollments').select('*').order('enrolled_at', { ascending: false }),
@@ -768,6 +768,12 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
       sb.from('academy_lessons').select('*').order('sort_order', { ascending: true }).then((r) => r, () => ({ data: [] })),
       sb.from('academy_assignments').select('*').order('created_at', { ascending: false }).then((r) => r, () => ({ data: [] })),
       sb.from('academy_submissions').select('*').order('submitted_at', { ascending: false }).then((r) => r, () => ({ data: [] })),
+      sb.from('academy_puzzles').select('*').order('created_at', { ascending: false }).then((r) => r, () => ({ data: [] })),
+      sb.from('academy_library').select('*').order('created_at', { ascending: false }).then((r) => r, () => ({ data: [] })),
+      sb.from('academy_quizzes').select('*').order('created_at', { ascending: false }).then((r) => r, () => ({ data: [] })),
+      sb.from('academy_coupons').select('*').order('created_at', { ascending: false }).then((r) => r, () => ({ data: [] })),
+      sb.from('academy_certificates').select('*').order('issued_at', { ascending: false }).then((r) => r, () => ({ data: [] })),
+      sb.from('academy_reviews').select('*').order('created_at', { ascending: false }).then((r) => r, () => ({ data: [] })),
       sb.from('academy_waitlist').select('*').order('created_at', { ascending: false }),
       sb.from('users').select('*').in('role', ['coach', 'admin']),
     ]);
@@ -780,9 +786,134 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
       lessons: lRes.data ?? [],
       assignments: asRes.data ?? [],
       submissions: subRes.data ?? [],
+      puzzles: puzRes.data ?? [],
+      library: libRes.data ?? [],
+      quizzes: qzRes.data ?? [],
+      coupons: cpnRes.data ?? [],
+      certificates: certRes.data ?? [],
+      reviews: revRes.data ?? [],
       waitlist: wRes.data ?? [],
       coaches: (uRes.data ?? []).map((u) => ctx.sanitizeUser(u as Record<string, unknown>)),
     });
+  }
+
+  // Phase 2 Admin endpoints: Puzzles, Library, Quizzes, Coupons, Certificates
+  if (path === '/api/admin/academy/puzzles' && method === 'POST') {
+    if (!hasPanelAccess(auth, 'academy')) return json({ error: 'Permission denied.' }, 403);
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const { data, error } = await sb
+      .from('academy_puzzles')
+      .insert({
+        id: `puz_${crypto.randomUUID().slice(0, 8)}`,
+        title: String(b.title ?? 'Tactical Puzzle'),
+        motif: String(b.motif ?? 'fork'),
+        fen: String(b.fen ?? 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'),
+        solution_move: String(b.solutionMove ?? '').trim().toLowerCase(),
+        points: Number(b.points ?? 10),
+        hint: b.hint ? String(b.hint) : null,
+        created_at: new Date().toISOString(),
+      })
+      .select('*')
+      .single();
+    if (error) return json({ error: error.message }, 400);
+    return json({ puzzle: data }, 201);
+  }
+
+  if (path === '/api/admin/academy/library' && method === 'POST') {
+    if (!hasPanelAccess(auth, 'academy')) return json({ error: 'Permission denied.' }, 403);
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const { data, error } = await sb
+      .from('academy_library')
+      .insert({
+        id: `lib_${crypto.randomUUID().slice(0, 8)}`,
+        course_id: b.courseId ? String(b.courseId) : null,
+        title: String(b.title ?? ''),
+        resource_type: String(b.resourceType ?? 'pdf'),
+        url: String(b.url ?? ''),
+        description: String(b.description ?? ''),
+        created_at: new Date().toISOString(),
+      })
+      .select('*')
+      .single();
+    if (error) return json({ error: error.message }, 400);
+    return json({ resource: data }, 201);
+  }
+
+  if (path === '/api/admin/academy/quizzes' && method === 'POST') {
+    if (!hasPanelAccess(auth, 'academy')) return json({ error: 'Permission denied.' }, 403);
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const { data, error } = await sb
+      .from('academy_quizzes')
+      .insert({
+        id: `qz_${crypto.randomUUID().slice(0, 8)}`,
+        course_id: String(b.courseId ?? ''),
+        title: String(b.title ?? 'Assessment'),
+        is_final_exam: Boolean(b.isFinalExam),
+        passing_pct: Number(b.passingPct ?? 60),
+        questions_json: Array.isArray(b.questions) ? b.questions : [],
+        created_at: new Date().toISOString(),
+      })
+      .select('*')
+      .single();
+    if (error) return json({ error: error.message }, 400);
+    return json({ quiz: data }, 201);
+  }
+
+  if (path === '/api/admin/academy/coupons' && method === 'POST') {
+    if (!hasPanelAccess(auth, 'academy')) return json({ error: 'Permission denied.' }, 403);
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const code = String(b.code ?? '').trim().toUpperCase();
+    if (!code) return json({ error: 'Coupon code is required.' }, 400);
+    const { data, error } = await sb
+      .from('academy_coupons')
+      .insert({
+        id: `cpn_${crypto.randomUUID().slice(0, 8)}`,
+        code,
+        discount_type: String(b.discountType ?? 'percent'),
+        discount_value: Number(b.discountValue ?? 10),
+        max_uses: Number(b.maxUses ?? 100),
+        used_count: 0,
+        is_active: true,
+        created_at: new Date().toISOString(),
+      })
+      .select('*')
+      .single();
+    if (error) return json({ error: error.message }, 400);
+    return json({ coupon: data }, 201);
+  }
+
+  if (path === '/api/admin/academy/certificates/issue' && method === 'POST') {
+    if (!hasPanelAccess(auth, 'academy')) return json({ error: 'Permission denied.' }, 403);
+    const b = (await request.json().catch(() => ({}))) as { enrollmentId?: string };
+    const { data: enr } = await sb.from('academy_enrollments').select('*').eq('id', String(b.enrollmentId ?? '')).maybeSingle();
+    if (!enr) return json({ error: 'Enrollment not found.' }, 404);
+    const e = enr as Record<string, unknown>;
+    const { data: crs } = await sb.from('academy_courses').select('title').eq('id', String(e.course_id)).maybeSingle();
+    const certCode = `CKC-ACAD-${new Date().getFullYear()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+    const { data, error } = await sb
+      .from('academy_certificates')
+      .insert({
+        id: `cert_${crypto.randomUUID().slice(0, 8)}`,
+        enrollment_id: String(e.id),
+        course_id: String(e.course_id),
+        user_id: e.user_id ?? null,
+        ckc_player_id: e.ckc_player_id ?? null,
+        student_name: String(e.student_name),
+        course_title: String((crs as { title?: string } | null)?.title ?? 'CKC Academy Course'),
+        certificate_code: certCode,
+        issued_at: new Date().toISOString(),
+        revoked: false,
+      })
+      .select('*')
+      .single();
+    if (error) return json({ error: error.message }, 400);
+    return json({ certificate: data }, 201);
+  }
+
+  if (path.startsWith('/api/admin/academy/certificates/') && path.endsWith('/revoke') && method === 'PATCH') {
+    const id = decodeURIComponent(path.replace('/api/admin/academy/certificates/', '').replace('/revoke', ''));
+    await sb.from('academy_certificates').update({ revoked: true }).eq('id', id);
+    return json({ ok: true });
   }
 
   if (path === '/api/admin/academy/modules' && method === 'POST') {

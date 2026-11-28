@@ -769,7 +769,93 @@ export interface PlayerPortalResponse {
   academyWaitlist: AdminWaitlistRow[];
   academyEnrollments?: StudentAcademyEnrollmentView[];
   academyCatalogue?: AcademyCatalogueCourse[];
+  academyPuzzles?: AcademyPuzzleRecord[];
+  academyPuzzleScore?: number;
+  academySolvedPuzzleIds?: string[];
+  academyLibrary?: AcademyLibraryRecord[];
+  academyQuizzes?: AcademyQuizRecord[];
+  academyQuizAttempts?: AcademyQuizAttemptRecord[];
+  academyCertificates?: AcademyCertificateRecord[];
+  academyLeaderboard?: Array<{ rank: number; studentName: string; ckcPlayerId: string | null; points: number }>;
   inquiries: AdminInquiryRow[];
+}
+
+export interface AcademyPuzzleRecord {
+  id: string;
+  title: string;
+  motif: string;
+  fen: string;
+  solution_move: string;
+  points: number;
+  hint: string | null;
+  created_at: string;
+}
+
+export interface AcademyLibraryRecord {
+  id: string;
+  course_id: string | null;
+  title: string;
+  resource_type: 'pdf' | 'video' | 'pgn' | 'opening' | 'endgame' | 'worksheet';
+  url: string;
+  description: string;
+  created_at: string;
+}
+
+export interface AcademyQuizQuestion {
+  question: string;
+  options: string[];
+  correctIndex: number;
+}
+
+export interface AcademyQuizRecord {
+  id: string;
+  course_id: string;
+  title: string;
+  is_final_exam: boolean;
+  passing_pct: number;
+  questions_json: AcademyQuizQuestion[];
+  created_at: string;
+}
+
+export interface AcademyQuizAttemptRecord {
+  id: string;
+  quiz_id: string;
+  enrollment_id: string;
+  score_pct: number;
+  passed: boolean;
+  attempted_at: string;
+}
+
+export interface AcademyCouponRecord {
+  id: string;
+  code: string;
+  discount_type: 'percent' | 'flat_inr';
+  discount_value: number;
+  max_uses: number;
+  used_count: number;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface AcademyCertificateRecord {
+  id: string;
+  enrollment_id: string;
+  course_id: string;
+  ckc_player_id: string | null;
+  student_name: string;
+  course_title: string;
+  certificate_code: string;
+  issued_at: string;
+  revoked: boolean;
+}
+
+export interface AcademyReviewRecord {
+  id: string;
+  course_id: string;
+  student_name: string;
+  rating: number;
+  review_text: string;
+  created_at: string;
 }
 
 export interface AcademyModuleRecord {
@@ -906,6 +992,12 @@ export interface AdminAcademyStateResponse {
   lessons: AcademyLessonRecord[];
   assignments: AcademyAssignmentRecord[];
   submissions: AcademySubmissionRecord[];
+  puzzles?: AcademyPuzzleRecord[];
+  library?: AcademyLibraryRecord[];
+  quizzes?: AcademyQuizRecord[];
+  coupons?: AcademyCouponRecord[];
+  certificates?: AcademyCertificateRecord[];
+  reviews?: AcademyReviewRecord[];
   waitlist: AdminWaitlistRow[];
   coaches: PlayerProfile[];
 }

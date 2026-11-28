@@ -680,3 +680,134 @@ DROP POLICY IF EXISTS "service_role_only_academy_assignments" ON public.academy_
 CREATE POLICY "service_role_only_academy_assignments" ON public.academy_assignments FOR ALL TO service_role USING (true) WITH CHECK (true);
 DROP POLICY IF EXISTS "service_role_only_academy_submissions" ON public.academy_submissions;
 CREATE POLICY "service_role_only_academy_submissions" ON public.academy_submissions FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+-- 20. Academy Phase 2: Puzzles, Study Library, Quizzes/Exams, Coupons, Certificates & Reviews
+CREATE TABLE IF NOT EXISTS public.academy_puzzles (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  motif TEXT NOT NULL DEFAULT 'fork',
+  fen TEXT NOT NULL,
+  solution_move TEXT NOT NULL,
+  points INTEGER NOT NULL DEFAULT 10,
+  hint TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.academy_puzzle_attempts (
+  id TEXT PRIMARY KEY,
+  puzzle_id TEXT NOT NULL REFERENCES public.academy_puzzles(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  ckc_player_id TEXT,
+  solved BOOLEAN NOT NULL DEFAULT FALSE,
+  points_earned INTEGER NOT NULL DEFAULT 0,
+  attempted_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.academy_library (
+  id TEXT PRIMARY KEY,
+  course_id TEXT REFERENCES public.academy_courses(id) ON DELETE SET NULL,
+  title TEXT NOT NULL,
+  resource_type TEXT NOT NULL DEFAULT 'pdf',
+  url TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.academy_quizzes (
+  id TEXT PRIMARY KEY,
+  course_id TEXT NOT NULL REFERENCES public.academy_courses(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  is_final_exam BOOLEAN NOT NULL DEFAULT FALSE,
+  passing_pct INTEGER NOT NULL DEFAULT 60,
+  questions_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.academy_quiz_attempts (
+  id TEXT PRIMARY KEY,
+  quiz_id TEXT NOT NULL REFERENCES public.academy_quizzes(id) ON DELETE CASCADE,
+  enrollment_id TEXT NOT NULL REFERENCES public.academy_enrollments(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  score_pct INTEGER NOT NULL DEFAULT 0,
+  passed BOOLEAN NOT NULL DEFAULT FALSE,
+  answers_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+  attempted_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.academy_coupons (
+  id TEXT PRIMARY KEY,
+  code TEXT UNIQUE NOT NULL,
+  discount_type TEXT NOT NULL DEFAULT 'percent',
+  discount_value INTEGER NOT NULL DEFAULT 10,
+  max_uses INTEGER NOT NULL DEFAULT 100,
+  used_count INTEGER NOT NULL DEFAULT 0,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.academy_certificates (
+  id TEXT PRIMARY KEY,
+  enrollment_id TEXT NOT NULL REFERENCES public.academy_enrollments(id) ON DELETE CASCADE,
+  course_id TEXT NOT NULL REFERENCES public.academy_courses(id) ON DELETE CASCADE,
+  user_id TEXT REFERENCES public.users(id) ON DELETE SET NULL,
+  ckc_player_id TEXT,
+  student_name TEXT NOT NULL,
+  course_title TEXT NOT NULL,
+  certificate_code TEXT UNIQUE NOT NULL,
+  issued_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  revoked BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+CREATE TABLE IF NOT EXISTS public.academy_reviews (
+  id TEXT PRIMARY KEY,
+  course_id TEXT NOT NULL REFERENCES public.academy_courses(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  student_name TEXT NOT NULL,
+  rating INTEGER NOT NULL CHECK (rating >= 1 AND rating <= 5),
+  review_text TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.academy_puzzles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.academy_puzzle_attempts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.academy_library ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.academy_quizzes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.academy_quiz_attempts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.academy_coupons ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.academy_certificates ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.academy_reviews ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON TABLE public.academy_puzzles FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.academy_puzzle_attempts FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.academy_library FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.academy_quizzes FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.academy_quiz_attempts FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.academy_coupons FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.academy_certificates FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.academy_reviews FROM PUBLIC, anon, authenticated;
+
+GRANT ALL ON TABLE public.academy_puzzles TO service_role;
+GRANT ALL ON TABLE public.academy_puzzle_attempts TO service_role;
+GRANT ALL ON TABLE public.academy_library TO service_role;
+GRANT ALL ON TABLE public.academy_quizzes TO service_role;
+GRANT ALL ON TABLE public.academy_quiz_attempts TO service_role;
+GRANT ALL ON TABLE public.academy_coupons TO service_role;
+GRANT ALL ON TABLE public.academy_certificates TO service_role;
+GRANT ALL ON TABLE public.academy_reviews TO service_role;
+
+DROP POLICY IF EXISTS "service_role_only_academy_puzzles" ON public.academy_puzzles;
+CREATE POLICY "service_role_only_academy_puzzles" ON public.academy_puzzles FOR ALL TO service_role USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "service_role_only_academy_puzzle_attempts" ON public.academy_puzzle_attempts;
+CREATE POLICY "service_role_only_academy_puzzle_attempts" ON public.academy_puzzle_attempts FOR ALL TO service_role USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "service_role_only_academy_library" ON public.academy_library;
+CREATE POLICY "service_role_only_academy_library" ON public.academy_library FOR ALL TO service_role USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "service_role_only_academy_quizzes" ON public.academy_quizzes;
+CREATE POLICY "service_role_only_academy_quizzes" ON public.academy_quizzes FOR ALL TO service_role USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "service_role_only_academy_quiz_attempts" ON public.academy_quiz_attempts;
+CREATE POLICY "service_role_only_academy_quiz_attempts" ON public.academy_quiz_attempts FOR ALL TO service_role USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "service_role_only_academy_coupons" ON public.academy_coupons;
+CREATE POLICY "service_role_only_academy_coupons" ON public.academy_coupons FOR ALL TO service_role USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "service_role_only_academy_certificates" ON public.academy_certificates;
+CREATE POLICY "service_role_only_academy_certificates" ON public.academy_certificates FOR ALL TO service_role USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "service_role_only_academy_reviews" ON public.academy_reviews;
+CREATE POLICY "service_role_only_academy_reviews" ON public.academy_reviews FOR ALL TO service_role USING (true) WITH CHECK (true);

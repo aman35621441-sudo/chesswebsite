@@ -39,6 +39,7 @@ import {
 } from 'lucide-react';
 import { CLUB_INFO } from '../data/clubData';
 import { ckcService } from '../services/ckcService';
+import { InteractiveChessboard } from './InteractiveChessboard';
 import {
   AuthSession,
   PlayerPortalResponse,
@@ -1282,9 +1283,61 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
             )}
 
             {activeTab === 'study_resources' && (
-              <div className="liquid-glass-subtle rounded-2xl border border-white/12 p-5 text-xs text-zinc-300 space-y-2">
-                <p className="font-semibold text-white">{currentTabLabel}</p>
-                <p>Core chess fundamentals: Opening development, center control, king safety, basic endgames (K+Q vs K, K+R vs K), and tactical motifs (fork, pin, skewer).</p>
+              <div className="space-y-6 text-xs">
+                {/* Interactive Chessboard & Tactical Puzzles */}
+                <div className="grid gap-4 lg:grid-cols-2">
+                  <div className="liquid-glass-subtle rounded-2xl border border-white/15 p-5 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h4 className="font-display text-base font-bold text-white">Interactive Chessboard &amp; Puzzles</h4>
+                      <span className="rounded-full bg-white/10 px-3 py-1 font-mono-id text-white">
+                        Puzzle Score: {portal?.academyPuzzleScore ?? 0} pts
+                      </span>
+                    </div>
+                    <InteractiveChessboard
+                      initialFen={portal?.academyPuzzles?.[0]?.fen}
+                      onMovePlayed={(uci) => {
+                        const puz = portal?.academyPuzzles?.[0];
+                        if (!puz) return;
+                        void ckcService.playerApi.attemptAcademyPuzzle(puz.id, uci).then((r) => {
+                          if (r.solved) {
+                            showToast(`Solved! +${r.pointsEarned} pts`);
+                            void loadPortal();
+                          }
+                        });
+                      }}
+                    />
+                  </div>
+
+                  <div className="liquid-glass-subtle rounded-2xl border border-white/15 p-5 space-y-3">
+                    <h4 className="font-display text-base font-bold text-white">Study Library ({(portal?.academyLibrary ?? []).length})</h4>
+                    {(portal?.academyLibrary ?? []).length === 0 ? (
+                      <p className="text-zinc-400">Core fundamentals: Opening principles, center control, king safety, forks, pins, skewers, and basic endgames.</p>
+                    ) : (
+                      portal!.academyLibrary!.map((item) => (
+                        <div key={item.id} className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-2">
+                          <div>
+                            <p className="font-semibold text-white">{item.title} ({item.resource_type.toUpperCase()})</p>
+                            {item.description && <p className="text-zinc-400">{item.description}</p>}
+                          </div>
+                          <a href={item.url} target="_blank" rel="noreferrer" className="rounded-full bg-white px-3 py-1 font-bold text-black">Open</a>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                {/* Academy Certificates */}
+                {(portal?.academyCertificates ?? []).length > 0 && (
+                  <div className="liquid-glass-subtle rounded-2xl border border-white/15 p-5 space-y-2">
+                    <h4 className="font-display text-base font-bold text-white">My Academy Certificates</h4>
+                    {portal!.academyCertificates!.map((c) => (
+                      <div key={c.id} className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-2">
+                        <span>{c.course_title} — <strong className="font-mono-id">{c.certificate_code}</strong></span>
+                        <span className="text-emerald-300">Verified</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 

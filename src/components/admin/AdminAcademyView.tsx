@@ -31,6 +31,7 @@ type AcademySubTab =
   | 'enrollments'
   | 'assignments'
   | 'attendance'
+  | 'phase2'
   | 'waitlist';
 
 export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onError }) => {
@@ -92,6 +93,17 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
   const [asgDueDate, setAsgDueDate] = useState('');
   const [gradeMarks, setGradeMarks] = useState<Record<string, number>>({});
   const [gradeFeedback, setGradeFeedback] = useState<Record<string, string>>({});
+
+  // Phase 2 forms: Puzzle, Library, Coupon
+  const [puzTitle, setPuzTitle] = useState('');
+  const [puzMotif, setPuzMotif] = useState('fork');
+  const [puzFen, setPuzFen] = useState('r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4');
+  const [puzMove, setPuzMove] = useState('h5f7');
+  const [libTitle, setLibTitle] = useState('');
+  const [libType, setLibType] = useState('pdf');
+  const [libUrl, setLibUrl] = useState('');
+  const [cpnCode, setCpnCode] = useState('');
+  const [cpnVal, setCpnVal] = useState(20);
 
   const load = async () => {
     setLoading(true);
@@ -283,6 +295,7 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
             { id: 'enrollments', label: `Students (${enrollments.length})`, icon: Users },
             { id: 'assignments', label: `Homework (${assignments.length})`, icon: ClipboardList },
             { id: 'attendance', label: 'Attendance', icon: CheckCircle2 },
+            { id: 'phase2', label: 'Puzzles, Library & Certs', icon: BookOpen },
             { id: 'waitlist', label: `Waitlist (${waitlist.length})`, icon: Users },
           ].map((t) => {
             const Icon = t.icon;
@@ -793,6 +806,101 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                     Grade
                   </button>
                 </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* PHASE 2: PUZZLES, STUDY LIBRARY, COUPONS & ACADEMY CERTIFICATES */}
+      {subTab === 'phase2' && (
+        <div className="grid gap-4 lg:grid-cols-2 text-xs">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void ckcService.adminApi
+                .createAcademyPuzzle({ title: puzTitle, motif: puzMotif, fen: puzFen, solutionMove: puzMove, points: 10 })
+                .then(() => { setPuzTitle(''); onToast('Puzzle added.'); return load(); })
+                .catch((err) => onError(err instanceof Error ? err.message : 'Failed.'));
+            }}
+            className="liquid-glass rounded-2xl p-4 space-y-2.5"
+          >
+            <h4 className="font-display text-sm font-bold text-white">Add Tactical Puzzle</h4>
+            <input required placeholder="Puzzle Title (e.g. Scholar's Mate)" value={puzTitle} onChange={(e) => setPuzTitle(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+            <div className="grid grid-cols-2 gap-2">
+              <select value={puzMotif} onChange={(e) => setPuzMotif(e.target.value)} className="liquid-glass-input rounded-xl px-3 py-2">
+                <option value="fork" className="bg-zinc-950">Fork</option>
+                <option value="pin" className="bg-zinc-950">Pin</option>
+                <option value="skewer" className="bg-zinc-950">Skewer</option>
+                <option value="mate_in_1" className="bg-zinc-950">Mate in 1</option>
+                <option value="mate_in_2" className="bg-zinc-950">Mate in 2</option>
+              </select>
+              <input required placeholder="Solution move (e.g. h5f7)" value={puzMove} onChange={(e) => setPuzMove(e.target.value)} className="liquid-glass-input font-mono-id rounded-xl px-3 py-2" />
+            </div>
+            <input required placeholder="FEN Position" value={puzFen} onChange={(e) => setPuzFen(e.target.value)} className="liquid-glass-input font-mono-id w-full rounded-xl px-3 py-2" />
+            <button type="submit" className="rounded-full bg-white px-4 py-1.5 font-bold text-black">Add Puzzle</button>
+          </form>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void ckcService.adminApi
+                .createAcademyLibraryItem({ title: libTitle, resourceType: libType, url: libUrl })
+                .then(() => { setLibTitle(''); setLibUrl(''); onToast('Library resource added.'); return load(); })
+                .catch((err) => onError(err instanceof Error ? err.message : 'Failed.'));
+            }}
+            className="liquid-glass rounded-2xl p-4 space-y-2.5"
+          >
+            <h4 className="font-display text-sm font-bold text-white">Add Study Library Resource</h4>
+            <input required placeholder="Resource Title *" value={libTitle} onChange={(e) => setLibTitle(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+            <div className="grid grid-cols-2 gap-2">
+              <select value={libType} onChange={(e) => setLibType(e.target.value)} className="liquid-glass-input rounded-xl px-3 py-2">
+                <option value="pdf" className="bg-zinc-950">PDF Guide</option>
+                <option value="pgn" className="bg-zinc-950">PGN File</option>
+                <option value="video" className="bg-zinc-950">Video</option>
+                <option value="opening" className="bg-zinc-950">Opening Guide</option>
+                <option value="endgame" className="bg-zinc-950">Endgame</option>
+              </select>
+              <input required placeholder="URL *" value={libUrl} onChange={(e) => setLibUrl(e.target.value)} className="liquid-glass-input rounded-xl px-3 py-2" />
+            </div>
+            <button type="submit" className="rounded-full bg-white px-4 py-1.5 font-bold text-black">Add Resource</button>
+          </form>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void ckcService.adminApi
+                .createAcademyCoupon({ code: cpnCode, discountType: 'percent', discountValue: cpnVal, maxUses: 100 })
+                .then(() => { setCpnCode(''); onToast('Coupon created.'); return load(); })
+                .catch((err) => onError(err instanceof Error ? err.message : 'Failed.'));
+            }}
+            className="liquid-glass rounded-2xl p-4 space-y-2.5"
+          >
+            <h4 className="font-display text-sm font-bold text-white">Create Scholarship / Coupon</h4>
+            <div className="grid grid-cols-2 gap-2">
+              <input required placeholder="Code (e.g. CKC20)" value={cpnCode} onChange={(e) => setCpnCode(e.target.value)} className="liquid-glass-input font-mono-id uppercase rounded-xl px-3 py-2" />
+              <input type="number" placeholder="% Discount" value={cpnVal} onChange={(e) => setCpnVal(Number(e.target.value))} className="liquid-glass-input rounded-xl px-3 py-2" />
+            </div>
+            <button type="submit" className="rounded-full bg-white px-4 py-1.5 font-bold text-black">Create Coupon</button>
+          </form>
+
+          <div className="liquid-glass rounded-2xl p-4 space-y-2">
+            <h4 className="font-display text-sm font-bold text-white">Issue Academy Completion Certificate</h4>
+            {enrollments.map((enr) => (
+              <div key={enr.id} className="flex items-center justify-between rounded-lg bg-white/5 px-3 py-2">
+                <span>{enr.student_name} ({enr.student_email})</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void ckcService.adminApi
+                      .issueAcademyCertificate(enr.id)
+                      .then((r) => { onToast(`Issued ${r.certificate.certificate_code}`); return load(); })
+                      .catch((err) => onError(err instanceof Error ? err.message : 'Failed.'));
+                  }}
+                  className="rounded-full bg-white px-3 py-1 font-bold text-black"
+                >
+                  Issue Cert
+                </button>
               </div>
             ))}
           </div>

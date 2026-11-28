@@ -663,6 +663,108 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
     return json({ ok: true });
   }
 
+  // Public Academy Certificate Verification
+  if (path.startsWith('/api/academy/certificates/verify/') && method === 'GET') {
+    const code = decodeURIComponent(path.replace('/api/academy/certificates/verify/', '')).trim().toUpperCase();
+    const { data } = await sb.from('academy_certificates').select('*').eq('certificate_code', code).maybeSingle();
+    if (!data) return json({ valid: false, message: 'Certificate code not found.' });
+    const c = data as Record<string, unknown>;
+    return json({
+      valid: !c.revoked,
+      revoked: Boolean(c.revoked),
+      certificate: c,
+    });
+  }
+
+  // Validate Academy Coupon
+  if (path === '/api/academy/coupons/validate' && method === 'POST') {
+    const b = (await request.json().catch(() => ({}))) as { code?: string };
+    const code = String(b.code ?? '').trim().toUpperCase();
+    const { data } = await sb.from('academy_coupons').select('*').eq('code', code).eq('is_active', true).maybeSingle();
+    if (!data) return json({ error: 'Invalid or expired coupon code.' }, 404);
+    return json({ coupon: data });
+  }
+
+  // Student: Attempt Tactical Puzzle
+  if (path.startsWith('/api/player/academy/puzzles/') && path.endsWith('/attempt') && method === 'POST') {
+    const auth = await getAuthUser(request, env);
+    if (!auth) return json({ error: 'Authentication required.' }, 401);
+    const puzzleId = decodeURIComponent(path.replace('/api/player/academy/puzzles/', '').replace('/attempt', ''));
+    const b = (await request.json().catch(() => ({}))) as { move?: string };
+    const { data: puz } = await sb.from('academy_puzzles').select('*').eq('id', puzzleId).maybeSingle();
+    if (!puz) return json({ error: 'Puzzle not found.' }, 404);
+    const p = puz as { solution_move: string; points: number };
+    const solved = String(b.move ?? '').trim().toLowerCase() === p.solution_move.trim().toLowerCase();
+    const pointsEarned = solved ? Number(p.points ?? 10) : 0;
+    await sb.from('academy_puzzle_attempts').insert({
+      id: `pa_${crypto.randomUUID().slice(0, 8)}`,
+      puzzle_id: puzzleId,
+      user_id: auth.sub,
+      ckc_player_id: auth.ckcPlayerId ?? null,
+      solved,
+      points_earned: pointsEarned,
+      attempted_at: new Date().toISOString(),
+    });
+    return json({ solved, pointsEarned });
+  }
+
+  // Student: Submit Quiz / Final Exam
+  if (path.startsWith('/api/player/academy/quizzes/') && path.endsWith('/submit') && method === 'POST') {
+    const auth = await getAuthUser(request, env);
+    if (!auth) return json({ error: 'Authentication required.' }, 401);
+    const quizId = decodeURIComponent(path.replace('/api/player/academy/quizzes/', '').replace('/submit', ''));
+    const b = (await request.json().catch(() => ({}))) as { enrollmentId?: string; answers?: number[] };
+    const { data: qz } = await sb.from('academy_quizzes').select('*').eq('id', quizId).maybeSingle();
+    if (!qz) return json({ error: 'Quiz not found.' }, 404);
+    const q = qz as { questions_json: Array<{ correctIndex: number }>; passing_pct: number };
+    const questions = Array.isArray(q.questions_json) ? q.questions_json : [];
+    const answers = Array.isArray(b.answers) ? b.answers : [];
+    let correct = 0;
+    questions.forEach((item, idx) => {
+      if (answers[idx] === item.correctIndex) correct += 1;
+    });
+    const scorePct = questions.length > 0 ? Math.round((correct / questions.length) * 100) : 0;
+    const passed = scorePct >= Number(q.passing_pct ?? 60);
+    const { data } = await sb
+      .from('academy_quiz_attempts')
+      .insert({
+        id: `qa_${crypto.randomUUID().slice(0, 8)}`,
+        quiz_id: quizId,
+        enrollment_id: String(b.enrollmentId ?? ''),
+        user_id: auth.sub,
+        score_pct: scorePct,
+        passed,
+        answers_json: answers,
+        attempted_at: new Date().toISOString(),
+      })
+      .select('*')
+      .single();
+    return json({ attempt: data, scorePct, passed });
+  }
+
+  // Student: Course Review
+  if (path === '/api/player/academy/reviews' && method === 'POST') {
+    const auth = await getAuthUser(request, env);
+    if (!auth) return json({ error: 'Authentication required.' }, 401);
+    const b = (await request.json().catch(() => ({}))) as { courseId?: string; rating?: number; reviewText?: string };
+    const { data: userRow } = await sb.from('users').select('full_name').eq('id', auth.sub).maybeSingle();
+    const { data, error } = await sb
+      .from('academy_reviews')
+      .insert({
+        id: `rev_${crypto.randomUUID().slice(0, 8)}`,
+        course_id: String(b.courseId ?? ''),
+        user_id: auth.sub,
+        student_name: String((userRow as { full_name?: string } | null)?.full_name ?? 'Student'),
+        rating: Math.max(1, Math.min(5, Number(b.rating ?? 5))),
+        review_text: String(b.reviewText ?? ''),
+        created_at: new Date().toISOString(),
+      })
+      .select('*')
+      .single();
+    if (error) return json({ error: error.message }, 400);
+    return json({ review: data }, 201);
+  }
+
   // Student Portal: Self-enroll in Academy Batch (with capacity check)
   if (path === '/api/academy/enroll' && method === 'POST') {
     const auth = await getAuthUser(request, env);
@@ -769,7 +871,7 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
     const { data: userRow } = await sb.from('users').select('*').eq('id', auth.sub).maybeSingle();
     if (!userRow) return json({ error: 'Player not found.' }, 404);
     const profile = sanitizeUser(userRow as Record<string, unknown>);
-    const [regsRes, resultsRes, toursRes, catsRes, annRes, waitRes, inqRes, enrRes, batRes, crsRes, attRes, modRes, lesRes, lpRes, asgRes, subRes] = await Promise.all([
+    const [regsRes, resultsRes, toursRes, catsRes, annRes, waitRes, inqRes, enrRes, batRes, crsRes, attRes, modRes, lesRes, lpRes, asgRes, subRes, puzRes, paRes, libRes, qzRes, qaRes, certRes] = await Promise.all([
       sb.from('tournament_registrations').select('*').or(`user_id.eq.${profile.id},email.eq.${profile.email}`),
       sb.from('tournament_results').select('*').eq('is_published', true),
       sb.from('tournaments').select('*').neq('status', 'draft'),
@@ -786,6 +888,12 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
       sb.from('academy_lesson_progress').select('*').then((r) => r, () => ({ data: [] })),
       sb.from('academy_assignments').select('*').order('created_at', { ascending: false }).then((r) => r, () => ({ data: [] })),
       sb.from('academy_submissions').select('*').eq('student_email', profile.email).then((r) => r, () => ({ data: [] })),
+      sb.from('academy_puzzles').select('*').order('created_at', { ascending: false }).then((r) => r, () => ({ data: [] })),
+      sb.from('academy_puzzle_attempts').select('*').then((r) => r, () => ({ data: [] })),
+      sb.from('academy_library').select('*').order('created_at', { ascending: false }).then((r) => r, () => ({ data: [] })),
+      sb.from('academy_quizzes').select('*').order('created_at', { ascending: false }).then((r) => r, () => ({ data: [] })),
+      sb.from('academy_quiz_attempts').select('*').eq('user_id', profile.id).then((r) => r, () => ({ data: [] })),
+      sb.from('academy_certificates').select('*').eq('user_id', profile.id).eq('revoked', false).then((r) => r, () => ({ data: [] })),
     ]);
     const regs = (regsRes.data ?? []) as Array<Record<string, unknown>>;
     const allResults = (resultsRes.data ?? []) as Array<Record<string, unknown>>;
@@ -864,6 +972,9 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
       academyEnrollments.length > 0
         ? Math.round(academyEnrollments.reduce((s, e) => s + e.progressPct, 0) / academyEnrollments.length)
         : 0;
+    const puzzleAttempts = (paRes.data ?? []) as Array<Record<string, unknown>>;
+    const mySolvedIds = Array.from(new Set(puzzleAttempts.filter((a) => a.user_id === profile.id && a.solved).map((a) => String(a.puzzle_id))));
+    const myPuzzleScore = puzzleAttempts.filter((a) => a.user_id === profile.id).reduce((s, a) => s + Number(a.points_earned ?? 0), 0);
     const myResults = allResults.filter(
       (r) => String(r.ckc_player_id ?? '').toUpperCase() === profile.ckcPlayerId.toUpperCase()
     );
@@ -931,6 +1042,14 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
       academyWaitlist: waitRes.data ?? [],
       academyEnrollments,
       academyCatalogue,
+      academyPuzzles: puzRes.data ?? [],
+      academyPuzzleScore: myPuzzleScore,
+      academySolvedPuzzleIds: mySolvedIds,
+      academyLibrary: libRes.data ?? [],
+      academyQuizzes: qzRes.data ?? [],
+      academyQuizAttempts: qaRes.data ?? [],
+      academyCertificates: certRes.data ?? [],
+      academyLeaderboard: [],
       inquiries: inqRes.data ?? [],
     });
   }

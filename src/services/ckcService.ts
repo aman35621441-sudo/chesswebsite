@@ -3,10 +3,18 @@ import {
   AcademyAssignmentRecord,
   AcademyAttendanceRecord,
   AcademyBatchRecord,
+  AcademyCertificateRecord,
+  AcademyCouponRecord,
   AcademyCourseRecord,
   AcademyEnrollmentRecord,
   AcademyLessonRecord,
+  AcademyLibraryRecord,
   AcademyModuleRecord,
+  AcademyPuzzleRecord,
+  AcademyQuizAttemptRecord,
+  AcademyQuizQuestion,
+  AcademyQuizRecord,
+  AcademyReviewRecord,
   AcademySubmissionRecord,
   AdminAcademyStateResponse,
   AdminCmsStateResponse,
@@ -1107,9 +1115,44 @@ export const ckcService = {
         body: JSON.stringify(payload),
       });
     },
+
+    createAcademyPuzzle(payload: { title: string; motif: string; fen: string; solutionMove: string; points: number; hint?: string }): Promise<{ puzzle: AcademyPuzzleRecord }> {
+      return apiRequest('/api/admin/academy/puzzles', { method: 'POST', body: JSON.stringify(payload) });
+    },
+
+    createAcademyLibraryItem(payload: { courseId?: string; title: string; resourceType: string; url: string; description?: string }): Promise<{ resource: AcademyLibraryRecord }> {
+      return apiRequest('/api/admin/academy/library', { method: 'POST', body: JSON.stringify(payload) });
+    },
+
+    createAcademyQuiz(payload: { courseId: string; title: string; isFinalExam: boolean; passingPct: number; questions: AcademyQuizQuestion[] }): Promise<{ quiz: AcademyQuizRecord }> {
+      return apiRequest('/api/admin/academy/quizzes', { method: 'POST', body: JSON.stringify(payload) });
+    },
+
+    createAcademyCoupon(payload: { code: string; discountType: 'percent' | 'flat_inr'; discountValue: number; maxUses: number }): Promise<{ coupon: AcademyCouponRecord }> {
+      return apiRequest('/api/admin/academy/coupons', { method: 'POST', body: JSON.stringify(payload) });
+    },
+
+    issueAcademyCertificate(enrollmentId: string): Promise<{ certificate: AcademyCertificateRecord }> {
+      return apiRequest('/api/admin/academy/certificates/issue', { method: 'POST', body: JSON.stringify({ enrollmentId }) });
+    },
   },
 
   playerApi: {
+    attemptAcademyPuzzle(puzzleId: string, move: string): Promise<{ solved: boolean; pointsEarned: number }> {
+      return apiRequest(`/api/player/academy/puzzles/${encodeURIComponent(puzzleId)}/attempt`, { method: 'POST', body: JSON.stringify({ move }) });
+    },
+
+    submitAcademyQuiz(quizId: string, enrollmentId: string, answers: number[]): Promise<{ attempt: AcademyQuizAttemptRecord; scorePct: number; passed: boolean }> {
+      return apiRequest(`/api/player/academy/quizzes/${encodeURIComponent(quizId)}/submit`, { method: 'POST', body: JSON.stringify({ enrollmentId, answers }) });
+    },
+
+    submitCourseReview(payload: { courseId: string; rating: number; reviewText: string }): Promise<{ review: AcademyReviewRecord }> {
+      return apiRequest('/api/player/academy/reviews', { method: 'POST', body: JSON.stringify(payload) });
+    },
+
+    verifyAcademyCertificate(code: string): Promise<{ valid: boolean; revoked?: boolean; certificate?: AcademyCertificateRecord; message?: string }> {
+      return apiRequest(`/api/academy/certificates/verify/${encodeURIComponent(code)}`);
+    },
     enrollAcademyBatch(payload: { batchId: string; courseId: string }): Promise<{ enrollment: AcademyEnrollmentRecord }> {
       return apiRequest('/api/academy/enroll', {
         method: 'POST',

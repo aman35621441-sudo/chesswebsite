@@ -545,6 +545,92 @@ export function getDb(): DatabaseSync {
       submitted_at TEXT NOT NULL,
       graded_at TEXT
     );
+
+    CREATE TABLE IF NOT EXISTS academy_puzzles (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      motif TEXT NOT NULL DEFAULT 'fork',
+      fen TEXT NOT NULL,
+      solution_move TEXT NOT NULL,
+      points INTEGER NOT NULL DEFAULT 10,
+      hint TEXT,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS academy_puzzle_attempts (
+      id TEXT PRIMARY KEY,
+      puzzle_id TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      ckc_player_id TEXT,
+      solved INTEGER NOT NULL DEFAULT 0,
+      points_earned INTEGER NOT NULL DEFAULT 0,
+      attempted_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS academy_library (
+      id TEXT PRIMARY KEY,
+      course_id TEXT,
+      title TEXT NOT NULL,
+      resource_type TEXT NOT NULL DEFAULT 'pdf',
+      url TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS academy_quizzes (
+      id TEXT PRIMARY KEY,
+      course_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      is_final_exam INTEGER NOT NULL DEFAULT 0,
+      passing_pct INTEGER NOT NULL DEFAULT 60,
+      questions_json TEXT NOT NULL DEFAULT '[]',
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS academy_quiz_attempts (
+      id TEXT PRIMARY KEY,
+      quiz_id TEXT NOT NULL,
+      enrollment_id TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      score_pct INTEGER NOT NULL DEFAULT 0,
+      passed INTEGER NOT NULL DEFAULT 0,
+      answers_json TEXT NOT NULL DEFAULT '[]',
+      attempted_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS academy_coupons (
+      id TEXT PRIMARY KEY,
+      code TEXT UNIQUE NOT NULL,
+      discount_type TEXT NOT NULL DEFAULT 'percent',
+      discount_value INTEGER NOT NULL DEFAULT 10,
+      max_uses INTEGER NOT NULL DEFAULT 100,
+      used_count INTEGER NOT NULL DEFAULT 0,
+      is_active INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS academy_certificates (
+      id TEXT PRIMARY KEY,
+      enrollment_id TEXT NOT NULL,
+      course_id TEXT NOT NULL,
+      user_id TEXT,
+      ckc_player_id TEXT,
+      student_name TEXT NOT NULL,
+      course_title TEXT NOT NULL,
+      certificate_code TEXT UNIQUE NOT NULL,
+      issued_at TEXT NOT NULL,
+      revoked INTEGER NOT NULL DEFAULT 0
+    );
+
+    CREATE TABLE IF NOT EXISTS academy_reviews (
+      id TEXT PRIMARY KEY,
+      course_id TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      student_name TEXT NOT NULL,
+      rating INTEGER NOT NULL,
+      review_text TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL
+    );
   `);
 
   ensureColumns(db);

@@ -632,6 +632,7 @@ export const ckcService = {
       photoUrl?: string;
       showOnWebsite?: boolean;
       adminNotes?: string;
+      emailVerificationToken?: string;
     }): Promise<PlayerProfile> {
       const data = await apiRequest<{ member: PlayerProfile }>('/api/admin/team', {
         method: 'POST',

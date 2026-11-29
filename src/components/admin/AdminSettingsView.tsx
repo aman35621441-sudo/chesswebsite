@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { ckcService } from '../../services/ckcService';
 import { AdminSettingsResponse, ClubSettingsConfig } from '../../types/ckc';
+import { PasswordInput } from '../PasswordInput';
 
 interface AdminSettingsViewProps {
   onToast: (message: string) => void;
@@ -312,36 +313,36 @@ export const AdminSettingsView: React.FC<AdminSettingsViewProps> = ({
 
           <div>
             <label className="block font-semibold text-zinc-200">Current Password</label>
-            <input
-              type="password"
+            <PasswordInput
               required
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+              wrapperClassName="mt-1"
+              className="w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
             />
           </div>
           <div>
             <label className="block font-semibold text-zinc-200">
               New Password (min 8 chars)
             </label>
-            <input
-              type="password"
+            <PasswordInput
               required
               minLength={8}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+              wrapperClassName="mt-1"
+              className="w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
             />
           </div>
           <div>
             <label className="block font-semibold text-zinc-200">Confirm New Password</label>
-            <input
-              type="password"
+            <PasswordInput
               required
               minLength={8}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+              wrapperClassName="mt-1"
+              className="w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
             />
           </div>
 

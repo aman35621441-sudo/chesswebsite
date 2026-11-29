@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { ckcService } from '../../services/ckcService';
 import { PlayerHistoryResponse, PlayerProfile } from '../../types/ckc';
+import { PasswordInput } from '../PasswordInput';
 
 interface AdminPlayersViewProps {
   players: PlayerProfile[];
@@ -844,15 +845,14 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
                 }
                 className="liquid-glass-input rounded-xl px-3 py-2"
               />
-              <input
+              <PasswordInput
                 required
-                type="password"
                 placeholder="Password (8+ chars) *"
                 value={newPlayerForm.password}
                 onChange={(e) =>
                   setNewPlayerForm({ ...newPlayerForm, password: e.target.value })
                 }
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="liquid-glass-input w-full rounded-xl px-3 py-2"
               />
               <input
                 placeholder="Phone"

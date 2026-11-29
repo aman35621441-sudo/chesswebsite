@@ -11,6 +11,7 @@ import {
   Globe,
   GraduationCap,
   IndianRupee,
+  KeyRound,
   LayoutDashboard,
   LogOut,
   Mail,
@@ -229,6 +230,16 @@ export function AdminLayout() {
               </div>
             )}
           </div>
+
+          <button
+            type="button"
+            onClick={() => navigate('/forgot-password')}
+            title="Reset password via email OTP"
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-white hover:border-white/50"
+          >
+            <KeyRound className="h-3.5 w-3.5" />
+            <span className="hidden md:inline">Reset Password</span>
+          </button>
 
           <button
             type="button"

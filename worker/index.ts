@@ -1632,6 +1632,7 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
       lichessToken: env.LICHESS_API_TOKEN,
       hashPassword,
       verifyPassword,
+      verifyToken: (token: string) => verifyJwt<{ email: string; purpose: string }>(token, jwtSecret),
       sanitizeUser,
       allocateCkcId,
     });

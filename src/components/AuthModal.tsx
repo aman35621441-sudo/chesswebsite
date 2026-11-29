@@ -13,6 +13,7 @@ import {
 import { CLUB_INFO } from '../data/clubData';
 import { ckcService } from '../services/ckcService';
 import { AuthSession } from '../types/ckc';
+import { PasswordInput } from './PasswordInput';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -680,13 +681,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-zinc-200">Password *</label>
-              <input
-                type="password"
+              <PasswordInput
                 value={loginPassword}
                 onChange={(e) => setLoginPassword(e.target.value)}
                 placeholder="••••••••"
                 autoComplete="current-password"
-                className="liquid-glass-input mt-1 w-full rounded-xl px-3.5 py-2.5 text-sm"
+                wrapperClassName="mt-1"
+                className="liquid-glass-input w-full rounded-xl px-3.5 py-2.5 text-sm"
               />
               <button
                 type="button"
@@ -985,12 +986,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-zinc-200">Account Password * (min 8 characters)</label>
-              <input
-                type="password"
+              <PasswordInput
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Create a strong password"
-                className="liquid-glass-input mt-1 w-full rounded-xl px-3.5 py-2.5 text-sm"
+                wrapperClassName="mt-1"
+                className="liquid-glass-input w-full rounded-xl px-3.5 py-2.5 text-sm"
               />
             </div>
 
@@ -1088,25 +1089,25 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           <form onSubmit={handleForgotResetPassword} className="mt-4 space-y-4" noValidate>
             <div>
               <label className="block text-xs font-semibold text-zinc-200">New Password * (min 8 characters)</label>
-              <input
-                type="password"
+              <PasswordInput
                 value={forgotNewPassword}
                 onChange={(e) => setForgotNewPassword(e.target.value)}
                 placeholder="Enter new password"
                 autoComplete="new-password"
-                className="liquid-glass-input mt-1 w-full rounded-xl px-3.5 py-2.5 text-sm"
+                wrapperClassName="mt-1"
+                className="liquid-glass-input w-full rounded-xl px-3.5 py-2.5 text-sm"
                 autoFocus
               />
             </div>
             <div>
               <label className="block text-xs font-semibold text-zinc-200">Confirm New Password *</label>
-              <input
-                type="password"
+              <PasswordInput
                 value={forgotConfirmPassword}
                 onChange={(e) => setForgotConfirmPassword(e.target.value)}
                 placeholder="Repeat new password"
                 autoComplete="new-password"
-                className="liquid-glass-input mt-1 w-full rounded-xl px-3.5 py-2.5 text-sm"
+                wrapperClassName="mt-1"
+                className="liquid-glass-input w-full rounded-xl px-3.5 py-2.5 text-sm"
               />
             </div>
 

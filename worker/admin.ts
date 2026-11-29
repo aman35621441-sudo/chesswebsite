@@ -31,6 +31,7 @@ export interface AdminContext {
   lichessToken?: string;
   hashPassword: (pw: string) => string;
   verifyPassword: (pw: string, hash: string) => boolean;
+  verifyToken: (token: string) => { email: string; purpose: string } | null;
   sanitizeUser: (row: Record<string, unknown>) => Record<string, unknown>;
   allocateCkcId: (sb: SupabaseClient, year?: number) => Promise<string>;
 }
@@ -236,7 +237,7 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
   // 2. PLAYERS
   if (path === '/api/admin/players' && method === 'GET') {
     if (!hasPanelAccess(auth, 'players')) return json({ error: 'Permission denied.' }, 403);
-    const { data } = await sb.from('users').select('*').order('created_at', { ascending: false });
+    const { data } = await sb.from('users').select('*').eq('role', 'player').order('created_at', { ascending: false });
     return json({ players: (data ?? []).map((u) => ctx.sanitizeUser(u as Record<string, unknown>)) });
   }
 
@@ -2146,11 +2147,23 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const email = String(b.email ?? '').trim().toLowerCase();
     const password = String(b.password ?? '');
+    const emailVerificationToken = String(b.emailVerificationToken ?? '').trim();
     if (!email || password.length < 8) return json({ error: 'Valid email and 8+ char password required.' }, 400);
+    const verified = emailVerificationToken ? ctx.verifyToken(emailVerificationToken) : null;
+    if (!verified || verified.purpose !== 'register_verify' || verified.email !== email) {
+      return json({ error: 'Email OTP verification is required or has expired. Please verify the staff email first.' }, 400);
+    }
+    const { data: existingEmail } = await sb.from('users').select('id').eq('email', email).maybeSingle();
+    if (existingEmail) return json({ error: 'An account with this email already exists.' }, 409);
+    const username = b.username ? String(b.username).trim().toLowerCase() : null;
+    if (username) {
+      const { data: existingUsername } = await sb.from('users').select('id').eq('username', username).maybeSingle();
+      if (existingUsername) return json({ error: 'This username is already taken.' }, 409);
+    }
     const ckcId = await ctx.allocateCkcId(sb, 2026);
     const row = {
       id: `usr_${crypto.randomUUID()}`,
-      username: b.username ? String(b.username).trim().toLowerCase() : null,
+      username,
       full_name: String(b.fullName ?? '').trim(),
       email,
       password_hash: ctx.hashPassword(password),
@@ -2193,6 +2206,12 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     if (b.photoUrl !== undefined) updates.photo_url = b.photoUrl ? String(b.photoUrl).trim() : null;
     if (b.showOnWebsite !== undefined) updates.show_on_website = Boolean(b.showOnWebsite);
     if (b.isActive !== undefined) updates.is_active = Boolean(b.isActive);
+    if (typeof b.newPassword === 'string' && b.newPassword.trim()) {
+      if (b.newPassword.trim().length < 8) {
+        return json({ error: 'New password must be at least 8 characters.' }, 400);
+      }
+      updates.password_hash = ctx.hashPassword(b.newPassword.trim());
+    }
     const { data, error } = await sb.from('users').update(updates).eq('id', id).select('*').single();
     if (error) return json({ error: error.message }, 400);
     return json({ member: ctx.sanitizeUser(data as Record<string, unknown>) });

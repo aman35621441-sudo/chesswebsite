@@ -3,9 +3,11 @@ import {
   Activity,
   Building2,
   Check,
+  CheckCircle2,
   Edit3,
   KeyRound,
   Lock,
+  Mail,
   Search,
   Shield,
   ShieldCheck,
@@ -22,6 +24,7 @@ import {
   PlayerProfile,
   UserRole,
 } from '../../types/ckc';
+import { PasswordInput } from '../PasswordInput';
 
 interface AdminTeamViewProps {
   teamMembers: PlayerProfile[];
@@ -132,6 +135,19 @@ export const AdminTeamView: React.FC<AdminTeamViewProps> = ({
     role: 'finance' as Exclude<UserRole, 'player'>,
     panelPermissions: ROLE_DEFAULT_PERMISSIONS.finance as PanelPermission[],
   });
+  const [staffOtp, setStaffOtp] = useState('');
+  const [staffOtpSent, setStaffOtpSent] = useState(false);
+  const [staffEmailVerified, setStaffEmailVerified] = useState(false);
+  const [staffVerificationToken, setStaffVerificationToken] = useState('');
+  const [staffVerifiedEmail, setStaffVerifiedEmail] = useState('');
+  const [otpBusy, setOtpBusy] = useState(false);
+  const [otpCooldown, setOtpCooldown] = useState(0);
+
+  useEffect(() => {
+    if (otpCooldown <= 0) return;
+    const t = setInterval(() => setOtpCooldown((c) => Math.max(0, c - 1)), 1000);
+    return () => clearInterval(t);
+  }, [otpCooldown]);
 
   // Edit staff modal
   const [editingMember, setEditingMember] = useState<PlayerProfile | null>(null);
@@ -232,9 +248,71 @@ export const AdminTeamView: React.FC<AdminTeamViewProps> = ({
     setShowAddModal(true);
   };
 
+  const resetOtpState = () => {
+    setStaffOtp('');
+    setStaffOtpSent(false);
+    setStaffEmailVerified(false);
+    setStaffVerificationToken('');
+    setStaffVerifiedEmail('');
+    setOtpCooldown(0);
+  };
+
+  const handleSendStaffOtp = async () => {
+    const email = newForm.email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      onError('Please enter a valid staff email address first.');
+      return;
+    }
+    onError('');
+    setOtpBusy(true);
+    try {
+      const res = await ckcService.sendRegistrationOtp(email);
+      setStaffOtpSent(true);
+      setStaffEmailVerified(false);
+      setStaffVerificationToken('');
+      setOtpCooldown(res.resendCooldownSeconds || 120);
+      onToast(`Verification OTP sent to ${email}.`);
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Failed to send verification OTP.');
+    } finally {
+      setOtpBusy(false);
+    }
+  };
+
+  const handleVerifyStaffOtp = async () => {
+    const email = newForm.email.trim().toLowerCase();
+    const otp = staffOtp.trim();
+    if (!otp) {
+      onError('Please enter the 6-digit OTP sent to the staff email.');
+      return;
+    }
+    onError('');
+    setOtpBusy(true);
+    try {
+      const res = await ckcService.verifyRegistrationOtp({ email, otp });
+      setStaffEmailVerified(true);
+      setStaffVerificationToken(res.verificationToken);
+      setStaffVerifiedEmail(email);
+      onToast(`Email ${email} verified successfully.`);
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Invalid or expired OTP.');
+    } finally {
+      setOtpBusy(false);
+    }
+  };
+
   const handleCreateStaff = async (e: React.FormEvent) => {
     e.preventDefault();
     onError('');
+    const normalizedEmail = newForm.email.trim().toLowerCase();
+    if (
+      !staffEmailVerified ||
+      !staffVerificationToken ||
+      staffVerifiedEmail !== normalizedEmail
+    ) {
+      onError('Please verify the staff email address via OTP before creating the panel.');
+      return;
+    }
     const resolvedDept =
       newForm.department === '__custom__'
         ? newForm.customDepartment.trim() || 'Management'
@@ -245,7 +323,7 @@ export const AdminTeamView: React.FC<AdminTeamViewProps> = ({
       const created = await ckcService.adminApi.createTeamMember({
         fullName: newForm.fullName,
         username: newForm.username,
-        email: newForm.email,
+        email: normalizedEmail,
         password: newForm.password,
         phone: newForm.phone || undefined,
         department: resolvedDept,
@@ -255,8 +333,10 @@ export const AdminTeamView: React.FC<AdminTeamViewProps> = ({
         adminNotes: newForm.adminNotes || undefined,
         role: newForm.role,
         panelPermissions: newForm.panelPermissions,
+        emailVerificationToken: staffVerificationToken,
       });
       setShowAddModal(false);
+      resetOtpState();
       setNewForm({
         fullName: '',
         username: '',
@@ -875,22 +955,33 @@ export const AdminTeamView: React.FC<AdminTeamViewProps> = ({
         <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-sm">
           <form
             onSubmit={(e) => void handleCreateStaff(e)}
-            className="liquid-glass-modal relative my-8 w-full max-w-lg space-y-3 rounded-2xl p-6 text-xs text-white shadow-2xl"
+            className="liquid-glass-modal relative my-4 w-full max-w-5xl space-y-4 rounded-2xl p-5 text-xs text-white shadow-2xl"
           >
-            <button
-              type="button"
-              onClick={() => setShowAddModal(false)}
-              className="absolute right-4 top-4 rounded p-1.5 text-zinc-400 hover:text-white"
-            >
-              <X className="h-5 w-5" />
-            </button>
-            <h4 className="font-display text-lg font-bold">
-              Add Staff Member &amp; Role Access
-            </h4>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <div>
-                <label className="block font-semibold text-zinc-200">Full Name</label>
+                <h4 className="font-display text-lg font-bold">
+                  Add Staff Member &amp; Role Access
+                </h4>
+                <p className="text-[11px] text-zinc-400">
+                  Verify the staff email via OTP, assign a role &amp; permissions, and create their panel credentials.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAddModal(false);
+                  resetOtpState();
+                }}
+                className="rounded p-1.5 text-zinc-400 hover:text-white"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Row 1: Identity & Credentials */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div>
+                <label className="block font-semibold text-zinc-200">Full Name *</label>
                 <input
                   required
                   value={newForm.fullName}
@@ -899,7 +990,7 @@ export const AdminTeamView: React.FC<AdminTeamViewProps> = ({
                 />
               </div>
               <div>
-                <label className="block font-semibold text-zinc-200">Username (Login)</label>
+                <label className="block font-semibold text-zinc-200">Username (Login) *</label>
                 <input
                   required
                   placeholder="e.g. finance_rahul"
@@ -908,20 +999,6 @@ export const AdminTeamView: React.FC<AdminTeamViewProps> = ({
                     setNewForm({ ...newForm, username: e.target.value.toLowerCase() })
                   }
                   className="mt-1 w-full rounded border border-white/15 bg-black/60 px-3 py-2 font-mono-id text-white"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label className="block font-semibold text-zinc-200">Email</label>
-                <input
-                  type="email"
-                  required
-                  placeholder="staff@chessknightclub.in"
-                  value={newForm.email}
-                  onChange={(e) => setNewForm({ ...newForm, email: e.target.value })}
-                  className="mt-1 w-full rounded border border-white/15 bg-black/60 px-3 py-2 text-white"
                 />
               </div>
               <div>
@@ -933,184 +1010,269 @@ export const AdminTeamView: React.FC<AdminTeamViewProps> = ({
                   className="mt-1 w-full rounded border border-white/15 bg-black/60 px-3 py-2 text-white"
                 />
               </div>
-            </div>
-
-            <div>
-              <label className="block font-semibold text-zinc-200">Temporary Password (min 8 chars)</label>
-              <input
-                type="password"
-                required
-                minLength={8}
-                value={newForm.password}
-                onChange={(e) => setNewForm({ ...newForm, password: e.target.value })}
-                className="mt-1 w-full rounded border border-white/15 bg-black/60 px-3 py-2 text-white"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
-                <label className="block font-semibold text-zinc-200">Role Template</label>
-                <select
-                  value={newForm.role}
-                  onChange={(e) => {
-                    const nextRole = e.target.value as Exclude<UserRole, 'player'>;
-                    setNewForm({
-                      ...newForm,
-                      role: nextRole,
-                      panelPermissions: ROLE_DEFAULT_PERMISSIONS[nextRole],
-                    });
-                  }}
-                  className="mt-1 w-full rounded border border-white/15 bg-zinc-950 px-3 py-2 text-white"
-                >
-                  <option value="finance">Finance Manager</option>
-                  <option value="marketing">Marketing &amp; Media</option>
-                  <option value="tournament_manager">Tournament Director</option>
-                  <option value="coach">Academy Coach</option>
-                  <option value="custom">Custom Staff</option>
-                  <option value="admin">Super Admin</option>
-                </select>
-              </div>
-              <div>
-                <label className="block font-semibold text-zinc-200">Department</label>
-                <select
-                  value={newForm.department}
-                  onChange={(e) => setNewForm({ ...newForm, department: e.target.value })}
-                  className="mt-1 w-full rounded border border-white/15 bg-zinc-950 px-3 py-2 text-white"
-                >
-                  {allDepartments.map((dept) => (
-                    <option key={dept} value={dept}>
-                      {dept}
-                    </option>
-                  ))}
-                  <option value="__custom__">+ Custom Department...</option>
-                </select>
-              </div>
-              <div>
-                <label className="block font-semibold text-zinc-200">Designation</label>
-                <input
-                  placeholder="e.g. Chief Arbiter"
-                  value={newForm.designation}
-                  onChange={(e) => setNewForm({ ...newForm, designation: e.target.value })}
-                  className="mt-1 w-full rounded border border-white/15 bg-black/60 px-3 py-2 text-white"
-                />
-              </div>
-            </div>
-
-            {newForm.department === '__custom__' && (
-              <div>
-                <label className="block font-semibold text-zinc-200">Custom Department Name</label>
-                <input
+                <label className="block font-semibold text-zinc-200">Temporary Password (8+ chars) *</label>
+                <PasswordInput
                   required
-                  placeholder="e.g. Arbitration & Compliance"
-                  value={newForm.customDepartment}
-                  onChange={(e) =>
-                    setNewForm({ ...newForm, customDepartment: e.target.value })
-                  }
-                  className="mt-1 w-full rounded border border-white/15 bg-black/60 px-3 py-2 text-white"
+                  minLength={8}
+                  value={newForm.password}
+                  onChange={(e) => setNewForm({ ...newForm, password: e.target.value })}
+                  wrapperClassName="mt-1"
+                  className="w-full rounded border border-white/15 bg-black/60 px-3 py-2 text-white"
                 />
               </div>
-            )}
+            </div>
 
-            <div>
-              <label className="block font-semibold text-zinc-200">
-                Profile Picture (Upload Photo or Paste URL)
-              </label>
-              <div className="mt-1 flex flex-wrap items-center gap-2">
-                <input
-                  placeholder="https://... or upload image"
-                  value={newForm.photoUrl}
-                  onChange={(e) => setNewForm({ ...newForm, photoUrl: e.target.value })}
-                  className="flex-1 rounded border border-white/15 bg-black/60 px-3 py-2 text-white"
-                />
-                <label className="cursor-pointer rounded border border-white/25 bg-white/10 px-3 py-2 text-[11px] font-semibold text-white hover:bg-white/20">
-                  Upload Photo
+            {/* Row 2: Email Verification + Role / Department / Designation */}
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
+              <div className="rounded-xl border border-white/10 bg-black/35 p-3 lg:col-span-5">
+                <div className="flex items-center justify-between">
+                  <label className="flex items-center gap-1.5 font-semibold text-zinc-200">
+                    <Mail className="h-3.5 w-3.5 text-zinc-300" />
+                    Staff Email &amp; OTP Verification *
+                  </label>
+                  {staffEmailVerified &&
+                    staffVerifiedEmail === newForm.email.trim().toLowerCase() && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                        <CheckCircle2 className="h-3 w-3" /> Verified
+                      </span>
+                    )}
+                </div>
+                <div className="mt-1.5 flex gap-2">
                   <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
+                    type="email"
+                    required
+                    placeholder="staff@chessknightclub.in"
+                    value={newForm.email}
                     onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      const reader = new FileReader();
-                      reader.onload = () => {
-                        if (typeof reader.result === 'string') {
-                          setNewForm((prev) => ({ ...prev, photoUrl: reader.result as string }));
-                        }
-                      };
-                      reader.readAsDataURL(file);
+                      const val = e.target.value;
+                      setNewForm({ ...newForm, email: val });
+                      if (val.trim().toLowerCase() !== staffVerifiedEmail) {
+                        setStaffEmailVerified(false);
+                        setStaffVerificationToken('');
+                      }
                     }}
+                    className="min-w-0 flex-1 rounded border border-white/15 bg-black/60 px-3 py-2 text-white"
                   />
-                </label>
-              </div>
-              {newForm.photoUrl && (
-                <img
-                  src={newForm.photoUrl}
-                  alt="Preview"
-                  className="mt-2 h-14 w-14 rounded-full border border-white/20 object-cover"
-                />
-              )}
-              <label className="mt-2 flex items-center gap-2 text-[11px] text-zinc-200">
-                <input
-                  type="checkbox"
-                  checked={newForm.showOnWebsite}
-                  onChange={(e) =>
-                    setNewForm({ ...newForm, showOnWebsite: e.target.checked })
-                  }
-                />
-                Show on Website Homepage ("Our Chess Knight Club Team")
-              </label>
-            </div>
-
-            <div>
-              <label className="block font-semibold text-zinc-200">
-                Internal Staff Notes (Optional)
-              </label>
-              <input
-                placeholder="Responsibilities or shift details..."
-                value={newForm.adminNotes}
-                onChange={(e) => setNewForm({ ...newForm, adminNotes: e.target.value })}
-                className="mt-1 w-full rounded border border-white/15 bg-black/60 px-3 py-2 text-white"
-              />
-            </div>
-
-            <div>
-              <label className="block font-semibold text-zinc-200">
-                Granular Module Permissions
-              </label>
-              <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {ALL_PERMISSIONS.map((perm) => {
-                  const checked =
-                    newForm.role === 'admin' || newForm.panelPermissions.includes(perm);
-                  return (
-                    <label
-                      key={perm}
-                      className="flex items-center gap-2 rounded border border-white/10 bg-black/45 p-2"
+                  <button
+                    type="button"
+                    disabled={otpBusy || (otpCooldown > 0 && staffOtpSent)}
+                    onClick={() => void handleSendStaffOtp()}
+                    className="shrink-0 rounded border border-white/25 bg-white/10 px-3 py-2 text-[11px] font-semibold text-white hover:bg-white/20 disabled:opacity-50"
+                  >
+                    {otpBusy
+                      ? 'Sending...'
+                      : otpCooldown > 0 && staffOtpSent
+                        ? `Resend (${otpCooldown}s)`
+                        : staffOtpSent
+                          ? 'Resend OTP'
+                          : 'Send OTP'}
+                  </button>
+                </div>
+                {staffOtpSent && !staffEmailVerified && (
+                  <div className="mt-2 flex items-center gap-2">
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={6}
+                      placeholder="Enter 6-digit OTP"
+                      value={staffOtp}
+                      onChange={(e) => setStaffOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      className="min-w-0 flex-1 rounded border border-white/15 bg-black/60 px-3 py-1.5 font-mono-id tracking-widest text-white"
+                    />
+                    <button
+                      type="button"
+                      disabled={otpBusy || staffOtp.length < 6}
+                      onClick={() => void handleVerifyStaffOtp()}
+                      className="shrink-0 rounded bg-white px-3 py-1.5 text-[11px] font-bold text-black hover:bg-zinc-200 disabled:opacity-50"
                     >
+                      Verify OTP
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:col-span-7">
+                <div>
+                  <label className="block font-semibold text-zinc-200">Role Template</label>
+                  <select
+                    value={newForm.role}
+                    onChange={(e) => {
+                      const nextRole = e.target.value as Exclude<UserRole, 'player'>;
+                      setNewForm({
+                        ...newForm,
+                        role: nextRole,
+                        panelPermissions: ROLE_DEFAULT_PERMISSIONS[nextRole],
+                      });
+                    }}
+                    className="mt-1 w-full rounded border border-white/15 bg-zinc-950 px-3 py-2 text-white"
+                  >
+                    <option value="finance">Finance Manager</option>
+                    <option value="marketing">Marketing &amp; Media</option>
+                    <option value="tournament_manager">Tournament Director</option>
+                    <option value="coach">Academy Coach</option>
+                    <option value="custom">Custom Staff</option>
+                    <option value="admin">Super Admin</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold text-zinc-200">Department</label>
+                  <select
+                    value={newForm.department}
+                    onChange={(e) => setNewForm({ ...newForm, department: e.target.value })}
+                    className="mt-1 w-full rounded border border-white/15 bg-zinc-950 px-3 py-2 text-white"
+                  >
+                    {allDepartments.map((dept) => (
+                      <option key={dept} value={dept}>
+                        {dept}
+                      </option>
+                    ))}
+                    <option value="__custom__">+ Custom Department...</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold text-zinc-200">Designation</label>
+                  <input
+                    placeholder="e.g. Chief Arbiter"
+                    value={newForm.designation}
+                    onChange={(e) => setNewForm({ ...newForm, designation: e.target.value })}
+                    className="mt-1 w-full rounded border border-white/15 bg-black/60 px-3 py-2 text-white"
+                  />
+                </div>
+                {newForm.department === '__custom__' && (
+                  <div className="sm:col-span-3">
+                    <label className="block font-semibold text-zinc-200">Custom Department Name</label>
+                    <input
+                      required
+                      placeholder="e.g. Arbitration & Compliance"
+                      value={newForm.customDepartment}
+                      onChange={(e) =>
+                        setNewForm({ ...newForm, customDepartment: e.target.value })
+                      }
+                      className="mt-1 w-full rounded border border-white/15 bg-black/60 px-3 py-2 text-white"
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Row 3: Profile/Notes (Left) & Permissions (Right) */}
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+              <div className="space-y-3 lg:col-span-5">
+                <div>
+                  <label className="block font-semibold text-zinc-200">
+                    Profile Picture (Upload Photo or Paste URL)
+                  </label>
+                  <div className="mt-1 flex items-center gap-2">
+                    {newForm.photoUrl && (
+                      <img
+                        src={newForm.photoUrl}
+                        alt="Preview"
+                        className="h-9 w-9 shrink-0 rounded-full border border-white/20 object-cover"
+                      />
+                    )}
+                    <input
+                      placeholder="https://... or upload image"
+                      value={newForm.photoUrl}
+                      onChange={(e) => setNewForm({ ...newForm, photoUrl: e.target.value })}
+                      className="min-w-0 flex-1 rounded border border-white/15 bg-black/60 px-3 py-2 text-white"
+                    />
+                    <label className="shrink-0 cursor-pointer rounded border border-white/25 bg-white/10 px-3 py-2 text-[11px] font-semibold text-white hover:bg-white/20">
+                      Upload
                       <input
-                        type="checkbox"
-                        disabled={newForm.role === 'admin'}
-                        checked={checked}
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
                         onChange={(e) => {
-                          const next = e.target.checked
-                            ? [...newForm.panelPermissions, perm]
-                            : newForm.panelPermissions.filter((p) => p !== perm);
-                          setNewForm({ ...newForm, panelPermissions: next });
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          const reader = new FileReader();
+                          reader.onload = () => {
+                            if (typeof reader.result === 'string') {
+                              setNewForm((prev) => ({ ...prev, photoUrl: reader.result as string }));
+                            }
+                          };
+                          reader.readAsDataURL(file);
                         }}
                       />
-                      <span>{PERMISSION_LABELS[perm]}</span>
                     </label>
-                  );
-                })}
+                  </div>
+                  <label className="mt-2 flex items-center gap-2 text-[11px] text-zinc-200">
+                    <input
+                      type="checkbox"
+                      checked={newForm.showOnWebsite}
+                      onChange={(e) =>
+                        setNewForm({ ...newForm, showOnWebsite: e.target.checked })
+                      }
+                    />
+                    Show on Website Homepage (&quot;Our Chess Knight Club Team&quot;)
+                  </label>
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-zinc-200">
+                    Internal Staff Notes (Optional)
+                  </label>
+                  <input
+                    placeholder="Responsibilities or shift details..."
+                    value={newForm.adminNotes}
+                    onChange={(e) => setNewForm({ ...newForm, adminNotes: e.target.value })}
+                    className="mt-1 w-full rounded border border-white/15 bg-black/60 px-3 py-2 text-white"
+                  />
+                </div>
+              </div>
+
+              <div className="lg:col-span-7">
+                <label className="block font-semibold text-zinc-200">
+                  Granular Module Permissions
+                </label>
+                <div className="mt-1.5 grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                  {ALL_PERMISSIONS.map((perm) => {
+                    const checked =
+                      newForm.role === 'admin' || newForm.panelPermissions.includes(perm);
+                    return (
+                      <label
+                        key={perm}
+                        className="flex items-center gap-2 rounded border border-white/10 bg-black/45 px-2.5 py-1.5 text-[11px]"
+                      >
+                        <input
+                          type="checkbox"
+                          disabled={newForm.role === 'admin'}
+                          checked={checked}
+                          onChange={(e) => {
+                            const next = e.target.checked
+                              ? [...newForm.panelPermissions, perm]
+                              : newForm.panelPermissions.filter((p) => p !== perm);
+                            setNewForm({ ...newForm, panelPermissions: next });
+                          }}
+                        />
+                        <span className="truncate">{PERMISSION_LABELS[perm]}</span>
+                      </label>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 
-            <button
-              type="submit"
-              disabled={busy}
-              className="w-full rounded-full bg-white py-2.5 text-xs font-bold text-black hover:bg-zinc-200 disabled:opacity-50"
-            >
-              {busy ? 'Creating Account...' : 'Create Staff Panel & Credentials'}
-            </button>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3">
+              <p className="text-[11px] text-zinc-400">
+                {staffEmailVerified &&
+                staffVerifiedEmail === newForm.email.trim().toLowerCase()
+                  ? 'Email verified. Ready to create staff panel.'
+                  : 'Verify the staff email via OTP above before creating the panel.'}
+              </p>
+              <button
+                type="submit"
+                disabled={
+                  busy ||
+                  !staffEmailVerified ||
+                  staffVerifiedEmail !== newForm.email.trim().toLowerCase()
+                }
+                className="rounded-full bg-white px-6 py-2.5 text-xs font-bold text-black hover:bg-zinc-200 disabled:opacity-50"
+              >
+                {busy ? 'Creating Account...' : 'Create Staff Panel & Credentials'}
+              </button>
+            </div>
           </form>
         </div>
       )}
@@ -1321,13 +1483,13 @@ export const AdminTeamView: React.FC<AdminTeamViewProps> = ({
                 <KeyRound className="h-3.5 w-3.5" />
                 Reset Password (Optional)
               </label>
-              <input
-                type="password"
+              <PasswordInput
                 minLength={8}
                 placeholder="Leave blank to keep current password"
                 value={resetPasswordInput}
                 onChange={(e) => setResetPasswordInput(e.target.value)}
-                className="mt-1 w-full rounded border border-white/15 bg-black/60 px-3 py-2 text-white"
+                wrapperClassName="mt-1"
+                className="w-full rounded border border-white/15 bg-black/60 px-3 py-2 text-white"
               />
             </div>
 

@@ -114,8 +114,10 @@ function verifyJwt<T = Record<string, unknown>>(token: string, secret: string): 
   }
 }
 
-function parseJsonArray<T = string>(raw: string | null | undefined): T[] {
+function parseJsonArray<T = string>(raw: unknown): T[] {
   if (!raw) return [];
+  if (Array.isArray(raw)) return raw as T[];
+  if (typeof raw !== 'string') return [];
   try {
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? (parsed as T[]) : [];
@@ -998,7 +1000,7 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
       return json({ error: 'Account is disabled.' }, 403);
     }
     const user = sanitizeUser(row);
-    const token = signJwt({ sub: user.id, email: user.email, role: user.role, ckcPlayerId: user.ckcPlayerId }, jwtSecret, 60 * 60 * 24 * 7);
+    const token = signJwt({ sub: user.id, email: user.email, role: user.role, panelPermissions: user.panelPermissions, ckcPlayerId: user.ckcPlayerId }, jwtSecret, 60 * 60 * 24 * 7);
     return json({ mode: 'live_backend', storageEngine: 'supabase_postgres', token, user });
   }
 
@@ -1606,6 +1608,19 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
   if (path.startsWith('/api/admin/')) {
     const auth = await getAuthUser(request, env);
     if (!auth) return json({ error: 'Authentication required.' }, 401);
+    const { data: freshUser } = await sb
+      .from('users')
+      .select('role, panel_permissions, is_active')
+      .eq('id', auth.sub)
+      .maybeSingle();
+    if (freshUser) {
+      const fu = freshUser as { role?: string; panel_permissions?: unknown; is_active?: boolean | number };
+      if (fu.is_active === false || fu.is_active === 0) {
+        return json({ error: 'Account is disabled.' }, 403);
+      }
+      if (fu.role) auth.role = fu.role;
+      auth.panelPermissions = parseJsonArray<string>(fu.panel_permissions);
+    }
     return handleAdminApi({
       request,
       path,

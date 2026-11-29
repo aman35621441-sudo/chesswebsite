@@ -244,6 +244,36 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
   }
 
   // 2. PLAYERS
+  if (path.startsWith('/api/admin/uploads/') && method === 'GET') {
+    if (!hasPanelAccess(auth, 'players')) return json({ error: 'Permission denied.' }, 403);
+    const parts = path.replace('/api/admin/uploads/', '').split('/');
+    const userId = decodeURIComponent(parts[0] ?? '');
+    const kind = parts[1] ?? '';
+    if (!userId || (kind !== 'player_photo' && kind !== 'aadhaar_photo')) {
+      return json({ error: 'Invalid upload request.' }, 400);
+    }
+    const col = kind === 'player_photo' ? 'photo_path' : 'aadhaar_photo_path';
+    const { data: user } = await sb.from('users').select(col).eq('id', userId).maybeSingle();
+    const raw = user ? String((user as Record<string, unknown>)[col] ?? '') : '';
+    if (!raw) return json({ error: 'Upload not found.' }, 404);
+    if (raw.startsWith('http://') || raw.startsWith('https://')) {
+      return Response.redirect(raw, 302);
+    }
+    const dataMatch = raw.match(/^data:([^;]+);base64,(.+)$/);
+    if (!dataMatch) {
+      return json({ error: 'Image file unavailable for legacy upload.' }, 404);
+    }
+    const mime = dataMatch[1];
+    const bytes = Buffer.from(dataMatch[2], 'base64');
+    return new Response(bytes, {
+      status: 200,
+      headers: {
+        'Content-Type': mime,
+        'Cache-Control': 'private, max-age=3600',
+      },
+    });
+  }
+
   if (path === '/api/admin/players' && method === 'GET') {
     if (!hasPanelAccess(auth, 'players')) return json({ error: 'Permission denied.' }, 403);
     const { data } = await sb.from('users').select('*').eq('role', 'player').order('created_at', { ascending: false });
@@ -277,7 +307,7 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
       district: b.district ? String(b.district).trim() : null,
       state: b.state ? String(b.state).trim() : null,
       address: b.address ? String(b.address).trim() : null,
-      photo_path: b.playerPhotoDataUrl ? 'uploaded_by_admin' : null,
+      photo_path: typeof b.playerPhotoDataUrl === 'string' && b.playerPhotoDataUrl.startsWith('data:') ? b.playerPhotoDataUrl : null,
       agreed_to_club_terms: true,
       agreed_at: nowIso,
       email,

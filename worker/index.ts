@@ -220,7 +220,8 @@ function jsonWithCookie(data: unknown, cookie: string, status = 200): Response {
 async function getAuthUser(request: Request, env: Env) {
   const auth = request.headers.get('Authorization') || '';
   const bearer = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
-  const token = bearer || readCookie(request, 'ckc_session');
+  const queryToken = new URL(request.url).searchParams.get('token')?.trim() || '';
+  const token = bearer || readCookie(request, 'ckc_session') || queryToken;
   if (!token) return null;
   const payload = verifyJwt<{ sub: string; email: string; role: string; panelPermissions?: string[]; ckcPlayerId?: string }>(token, getJwtSecret(env));
   if (!payload) return null;
@@ -1016,8 +1017,8 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
       district: String(b.district ?? '').trim() || null,
       state: String(b.state ?? '').trim() || null,
       address: String(b.address ?? '').trim() || null,
-      photo_path: b.playerPhotoDataUrl ? 'uploaded_in_registration' : null,
-      aadhaar_photo_path: b.aadhaarPhotoDataUrl ? 'uploaded_in_registration' : null,
+      photo_path: typeof b.playerPhotoDataUrl === 'string' && b.playerPhotoDataUrl.startsWith('data:') ? b.playerPhotoDataUrl : null,
+      aadhaar_photo_path: typeof b.aadhaarPhotoDataUrl === 'string' && b.aadhaarPhotoDataUrl.startsWith('data:') ? b.aadhaarPhotoDataUrl : null,
       agreed_to_club_terms: true,
       agreed_at: nowIso,
       email,

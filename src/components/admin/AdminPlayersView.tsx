@@ -45,6 +45,7 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
   const [history, setHistory] = useState<PlayerHistoryResponse | null>(null);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [profileTab, setProfileTab] = useState<'kyc' | 'registrations' | 'payments' | 'academy'>('kyc');
+  const [failedImages, setFailedImages] = useState<{ player?: boolean; aadhaar?: boolean }>({});
   const [noteInput, setNoteInput] = useState('');
 
   const [editingPlayer, setEditingPlayer] = useState<PlayerProfile | null>(null);
@@ -97,6 +98,7 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
     setSelectedPlayer(p);
     setNoteInput(p.adminNotes ?? '');
     setProfileTab('kyc');
+    setFailedImages({});
     setHistory(null);
     setLoadingHistory(true);
     try {
@@ -509,19 +511,25 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="liquid-glass-subtle rounded-xl p-3">
                     <p className="mb-2 font-semibold text-white">Player Photo</p>
-                    {selectedPlayer.photoUploaded ? (
+                    {selectedPlayer.photoUploaded && !failedImages.player ? (
                       <img
                         src={ckcService.adminApi.getUploadUrl(selectedPlayer.id, 'player_photo')}
                         alt="Uploaded player"
+                        onError={() => setFailedImages((prev) => ({ ...prev, player: true }))}
                         className="h-40 w-full rounded bg-black/60 object-contain"
                       />
                     ) : (
-                      <p className="text-zinc-400">No photo uploaded.</p>
+                      <p className="text-zinc-400">
+                        {failedImages.player
+                          ? 'Image file unavailable (uploaded before cloud image storage was enabled).'
+                          : 'No photo uploaded.'}
+                      </p>
                     )}
                   </div>
                   <div className="liquid-glass-subtle rounded-xl p-3">
                     <p className="mb-2 font-semibold text-white">Aadhaar Card Document</p>
-                    {selectedPlayer.aadhaarUploaded ? (
+                    {selectedPlayer.aadhaarUploaded && !failedImages.aadhaar ? (
+                      selectedPlayer.aadhaarPhotoPath?.startsWith('data:application/pdf') ||
                       selectedPlayer.aadhaarPhotoPath?.endsWith('.pdf') ? (
                         <a
                           href={ckcService.adminApi.getUploadUrl(selectedPlayer.id, 'aadhaar_photo')}
@@ -535,11 +543,16 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
                         <img
                           src={ckcService.adminApi.getUploadUrl(selectedPlayer.id, 'aadhaar_photo')}
                           alt="Uploaded Aadhaar"
+                          onError={() => setFailedImages((prev) => ({ ...prev, aadhaar: true }))}
                           className="h-40 w-full rounded bg-black/60 object-contain"
                         />
                       )
                     ) : (
-                      <p className="text-zinc-400">No Aadhaar document uploaded.</p>
+                      <p className="text-zinc-400">
+                        {failedImages.aadhaar
+                          ? 'Document file unavailable (uploaded before cloud image storage was enabled).'
+                          : 'No Aadhaar document uploaded.'}
+                      </p>
                     )}
                   </div>
                 </div>

@@ -26,6 +26,9 @@ const AdminCmsPage = lazy(() => import('../pages/AdminPages').then((m) => ({ def
 const AdminReportsPage = lazy(() => import('../pages/AdminPages').then((m) => ({ default: m.AdminReportsPage })));
 const AdminSettingsPage = lazy(() => import('../pages/AdminPages').then((m) => ({ default: m.AdminSettingsPage })));
 const AdminAuditLogsPage = lazy(() => import('../pages/AdminPages').then((m) => ({ default: m.AdminAuditLogsPage })));
+const AdminMarketingPage = lazy(() => import('../pages/AdminPages').then((m) => ({ default: m.AdminMarketingPage })));
+const AdminNotificationsPage = lazy(() => import('../pages/AdminPages').then((m) => ({ default: m.AdminNotificationsPage })));
+const AdminAnalyticsPage = lazy(() => import('../pages/AdminPages').then((m) => ({ default: m.AdminAnalyticsPage })));
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
 
 createRoot(document.getElementById('root')!).render(
@@ -55,6 +58,9 @@ createRoot(document.getElementById('root')!).render(
                   <Route path="email-center" element={<AdminEmailCenterPage />} />
                   <Route path="emails" element={<AdminEmailCenterPage />} />
                   <Route path="cms" element={<AdminCmsPage />} />
+                  <Route path="marketing" element={<AdminMarketingPage />} />
+                  <Route path="notifications" element={<AdminNotificationsPage />} />
+                  <Route path="analytics" element={<AdminAnalyticsPage />} />
                   <Route path="reports" element={<AdminReportsPage />} />
                   <Route path="settings" element={<AdminSettingsPage />} />
                   <Route path="audit-logs" element={<AdminAuditLogsPage />} />

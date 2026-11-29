@@ -15,6 +15,7 @@ export type PanelPermission =
   | 'inquiries'
   | 'academy'
   | 'announcements'
+  | 'marketing'
   | 'cms'
   | 'certificates'
   | 'reports'

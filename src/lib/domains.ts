@@ -46,3 +46,16 @@ export function getLandingUrl(): string {
   }
   return '/';
 }
+
+export function isAdminSubdomain(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.location.hostname.toLowerCase() === 'admin.chessknightclub.in';
+}
+
+export function getAdminRoutePath(subPath = ''): string {
+  const clean = subPath ? (subPath.startsWith('/') ? subPath : `/${subPath}`) : '';
+  if (isAdminSubdomain()) {
+    return clean || '/';
+  }
+  return clean ? `/admin${clean}` : '/admin';
+}

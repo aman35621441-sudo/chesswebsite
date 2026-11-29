@@ -27,6 +27,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { getAdminRoutePath, getPublicUrl, isAdminSubdomain } from '../lib/domains';
 import { ckcService } from '../services/ckcService';
 import {
   AdminOverviewResponse,
@@ -37,7 +38,7 @@ import {
 
 const ALL_PERMISSIONS: PanelPermission[] = [
   'players', 'tournaments', 'registrations', 'finance', 'inquiries',
-  'academy', 'announcements', 'cms', 'certificates', 'reports', 'settings', 'audit_logs', 'team',
+  'academy', 'announcements', 'marketing', 'cms', 'certificates', 'reports', 'settings', 'audit_logs', 'team',
 ];
 
 interface NavItem {
@@ -102,46 +103,49 @@ export function AdminLayout() {
     {
       groupLabel: 'ORGANIZATION',
       items: [
-        { path: '/admin', label: 'Overview', group: 'Organization', icon: LayoutDashboard },
-        { path: '/admin/players', label: 'Players & KYC', group: 'Organization', icon: Users, permission: 'players', badge: overview?.metrics.totalRegisteredPlayers },
-        { path: '/admin/team', label: 'Staff & RBAC', group: 'Organization', icon: ShieldCheck, permission: 'team', badge: teamMembers.length || undefined },
-        { path: '/admin/finance', label: 'Finance & Ledger', group: 'Organization', icon: IndianRupee, permission: 'finance' },
+        { path: getAdminRoutePath(''), label: 'Overview', group: 'Organization', icon: LayoutDashboard },
+        { path: getAdminRoutePath('/players'), label: 'Players & KYC', group: 'Organization', icon: Users, permission: 'players', badge: overview?.metrics.totalRegisteredPlayers },
+        { path: getAdminRoutePath('/team'), label: 'Staff & RBAC', group: 'Organization', icon: ShieldCheck, permission: 'team', badge: teamMembers.length || undefined },
+        { path: getAdminRoutePath('/finance'), label: 'Finance & Ledger', group: 'Organization', icon: IndianRupee, permission: 'finance' },
       ],
     },
     {
       groupLabel: 'EVENTS',
       items: [
-        { path: '/admin/tournaments', label: 'Tournaments', group: 'Events', icon: Trophy, permission: 'tournaments' },
-        { path: '/admin/registrations', label: 'Registrations', group: 'Events', icon: Award, permission: 'registrations', badge: overview?.metrics.totalTournamentRegistrations },
-        { path: '/admin/results', label: 'Results & Awards', group: 'Events', icon: Award, permission: 'certificates' },
+        { path: getAdminRoutePath('/tournaments'), label: 'Tournaments', group: 'Events', icon: Trophy, permission: 'tournaments' },
+        { path: getAdminRoutePath('/registrations'), label: 'Registrations', group: 'Events', icon: Award, permission: 'registrations', badge: overview?.metrics.totalTournamentRegistrations },
+        { path: getAdminRoutePath('/results'), label: 'Results & Awards', group: 'Events', icon: Award, permission: 'certificates' },
       ],
     },
     {
       groupLabel: 'ACADEMY',
       items: [
-        { path: '/admin/academy', label: 'Academy & Waitlist', group: 'Academy', icon: GraduationCap, permission: 'academy', badge: overview?.metrics.totalWaitlist },
+        { path: getAdminRoutePath('/academy'), label: 'Academy & Waitlist', group: 'Academy', icon: GraduationCap, permission: 'academy', badge: overview?.metrics.totalWaitlist },
       ],
     },
     {
-      groupLabel: 'COMMUNICATION',
+      groupLabel: 'MARKETING & COMMS',
       items: [
-        { path: '/admin/inquiries', label: 'Contact Messages', group: 'Communication', icon: MessageSquare, permission: 'inquiries' },
-        { path: '/admin/announcements', label: 'Announcements', group: 'Communication', icon: Megaphone, permission: 'announcements' },
-        { path: '/admin/email-center', label: 'Email Center', group: 'Communication', icon: Mail, permission: 'announcements' },
+        { path: getAdminRoutePath('/marketing'), label: 'Marketing & Sponsors', group: 'Marketing', icon: Globe, permission: 'marketing' },
+        { path: getAdminRoutePath('/inquiries'), label: 'Contact Messages', group: 'Communication', icon: MessageSquare, permission: 'inquiries' },
+        { path: getAdminRoutePath('/announcements'), label: 'Announcements', group: 'Communication', icon: Megaphone, permission: 'announcements' },
+        { path: getAdminRoutePath('/email-center'), label: 'Email Center', group: 'Communication', icon: Mail, permission: 'announcements' },
+        { path: getAdminRoutePath('/notifications'), label: 'Notifications', group: 'Communication', icon: Bell, badge: totalAlerts || undefined },
       ],
     },
     {
       groupLabel: 'WEBSITE',
       items: [
-        { path: '/admin/cms', label: 'Content CMS & SEO', group: 'Website', icon: Globe, permission: 'cms' },
+        { path: getAdminRoutePath('/cms'), label: 'Content CMS & SEO', group: 'Website', icon: Globe, permission: 'cms' },
       ],
     },
     {
       groupLabel: 'SYSTEM',
       items: [
-        { path: '/admin/reports', label: 'Reports & Export', group: 'System', icon: BarChart3, permission: 'reports' },
-        { path: '/admin/settings', label: 'Settings', group: 'System', icon: Settings, permission: 'settings' },
-        { path: '/admin/audit-logs', label: 'Audit Logs', group: 'System', icon: Activity, permission: 'audit_logs', badge: auditLogs.length || undefined },
+        { path: getAdminRoutePath('/analytics'), label: 'Analytics', group: 'System', icon: BarChart3, permission: 'reports' },
+        { path: getAdminRoutePath('/reports'), label: 'Reports & Export', group: 'System', icon: BarChart3, permission: 'reports' },
+        { path: getAdminRoutePath('/settings'), label: 'Settings', group: 'System', icon: Settings, permission: 'settings' },
+        { path: getAdminRoutePath('/audit-logs'), label: 'Audit Logs', group: 'System', icon: Activity, permission: 'audit_logs', badge: auditLogs.length || undefined },
       ],
     },
   ];
@@ -164,7 +168,13 @@ export function AdminLayout() {
 
           <button
             type="button"
-            onClick={() => navigate('/')}
+            onClick={() => {
+              if (isAdminSubdomain()) {
+                window.location.href = getPublicUrl('/');
+              } else {
+                navigate('/');
+              }
+            }}
             className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-white hover:border-white/50 hover:bg-white/12"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
@@ -212,7 +222,7 @@ export function AdminLayout() {
                 <div className="mt-3 space-y-2 text-xs">
                   <button
                     type="button"
-                    onClick={() => { navigate('/admin/inquiries'); setShowNotifications(false); }}
+                    onClick={() => { navigate(getAdminRoutePath('/inquiries')); setShowNotifications(false); }}
                     className="liquid-glass-subtle flex w-full items-center justify-between rounded-xl p-2.5 text-left"
                   >
                     <span>Unread Contact Inquiries</span>
@@ -220,11 +230,18 @@ export function AdminLayout() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => { navigate('/admin/registrations'); setShowNotifications(false); }}
+                    onClick={() => { navigate(getAdminRoutePath('/registrations')); setShowNotifications(false); }}
                     className="liquid-glass-subtle flex w-full items-center justify-between rounded-xl p-2.5 text-left"
                   >
                     <span>Pending Tournament Payments</span>
                     <strong className="font-mono-id text-amber-300">{pendingRegCount}</strong>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { navigate(getAdminRoutePath('/notifications')); setShowNotifications(false); }}
+                    className="w-full rounded-xl border border-white/15 bg-white/5 py-2 text-center text-[11px] font-semibold text-white hover:bg-white/10"
+                  >
+                    View All Notifications →
                   </button>
                 </div>
               </div>
@@ -297,7 +314,7 @@ export function AdminLayout() {
                         <NavLink
                           key={item.path}
                           to={item.path}
-                          end={item.path === '/admin'}
+                          end={item.path === getAdminRoutePath('')}
                           title={item.label}
                           className={({ isActive }) =>
                             `flex w-full items-center ${
@@ -337,7 +354,7 @@ export function AdminLayout() {
                 <NavLink
                   key={item.path}
                   to={item.path}
-                  end={item.path === '/admin'}
+                  end={item.path === getAdminRoutePath('')}
                   className={({ isActive }) =>
                     `rounded-full px-3 py-1.5 text-xs font-semibold ${
                       isActive ? 'bg-white text-black' : 'border border-white/15 bg-black/50 text-zinc-200'

@@ -18,6 +18,17 @@ import {
 import { PageLoader } from '../components/PageLoader';
 import { useAuth } from '../contexts/AuthContext';
 import { useSiteConfig } from '../contexts/SiteConfigContext';
+import { getAdminRoutePath } from '../lib/domains';
+
+const AdminMarketingView = lazy(() =>
+  import('../components/admin/AdminMarketingView').then((m) => ({ default: m.AdminMarketingView }))
+);
+const AdminNotificationsView = lazy(() =>
+  import('../components/admin/AdminNotificationsView').then((m) => ({ default: m.AdminNotificationsView }))
+);
+const AdminAnalyticsView = lazy(() =>
+  import('../components/admin/AdminAnalyticsView').then((m) => ({ default: m.AdminAnalyticsView }))
+);
 
 const AdminDashboardOverview = lazy(() =>
   import('../components/admin/AdminDashboardOverview').then((m) => ({ default: m.AdminDashboardOverview }))
@@ -160,11 +171,11 @@ export function AdminOverviewPage() {
       <AdminDashboardOverview
         overview={overview}
         canAccess={(perm) => canAccess(perm as PanelPermission)}
-        onNavigateTab={(tabId) => navigate(`/admin/${tabId.replace('_', '-')}`)}
-        onQuickAddPlayer={() => navigate('/admin/players')}
-        onQuickCreateAnnouncement={() => navigate('/admin/announcements')}
-        onQuickAddExpense={() => navigate('/admin/finance')}
-        onQuickAddStaff={() => navigate('/admin/team')}
+        onNavigateTab={(tabId) => navigate(getAdminRoutePath(`/${tabId.replace('_', '-')}`))}
+        onQuickAddPlayer={() => navigate(getAdminRoutePath('/players'))}
+        onQuickCreateAnnouncement={() => navigate(getAdminRoutePath('/announcements'))}
+        onQuickAddExpense={() => navigate(getAdminRoutePath('/finance'))}
+        onQuickAddStaff={() => navigate(getAdminRoutePath('/team'))}
         onExportCsv={() => {}}
       />
     </Suspense>
@@ -632,6 +643,45 @@ export function AdminAuditLogsPage() {
     <Suspense fallback={<PageLoader />}>
       <ErrBanner msg={error} />
       <AdminAuditLogsView logs={auditLogs} />
+    </Suspense>
+  );
+}
+
+// ─── PAGE: Marketing & Sponsorships ──────────────────────────────────────────
+export function AdminMarketingPage() {
+  const { showToast } = useAdminCtx();
+  const [error, setError] = useState('');
+  return (
+    <Suspense fallback={<PageLoader />}>
+      <ErrBanner msg={error} />
+      <AdminMarketingView onToast={showToast} onError={setError} />
+    </Suspense>
+  );
+}
+
+// ─── PAGE: Notifications Center ──────────────────────────────────────────────
+export function AdminNotificationsPage() {
+  const { overview, canAccess } = useAdminCtx();
+  const navigate = useNavigate();
+  return (
+    <Suspense fallback={<PageLoader />}>
+      <AdminNotificationsView
+        overview={overview}
+        canAccess={(p) => canAccess(p as PanelPermission)}
+        onNavigate={(subPath) => navigate(getAdminRoutePath(subPath))}
+      />
+    </Suspense>
+  );
+}
+
+// ─── PAGE: Analytics ─────────────────────────────────────────────────────────
+export function AdminAnalyticsPage() {
+  const { overview } = useAdminCtx();
+  const { players, error } = useAdminData(['players']);
+  return (
+    <Suspense fallback={<PageLoader />}>
+      <ErrBanner msg={error} />
+      <AdminAnalyticsView overview={overview} players={players} />
     </Suspense>
   );
 }

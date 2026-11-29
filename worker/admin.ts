@@ -44,6 +44,7 @@ const ALL_PERMISSIONS = [
   'inquiries',
   'academy',
   'announcements',
+  'marketing',
   'cms',
   'certificates',
   'reports',
@@ -189,6 +190,12 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
       catMap.set(cid, cur);
     }
 
+    const canFinance = hasPanelAccess(auth, 'finance') || hasPanelAccess(auth, 'reports');
+    const canRegs = hasPanelAccess(auth, 'registrations') || canFinance;
+    const canPlayers = hasPanelAccess(auth, 'players');
+    const canInquiries = hasPanelAccess(auth, 'inquiries') || hasPanelAccess(auth, 'marketing');
+    const canAudit = hasPanelAccess(auth, 'audit_logs');
+
     return json({
       viewerRole: auth.role,
       viewerPermissions: auth.role === 'admin' ? ALL_PERMISSIONS : (auth.panelPermissions ?? []),
@@ -199,10 +206,10 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
         totalTournamentRegistrations: regs.length,
         confirmedRegistrations: confirmed.length,
         pendingRegistrations: pending.length,
-        pendingRevenueInr,
-        verifiedRevenueInr,
-        totalExpensesInr,
-        netBalanceInr: verifiedRevenueInr - totalExpensesInr,
+        pendingRevenueInr: canFinance ? pendingRevenueInr : 0,
+        verifiedRevenueInr: canFinance ? verifiedRevenueInr : 0,
+        totalExpensesInr: canFinance ? totalExpensesInr : 0,
+        netBalanceInr: canFinance ? verifiedRevenueInr - totalExpensesInr : 0,
         upcomingTournamentsCount: tours.filter((t) =>
           ['upcoming', 'registration_open', 'ongoing'].includes(String(t.status))
         ).length,
@@ -212,25 +219,27 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
         totalPlayers: playersOnly.length,
         totalRegistrations: regs.length,
       },
-      recentRegistrations: regs.slice(0, 10),
-      recentInquiries: inquiries.slice(0, 10),
-      recentlyRegisteredPlayers: playersOnly.slice(0, 8).map(ctx.sanitizeUser),
-      recentTransactions: regs.slice(0, 10).map((r) => ({
-        id: r.id,
-        orderId: r.order_id,
-        playerName: r.player_name,
-        ckcPlayerId: r.ckc_player_id,
-        tournamentId: r.tournament_id,
-        categoryName: r.category_name,
-        amountInr: Number(r.entry_fee_inr ?? 0),
-        provider: r.preferred_gateway ?? 'razorpay',
-        paymentStatus: r.payment_status,
-        refundStatus: 'none',
-        createdAt: r.created_at,
-      })),
-      recentAdminActivity: logs,
+      recentRegistrations: canRegs ? regs.slice(0, 10) : [],
+      recentInquiries: canInquiries ? inquiries.slice(0, 10) : [],
+      recentlyRegisteredPlayers: canPlayers ? playersOnly.slice(0, 8).map(ctx.sanitizeUser) : [],
+      recentTransactions: canFinance
+        ? regs.slice(0, 10).map((r) => ({
+            id: r.id,
+            orderId: r.order_id,
+            playerName: r.player_name,
+            ckcPlayerId: r.ckc_player_id,
+            tournamentId: r.tournament_id,
+            categoryName: r.category_name,
+            amountInr: Number(r.entry_fee_inr ?? 0),
+            provider: r.preferred_gateway ?? 'razorpay',
+            paymentStatus: r.payment_status,
+            refundStatus: 'none',
+            createdAt: r.created_at,
+          }))
+        : [],
+      recentAdminActivity: canAudit ? logs : [],
       registrationChart: [],
-      categoryBreakdown: Array.from(catMap.values()),
+      categoryBreakdown: canRegs ? Array.from(catMap.values()) : [],
     });
   }
 
@@ -2139,6 +2148,7 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
 
   // 9. TEAM & RBAC
   if (path === '/api/admin/team' && method === 'GET') {
+    if (!hasPanelAccess(auth, 'team')) return json({ error: 'Permission denied.' }, 403);
     const { data } = await sb.from('users').select('*').neq('role', 'player').order('created_at', { ascending: false });
     return json({ members: (data ?? []).map((u) => ctx.sanitizeUser(u as Record<string, unknown>)) });
   }
@@ -2184,11 +2194,13 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     return json({ member: ctx.sanitizeUser(row) }, 201);
   }
   if (path.startsWith('/api/admin/team/') && path.endsWith('/activity') && method === 'GET') {
+    if (!hasPanelAccess(auth, 'team')) return json({ error: 'Permission denied.' }, 403);
     const id = decodeURIComponent(path.replace('/api/admin/team/', '').replace('/activity', ''));
     const { data } = await sb.from('audit_logs').select('*').eq('actor_user_id', id).order('created_at', { ascending: false }).limit(50);
     return json({ logs: data ?? [] });
   }
   if (path.startsWith('/api/admin/team/') && method === 'PATCH') {
+    if (!hasPanelAccess(auth, 'team')) return json({ error: 'Permission denied.' }, 403);
     const id = decodeURIComponent(path.replace('/api/admin/team/', ''));
     const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const updates: Record<string, unknown> = {};
@@ -2217,6 +2229,7 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     return json({ member: ctx.sanitizeUser(data as Record<string, unknown>) });
   }
   if (path.startsWith('/api/admin/team/') && method === 'DELETE') {
+    if (!hasPanelAccess(auth, 'team')) return json({ error: 'Permission denied.' }, 403);
     const id = decodeURIComponent(path.replace('/api/admin/team/', ''));
     await sb.from('users').update({ is_active: false }).eq('id', id);
     return json({ ok: true });
@@ -2224,13 +2237,15 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
 
   // 10. AUDIT LOGS
   if (path === '/api/admin/audit-logs' && method === 'GET') {
+    if (!hasPanelAccess(auth, 'audit_logs')) return json({ error: 'Permission denied.' }, 403);
     const limit = Number(url.searchParams.get('limit') ?? 100);
     const { data } = await sb.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(limit);
     return json({ logs: data ?? [] });
   }
 
-  // 11. CMS
+  // 11. CMS & MARKETING
   if (path === '/api/admin/cms' && method === 'GET') {
+    if (!hasPanelAccess(auth, 'cms') && !hasPanelAccess(auth, 'marketing')) return json({ error: 'Permission denied.' }, 403);
     const [draft, published] = await Promise.all([
       getSettingJson(sb, 'cms_draft_config', DEFAULT_SITE_CMS_CONFIG),
       getSettingJson(sb, 'cms_published_config', DEFAULT_SITE_CMS_CONFIG),
@@ -2242,6 +2257,7 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     });
   }
   if (path === '/api/admin/cms/draft' && method === 'PATCH') {
+    if (!hasPanelAccess(auth, 'cms') && !hasPanelAccess(auth, 'marketing')) return json({ error: 'Permission denied.' }, 403);
     const b = (await request.json().catch(() => ({}))) as { draft?: unknown };
     const draft = b.draft ?? DEFAULT_SITE_CMS_CONFIG;
     await setSettingJson(sb, 'cms_draft_config', draft);
@@ -2249,11 +2265,13 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     return json({ draft, published, hasUnpublishedChanges: JSON.stringify(draft) !== JSON.stringify(published) });
   }
   if (path === '/api/admin/cms/publish' && method === 'POST') {
+    if (!hasPanelAccess(auth, 'cms') && !hasPanelAccess(auth, 'marketing')) return json({ error: 'Permission denied.' }, 403);
     const draft = await getSettingJson(sb, 'cms_draft_config', DEFAULT_SITE_CMS_CONFIG);
     await setSettingJson(sb, 'cms_published_config', draft);
     return json({ draft, published: draft, hasUnpublishedChanges: false });
   }
   if (path === '/api/admin/cms/discard' && method === 'POST') {
+    if (!hasPanelAccess(auth, 'cms') && !hasPanelAccess(auth, 'marketing')) return json({ error: 'Permission denied.' }, 403);
     const published = await getSettingJson(sb, 'cms_published_config', DEFAULT_SITE_CMS_CONFIG);
     await setSettingJson(sb, 'cms_draft_config', published);
     return json({ draft: published, published, hasUnpublishedChanges: false });

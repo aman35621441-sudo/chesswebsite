@@ -313,17 +313,22 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
       sb.from('tournament_registrations').select('*').or(`user_id.eq.${id},email.eq.${email}`),
       sb.from('academy_waitlist').select('*').eq('email', email),
     ]);
+    const mappedPayments = (regs.data ?? []).map((r: Record<string, unknown>) => ({
+      id: r.id,
+      order_id: r.order_id,
+      tournament_id: r.tournament_id,
+      category_name: r.category_name ?? 'Open',
+      amount_inr: Number(r.entry_fee_inr ?? 0),
+      status: r.payment_status ?? 'pending_payment',
+      gateway: String(r.preferred_gateway ?? 'razorpay'),
+      created_at: r.created_at,
+    }));
     return json({
       player: ctx.sanitizeUser(player as Record<string, unknown>),
       registrations: regs.data ?? [],
-      payments: (regs.data ?? []).map((r: Record<string, unknown>) => ({
-        id: r.id,
-        orderId: r.order_id,
-        amountInr: Number(r.entry_fee_inr ?? 0),
-        paymentStatus: r.payment_status,
-        provider: r.preferred_gateway,
-        createdAt: r.created_at,
-      })),
+      transactions: mappedPayments,
+      payments: mappedPayments,
+      waitlist: wait.data ?? [],
       academyWaitlist: wait.data ?? [],
     });
   }

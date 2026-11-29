@@ -462,15 +462,15 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
                   { id: 'kyc', label: 'KYC & Admin Notes' },
                   {
                     id: 'registrations',
-                    label: `Tournaments (${history?.registrations.length ?? '…'})`,
+                    label: `Tournaments (${history?.registrations?.length ?? '…'})`,
                   },
                   {
                     id: 'payments',
-                    label: `Payments (${history?.transactions.length ?? '…'})`,
+                    label: `Payments (${history?.transactions?.length ?? '…'})`,
                   },
                   {
                     id: 'academy',
-                    label: `Courses / Waitlist (${history?.waitlist.length ?? '…'})`,
+                    label: `Courses / Waitlist (${history?.waitlist?.length ?? '…'})`,
                   },
                 ] as const
               ).map((tab) => (
@@ -575,10 +575,10 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
 
             {profileTab === 'registrations' && !loadingHistory && (
               <div className="mt-4 space-y-2.5 text-xs">
-                {(history?.registrations.length ?? 0) === 0 ? (
+                {(history?.registrations?.length ?? 0) === 0 ? (
                   <p className="text-zinc-400">No tournament registrations for this player.</p>
                 ) : (
-                  history!.registrations.map((r) => (
+                  (history?.registrations ?? []).map((r) => (
                     <div
                       key={r.id}
                       className="liquid-glass-subtle flex flex-wrap items-center justify-between gap-2 rounded-xl p-3"
@@ -604,10 +604,10 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
 
             {profileTab === 'payments' && !loadingHistory && (
               <div className="mt-4 space-y-2.5 text-xs">
-                {(history?.transactions.length ?? 0) === 0 ? (
+                {(history?.transactions?.length ?? 0) === 0 ? (
                   <p className="text-zinc-400">No ledger transactions found for this player.</p>
                 ) : (
-                  history!.transactions.map((tx) => (
+                  (history?.transactions ?? []).map((tx) => (
                     <div
                       key={tx.id}
                       className="liquid-glass-subtle flex flex-wrap items-center justify-between gap-2 rounded-xl p-3"
@@ -615,7 +615,7 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
                       <div>
                         <p className="font-semibold text-white">{tx.category_name}</p>
                         <p className="font-mono-id text-[10px] text-zinc-400">
-                          Order: {tx.order_id} • {tx.gateway.toUpperCase()}
+                          Order: {tx.order_id} • {(tx.gateway ?? 'razorpay').toUpperCase()}
                         </p>
                       </div>
                       <div className="text-right font-mono-id">
@@ -630,10 +630,10 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
 
             {profileTab === 'academy' && !loadingHistory && (
               <div className="mt-4 space-y-2.5 text-xs">
-                {(history?.waitlist.length ?? 0) === 0 ? (
+                {(history?.waitlist?.length ?? 0) === 0 ? (
                   <p className="text-zinc-400">No Academy enrollments or waitlist entries.</p>
                 ) : (
-                  history!.waitlist.map((w) => (
+                  (history?.waitlist ?? []).map((w) => (
                     <div
                       key={w.id}
                       className="liquid-glass-subtle flex items-center justify-between rounded-xl p-3"

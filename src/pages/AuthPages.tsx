@@ -1,0 +1,94 @@
+import { useNavigate, useLocation } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext';
+import { AuthModal } from '../components/AuthModal';
+import { AuthSession } from '../types/ckc';
+
+export function LoginPage() {
+  const { setSession } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const from = (location.state as { from?: { pathname?: string }; adminRedirect?: boolean } | null)?.from?.pathname ?? '/';
+  const isAdminRedirect = (location.state as { adminRedirect?: boolean } | null)?.adminRedirect;
+
+  const handleAuthenticated = (session: AuthSession) => {
+    setSession(session);
+    const hasStaffAccess =
+      session.user.role === 'admin' ||
+      (Array.isArray(session.user.panelPermissions) && session.user.panelPermissions.length > 0);
+    if (isAdminRedirect || hasStaffAccess) {
+      navigate('/admin', { replace: true });
+    } else {
+      navigate(from === '/login' ? '/profile' : from, { replace: true });
+    }
+  };
+
+  return (
+    <div className="flex min-h-[80vh] items-center justify-center px-4">
+      <AuthModal
+        isOpen={true}
+        initialMode="signin"
+        onClose={() => navigate('/', { replace: true })}
+        onAuthenticated={handleAuthenticated}
+      />
+    </div>
+  );
+}
+
+export function RegisterPage() {
+  const { setSession } = useAuth();
+  const navigate = useNavigate();
+
+  const handleAuthenticated = (session: AuthSession) => {
+    setSession(session);
+    navigate('/profile', { replace: true });
+  };
+
+  return (
+    <div className="flex min-h-[80vh] items-center justify-center px-4">
+      <AuthModal
+        isOpen={true}
+        initialMode="register"
+        onClose={() => navigate('/', { replace: true })}
+        onAuthenticated={handleAuthenticated}
+      />
+    </div>
+  );
+}
+
+export function ForgotPasswordPage() {
+  const { setSession } = useAuth();
+  const navigate = useNavigate();
+
+  return (
+    <div className="flex min-h-[80vh] items-center justify-center px-4">
+      <AuthModal
+        isOpen={true}
+        initialMode="forgot_step1"
+        onClose={() => navigate('/login', { replace: true })}
+        onAuthenticated={(session) => {
+          setSession(session);
+          navigate('/profile', { replace: true });
+        }}
+      />
+    </div>
+  );
+}
+
+export function ResetPasswordPage() {
+  const { setSession } = useAuth();
+  const navigate = useNavigate();
+
+  return (
+    <div className="flex min-h-[80vh] items-center justify-center px-4">
+      <AuthModal
+        isOpen={true}
+        initialMode="forgot_step3"
+        onClose={() => navigate('/login', { replace: true })}
+        onAuthenticated={(session) => {
+          setSession(session);
+          navigate('/profile', { replace: true });
+        }}
+      />
+    </div>
+  );
+}

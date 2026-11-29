@@ -82,6 +82,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
                   <img
                     src="/images/hero-chessboard.jpg"
                     alt="Monochrome chessboard and pieces in studio lighting"
+                    loading="lazy"
                     onError={(e) => {
                       (e.currentTarget as HTMLImageElement).src =
                         '/images/tournament-showcase.jpg';
@@ -153,6 +154,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
                   <img
                     src={card.imgSrc}
                     alt={card.title}
+                    loading="lazy"
                     onError={(e) => {
                       (e.currentTarget as HTMLImageElement).src = card.fallbackSrc;
                     }}

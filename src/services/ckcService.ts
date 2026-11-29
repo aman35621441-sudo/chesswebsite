@@ -86,6 +86,8 @@ export function hasStaffPanelAccess(user?: PlayerProfile | null): boolean {
   return Array.isArray(user.panelPermissions) && user.panelPermissions.length > 0;
 }
 
+const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '');
+
 async function apiRequest<T>(
   path: string,
   options: RequestInit = {}
@@ -99,7 +101,8 @@ async function apiRequest<T>(
     headers.set('Authorization', `Bearer ${session.token}`);
   }
 
-  const res = await fetch(path, {
+  const url = path.startsWith('http') ? path : `${API_BASE}${path}`;
+  const res = await fetch(url, {
     ...options,
     headers,
   });

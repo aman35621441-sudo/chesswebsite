@@ -70,6 +70,7 @@ export const TeamSection: React.FC = () => {
                     <img
                       src={m.photoUrl}
                       alt={m.fullName}
+                      loading="lazy"
                       className="h-full w-full object-cover"
                     />
                   ) : (

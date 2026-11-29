@@ -16,7 +16,7 @@ import { AuthSession } from '../types/ckc';
 
 interface AuthModalProps {
   isOpen: boolean;
-  initialMode: 'signin' | 'register';
+  initialMode: 'signin' | 'register' | 'forgot_step1' | 'forgot_step3';
   onClose: () => void;
   onAuthenticated: (session: AuthSession) => void;
 }

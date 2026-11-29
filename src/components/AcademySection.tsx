@@ -46,6 +46,7 @@ export const AcademySection: React.FC<AcademySectionProps> = ({
               <img
                 src="/images/academy-bg.jpg"
                 alt="Chess clock and pieces on monochrome study table"
+                loading="lazy"
                 onError={(e) => {
                   (e.currentTarget as HTMLImageElement).src =
                     '/images/academy-bright-board.jpg';

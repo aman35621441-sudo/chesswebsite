@@ -119,6 +119,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
               <img
                 src="/images/playerid-bg.jpg"
                 alt="Monochrome metallic chess knight silhouette"
+                loading="lazy"
                 className="aspect-[16/10] w-full rounded-xl object-cover grayscale contrast-125"
               />
             </div>

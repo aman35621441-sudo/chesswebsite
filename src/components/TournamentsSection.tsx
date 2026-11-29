@@ -105,6 +105,7 @@ export const TournamentsSection: React.FC<TournamentsSectionProps> = ({
                 <img
                   src={posterImage}
                   alt={`${tournament.title} showcase`}
+                  loading="lazy"
                   onError={(e) => {
                     (e.currentTarget as HTMLImageElement).src =
                       '/images/tournament-showcase.jpg';

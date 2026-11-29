@@ -208,3 +208,32 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #71717a;
 }
+
+/* Mobile 60fps Performance Optimization: reduce heavy GPU blur & pause background orb loops */
+@media (max-width: 768px) {
+  .liquid-glass,
+  .liquid-glass-subtle,
+  .liquid-glass-modal,
+  .editorial-taupe-frame {
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  }
+
+  .animate-chrome-a,
+  .animate-chrome-b,
+  .animate-chess-float,
+  .bg-chess-motion-grid {
+    animation: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-chrome-a,
+  .animate-chrome-b,
+  .animate-chess-float,
+  .bg-chess-motion-grid,
+  .animate-marquee {
+    animation: none !important;
+  }
+}

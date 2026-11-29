@@ -1595,7 +1595,7 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
       target_mailbox: String(b.targetMailbox ?? 'business@chessknightclub.in'),
       message: String(b.message ?? '').trim(),
       status: 'open',
-      mail_status: 'stored_db',
+      mail_status: 'pending',
       created_at: nowIso,
     });
     if (error) return json({ error: error.message }, 400);

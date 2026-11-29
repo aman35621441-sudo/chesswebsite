@@ -1317,7 +1317,6 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
         coach_user_id: b.coachUserId ? String(b.coachUserId) : null,
         schedule_text: String(b.scheduleText ?? 'Mon / Wed / Fri • 6:00 PM IST'),
         start_date: b.startDate ? String(b.startDate) : null,
-        end_date: b.endDate ? String(b.endDate) : null,
         max_seats: Number(b.maxSeats ?? 20),
         status: String(b.status ?? 'active'),
         rtmp_ingest_url: String(b.rtmpIngestUrl ?? 'rtmp://live.chessknightclub.in/live'),

@@ -20,4 +20,22 @@ export default defineConfig({
       },
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          // Core React runtime
+          'vendor-react': ['react', 'react-dom'],
+          // Router
+          'vendor-router': ['react-router-dom'],
+          // Icons
+          'vendor-icons': ['lucide-react'],
+          // Supabase
+          'vendor-supabase': ['@supabase/supabase-js'],
+        },
+      },
+    },
+    // Raise chunk size warning threshold (1600KB JS is from admin views)
+    chunkSizeWarningLimit: 2000,
+  },
 });

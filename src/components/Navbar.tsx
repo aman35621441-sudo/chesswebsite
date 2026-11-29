@@ -38,7 +38,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const navLinks = siteConfig.navigation.filter((item) => item.visible);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-white/12 bg-black/45 backdrop-blur-2xl">
+    <header className="sticky top-0 z-50 border-b border-white/12 bg-black/75 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
         {/* Brand */}
         <Link

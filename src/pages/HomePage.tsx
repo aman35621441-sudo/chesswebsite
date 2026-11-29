@@ -1,18 +1,32 @@
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { HeroSection } from '../components/HeroSection';
 import { MarqueeStrip } from '../components/MarqueeStrip';
 import { AboutSection } from '../components/AboutSection';
-import { TournamentsSection } from '../components/TournamentsSection';
-import { AcademySection } from '../components/AcademySection';
-import { TeamSection } from '../components/TeamSection';
-import { PlayerIdSection } from '../components/PlayerIdSection';
-import { AnnouncementsSection } from '../components/AnnouncementsSection';
-import { ContactSection } from '../components/ContactSection';
-import { useEffect, useState } from 'react';
+import { LazySection } from '../components/LazySection';
 import { ckcService } from '../services/ckcService';
 import { ManagedTournament, TournamentDetails, InquiryCategory } from '../types/ckc';
 import { MIND_MASTERS_SEASON_2 } from '../data/clubData';
 import type { MainLayoutContext } from '../types/layoutContext';
+
+const TournamentsSection = lazy(() =>
+  import('../components/TournamentsSection').then((m) => ({ default: m.TournamentsSection }))
+);
+const AcademySection = lazy(() =>
+  import('../components/AcademySection').then((m) => ({ default: m.AcademySection }))
+);
+const TeamSection = lazy(() =>
+  import('../components/TeamSection').then((m) => ({ default: m.TeamSection }))
+);
+const PlayerIdSection = lazy(() =>
+  import('../components/PlayerIdSection').then((m) => ({ default: m.PlayerIdSection }))
+);
+const AnnouncementsSection = lazy(() =>
+  import('../components/AnnouncementsSection').then((m) => ({ default: m.AnnouncementsSection }))
+);
+const ContactSection = lazy(() =>
+  import('../components/ContactSection').then((m) => ({ default: m.ContactSection }))
+);
 
 function toTournamentDetails(m: ManagedTournament): TournamentDetails {
   const categorySum = m.categories.reduce((sum, c) => sum + c.categoryPrizePoolInr, 0);
@@ -100,26 +114,46 @@ export function HomePage() {
       {siteConfig.sections.showAbout && <AboutSection siteConfig={siteConfig} />}
 
       {siteConfig.sections.showTournaments && (
-        <TournamentsSection
-          tournament={featuredTournament}
-          featuredMeta={featuredManaged}
-          additionalTournaments={additionalTournaments}
-          onOpenRegister={onOpenTournamentRegister}
-        />
+        <LazySection minHeight="420px" id="tournaments-lazy">
+          <Suspense fallback={null}>
+            <TournamentsSection
+              tournament={featuredTournament}
+              featuredMeta={featuredManaged}
+              additionalTournaments={additionalTournaments}
+              onOpenRegister={onOpenTournamentRegister}
+            />
+          </Suspense>
+        </LazySection>
       )}
 
       {siteConfig.sections.showAcademy && (
-        <AcademySection onSelectInquiryShortcut={handleSelectInquiryShortcut} />
+        <LazySection minHeight="380px" id="academy-lazy">
+          <Suspense fallback={null}>
+            <AcademySection onSelectInquiryShortcut={handleSelectInquiryShortcut} />
+          </Suspense>
+        </LazySection>
       )}
 
-      <TeamSection />
+      <LazySection minHeight="340px" id="team-lazy">
+        <Suspense fallback={null}>
+          <TeamSection />
+        </Suspense>
+      </LazySection>
 
       {siteConfig.sections.showPlayerId && (
-        <PlayerIdSection session={session} onOpenAuth={onOpenAuth} />
+        <LazySection minHeight="340px" id="playerid-lazy">
+          <Suspense fallback={null}>
+            <PlayerIdSection session={session} onOpenAuth={onOpenAuth} />
+          </Suspense>
+        </LazySection>
       )}
 
       {siteConfig.sections.showAnnouncements && (
-        <AnnouncementsSection refreshKey={announcementsKey} />
+        <LazySection minHeight="280px" id="announcements-lazy">
+          <Suspense fallback={null}>
+            <AnnouncementsSection refreshKey={announcementsKey} />
+          </Suspense>
+        </LazySection>
       )}
 
       {/* Sponsors & FAQs */}
@@ -165,10 +199,14 @@ export function HomePage() {
       )}
 
       {siteConfig.sections.showContact && (
-        <ContactSection
-          presetCategory={inquiryPreset.category}
-          presetMessage={inquiryPreset.message}
-        />
+        <LazySection minHeight="360px" id="contact-lazy">
+          <Suspense fallback={null}>
+            <ContactSection
+              presetCategory={inquiryPreset.category}
+              presetMessage={inquiryPreset.message}
+            />
+          </Suspense>
+        </LazySection>
       )}
     </>
   );

@@ -1,58 +1,45 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
 import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
-import { AuthModal } from '../components/AuthModal';
-import { PolicyModal } from '../components/PolicyModal';
-import { PlayerPortalModal } from '../components/PlayerPortalModal';
-import { TournamentRegisterModal } from '../components/TournamentRegisterModal';
 import { useAuth } from '../contexts/AuthContext';
 import { useSiteConfig } from '../contexts/SiteConfigContext';
+import { getAccountsUrl, getAdminUrl, isProductionHost } from '../lib/domains';
 import { PolicyDocument, TournamentDetails } from '../types/ckc';
 
-// Global background — shared by all public pages
+const AuthModal = lazy(() =>
+  import('../components/AuthModal').then((m) => ({ default: m.AuthModal }))
+);
+const PolicyModal = lazy(() =>
+  import('../components/PolicyModal').then((m) => ({ default: m.PolicyModal }))
+);
+const PlayerPortalModal = lazy(() =>
+  import('../components/PlayerPortalModal').then((m) => ({ default: m.PlayerPortalModal }))
+);
+const TournamentRegisterModal = lazy(() =>
+  import('../components/TournamentRegisterModal').then((m) => ({ default: m.TournamentRegisterModal }))
+);
+
+// Global background — GPU-lightweight static backdrop (no continuous full-screen repaints)
 function GlobalBackground() {
   return (
     <div
       className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-black"
       aria-hidden="true"
     >
-      <div className="bg-chess-motion-grid absolute inset-0 opacity-65" />
-      <img
-        src="/images/playerid-bg.jpg"
-        alt=""
-        loading="lazy"
-        className="animate-chrome-b absolute inset-0 h-full w-full object-cover opacity-30 grayscale contrast-150"
-      />
+      <div className="bg-chess-motion-grid absolute inset-0 opacity-60" />
       <div
-        className="animate-chrome-a absolute -left-24 top-[-8%] h-[460px] w-[460px] rounded-full opacity-55 blur-[70px]"
+        className="absolute inset-0 opacity-70"
         style={{
           background:
-            'radial-gradient(circle at 35% 35%, rgba(255,255,255,0.85) 0%, rgba(161,161,170,0.35) 38%, rgba(24,24,27,0.05) 72%, transparent 80%)',
+            'radial-gradient(circle at 12% 10%, rgba(255,255,255,0.09) 0%, transparent 42%), radial-gradient(circle at 86% 32%, rgba(212,175,55,0.07) 0%, transparent 40%), radial-gradient(circle at 42% 88%, rgba(255,255,255,0.06) 0%, transparent 45%)',
         }}
       />
-      <div
-        className="animate-chrome-b absolute -right-20 top-[24%] h-[520px] w-[520px] rounded-full opacity-50 blur-[80px]"
-        style={{
-          background:
-            'radial-gradient(circle at 60% 40%, rgba(255,255,255,0.8) 0%, rgba(212,212,216,0.28) 40%, transparent 74%)',
-        }}
-      />
-      <div
-        className="animate-chrome-a absolute bottom-[-10%] left-[28%] h-[440px] w-[440px] rounded-full opacity-45 blur-[85px]"
-        style={{
-          background:
-            'radial-gradient(circle, rgba(255,255,255,0.75) 0%, rgba(113,113,122,0.25) 45%, transparent 75%)',
-        }}
-      />
-      <div className="animate-chess-float absolute right-[8%] top-[12%] select-none text-[180px] leading-none text-white/[0.08] blur-[1px] sm:text-[260px]">
+      <div className="absolute right-[8%] top-[12%] select-none text-[180px] leading-none text-white/[0.04] sm:text-[260px]">
         ♘
       </div>
-      <div className="animate-chrome-b absolute left-[6%] top-[52%] select-none text-[160px] leading-none text-white/[0.06] blur-[2px] sm:text-[230px]">
+      <div className="absolute left-[6%] top-[52%] select-none text-[160px] leading-none text-white/[0.03] sm:text-[230px]">
         ♔
-      </div>
-      <div className="animate-chrome-a absolute bottom-[8%] right-[14%] select-none text-[140px] leading-none text-white/[0.07] blur-[1.5px] sm:text-[200px]">
-        ♕
       </div>
     </div>
   );
@@ -106,9 +93,28 @@ export function MainLayout() {
         <Navbar
           session={session}
           siteConfig={siteConfig}
-          onOpenAuth={(mode) => navigate(mode === 'signin' ? '/login' : '/register')}
-          onOpenAdminPanel={() => navigate('/admin')}
-          onOpenPlayerPortal={() => navigate('/profile')}
+          onOpenAuth={(mode) => {
+            const target = mode === 'signin' ? '/login' : '/register';
+            if (isProductionHost()) {
+              window.location.href = getAccountsUrl(target);
+            } else {
+              navigate(target);
+            }
+          }}
+          onOpenAdminPanel={() => {
+            if (isProductionHost()) {
+              window.location.href = getAdminUrl('/');
+            } else {
+              navigate('/admin');
+            }
+          }}
+          onOpenPlayerPortal={() => {
+            if (isProductionHost()) {
+              window.location.href = getAccountsUrl('/dashboard');
+            } else {
+              navigate('/profile');
+            }
+          }}
           onSignOut={signOut}
         />
 
@@ -140,32 +146,47 @@ export function MainLayout() {
         onAuthenticated={handleAuthenticated}
       />
 
-      <TournamentRegisterModal
-        isOpen={regModalState.isOpen}
-        initialCategoryId={regModalState.categoryId}
-        tournament={regModalState.tournament}
-        session={session}
-        onClose={() => setRegModalState((p) => ({ ...p, isOpen: false }))}
-      />
+      <Suspense fallback={null}>
+        {authModalState.isOpen && (
+          <AuthModal
+            isOpen={authModalState.isOpen}
+            initialMode={authModalState.mode}
+            onClose={() => setAuthModalState((p) => ({ ...p, isOpen: false }))}
+            onAuthenticated={handleAuthenticated}
+          />
+        )}
 
-      <PolicyModal
-        policyId={policyModalId}
-        onClose={() => setPolicyModalId(null)}
-      />
+        {regModalState.isOpen && (
+          <TournamentRegisterModal
+            isOpen={regModalState.isOpen}
+            initialCategoryId={regModalState.categoryId}
+            tournament={regModalState.tournament}
+            session={session}
+            onClose={() => setRegModalState((p) => ({ ...p, isOpen: false }))}
+          />
+        )}
 
-      {session && (
-        <PlayerPortalModal
-          isOpen={isPlayerPortalOpen}
-          session={session}
-          onClose={() => setIsPlayerPortalOpen(false)}
-          onSignOut={signOut}
-          onOpenTournamentRegister={(tournamentId, categoryId) => {
-            setIsPlayerPortalOpen(false);
-            setRegModalState({ isOpen: true, tournamentId, categoryId });
-          }}
-          onSessionUpdated={(next) => setSession(next)}
-        />
-      )}
+        {policyModalId && (
+          <PolicyModal
+            policyId={policyModalId}
+            onClose={() => setPolicyModalId(null)}
+          />
+        )}
+
+        {session && isPlayerPortalOpen && (
+          <PlayerPortalModal
+            isOpen={isPlayerPortalOpen}
+            session={session}
+            onClose={() => setIsPlayerPortalOpen(false)}
+            onSignOut={signOut}
+            onOpenTournamentRegister={(tournamentId, categoryId) => {
+              setIsPlayerPortalOpen(false);
+              setRegModalState({ isOpen: true, tournamentId, categoryId });
+            }}
+            onSessionUpdated={(next) => setSession(next)}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }

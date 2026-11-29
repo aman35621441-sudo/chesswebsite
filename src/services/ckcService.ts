@@ -88,6 +88,31 @@ export function hasStaffPanelAccess(user?: PlayerProfile | null): boolean {
 
 const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '');
 
+const GET_CACHE = new Map<string, { expiresAt: number; data: unknown }>();
+const IN_FLIGHT_GET = new Map<string, Promise<unknown>>();
+
+async function cachedGet<T>(key: string, fetcher: () => Promise<T>, ttlMs = 60_000): Promise<T> {
+  const now = Date.now();
+  const cached = GET_CACHE.get(key);
+  if (cached && cached.expiresAt > now) {
+    return cached.data as T;
+  }
+  const existingFlight = IN_FLIGHT_GET.get(key);
+  if (existingFlight) {
+    return existingFlight as Promise<T>;
+  }
+  const promise = fetcher()
+    .then((data) => {
+      GET_CACHE.set(key, { expiresAt: Date.now() + ttlMs, data });
+      return data;
+    })
+    .finally(() => {
+      IN_FLIGHT_GET.delete(key);
+    });
+  IN_FLIGHT_GET.set(key, promise);
+  return promise;
+}
+
 async function apiRequest<T>(
   path: string,
   options: RequestInit = {}
@@ -103,6 +128,7 @@ async function apiRequest<T>(
 
   const url = path.startsWith('http') ? path : `${API_BASE}${path}`;
   const res = await fetch(url, {
+    credentials: 'include',
     ...options,
     headers,
   });
@@ -125,21 +151,29 @@ export const ckcService = {
 
   async refreshSession(): Promise<AuthSession | null> {
     const existing = ckcService.getSession();
-    if (!existing?.token) return null;
     try {
       const data = await apiRequest<{
         mode: 'live_backend';
+        token?: string;
         user: AuthSession['user'];
       }>('/api/auth/me');
+      const token = data.token || existing?.token || '';
+      if (!token) return null;
       const updated: AuthSession = {
         mode: 'live_backend',
-        token: existing.token,
+        token,
         user: data.user,
       };
       safeWriteJson(STORAGE_KEYS.session, updated);
       return updated;
     } catch {
-      ckcService.signOut();
+      if (existing?.token) {
+        try {
+          window.localStorage.removeItem(STORAGE_KEYS.session);
+        } catch {
+          // Ignore
+        }
+      }
       return null;
     }
   },
@@ -244,6 +278,14 @@ export const ckcService = {
     } catch {
       // Ignore
     }
+    try {
+      void fetch(`${API_BASE}/api/auth/logout`, {
+        method: 'POST',
+        credentials: 'include',
+      }).catch(() => {});
+    } catch {
+      // Ignore
+    }
   },
 
   async verifyPlayerId(ckcPlayerId: string): Promise<PlayerVerificationResponse> {
@@ -273,15 +315,37 @@ export const ckcService = {
   },
 
   async getPublicTournaments(): Promise<ManagedTournament[]> {
-    const data = await apiRequest<{ tournaments: ManagedTournament[] }>(
-      '/api/tournaments'
-    );
-    return data.tournaments;
+    return cachedGet('public_tournaments', async () => {
+      const data = await apiRequest<{ tournaments: ManagedTournament[] }>(
+        '/api/tournaments'
+      );
+      return data.tournaments;
+    }, 45_000);
   },
 
   async getPublicSiteConfig(): Promise<SiteCmsConfig> {
-    const data = await apiRequest<{ config: SiteCmsConfig }>('/api/site-config');
-    return data.config;
+    return cachedGet('public_site_config', async () => {
+      const data = await apiRequest<{ config: SiteCmsConfig }>('/api/site-config');
+      return data.config;
+    }, 60_000);
+  },
+
+  async getPublicRankings(page = 1, limit = 25): Promise<{
+    rankings: Array<{
+      rank: number;
+      ckcPlayerId: string;
+      fullName: string;
+      district: string;
+      state: string;
+      fideRating: number | null;
+    }>;
+    page: number;
+    limit: number;
+    total: number;
+  }> {
+    return cachedGet(`public_rankings_${page}_${limit}`, () =>
+      apiRequest(`/api/rankings?page=${page}&limit=${limit}`)
+    , 60_000);
   },
 
   async getPublicTournamentResults(tournamentId: string): Promise<TournamentResultRecord[]> {

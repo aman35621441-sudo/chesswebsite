@@ -185,9 +185,42 @@ function formatWelcomeEmail(playerName: string, ckcPlayerId: string, email: stri
   return { subject, text, html };
 }
 
+function readCookie(request: Request, name: string): string {
+  const cookieHeader = request.headers.get('Cookie') || '';
+  if (!cookieHeader) return '';
+  for (const part of cookieHeader.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    const k = part.slice(0, idx).trim();
+    if (k === name) {
+      return decodeURIComponent(part.slice(idx + 1).trim());
+    }
+  }
+  return '';
+}
+
+function buildSessionCookie(token: string, maxAgeSeconds: number, request: Request): string {
+  const host = new URL(request.url).hostname.toLowerCase();
+  const isProd = host === 'chessknightclub.in' || host.endsWith('.chessknightclub.in');
+  const domainPart = isProd ? '; Domain=.chessknightclub.in' : '';
+  const securePart = isProd || new URL(request.url).protocol === 'https:' ? '; Secure' : '';
+  return `ckc_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSeconds}${domainPart}${securePart}`;
+}
+
+function jsonWithCookie(data: unknown, cookie: string, status = 200): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      'Content-Type': 'application/json',
+      'Set-Cookie': cookie,
+    },
+  });
+}
+
 async function getAuthUser(request: Request, env: Env) {
   const auth = request.headers.get('Authorization') || '';
-  const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+  const bearer = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+  const token = bearer || readCookie(request, 'ckc_session');
   if (!token) return null;
   const payload = verifyJwt<{ sub: string; email: string; role: string; panelPermissions?: string[]; ckcPlayerId?: string }>(token, getJwtSecret(env));
   if (!payload) return null;
@@ -841,6 +874,29 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
     });
   }
 
+  // Public Paginated Player Rankings (minimal public columns only)
+  if (path === '/api/rankings' && method === 'GET') {
+    const page = Math.max(1, Number(url.searchParams.get('page') ?? 1));
+    const limit = Math.min(50, Math.max(10, Number(url.searchParams.get('limit') ?? 25)));
+    const offset = (page - 1) * limit;
+    const { data, count } = await sb
+      .from('users')
+      .select('ckc_player_id, full_name, district, state, fide_rating', { count: 'exact' })
+      .eq('role', 'player')
+      .eq('is_active', true)
+      .order('fide_rating', { ascending: false, nullsFirst: false })
+      .range(offset, offset + limit - 1);
+    const rankings = (data ?? []).map((r: Record<string, unknown>, idx: number) => ({
+      rank: offset + idx + 1,
+      ckcPlayerId: String(r.ckc_player_id ?? ''),
+      fullName: String(r.full_name ?? ''),
+      district: String(r.district ?? ''),
+      state: String(r.state ?? ''),
+      fideRating: r.fide_rating ? Number(r.fide_rating) : null,
+    }));
+    return json({ rankings, page, limit, total: count ?? rankings.length });
+  }
+
   // Auth: Register Send OTP
   if (path === '/api/auth/register/send-otp' && method === 'POST') {
     const body = (await request.json().catch(() => ({}))) as { email?: string };
@@ -980,7 +1036,8 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
     await sendZohoSmtpWorker(smtp, { to: email, ...formatWelcomeEmail(fullName, ckcPlayerId, email) }).catch(() => undefined);
 
     const token = signJwt({ sub: userId, email, role: 'player', ckcPlayerId }, jwtSecret, 60 * 60 * 24 * 7);
-    return json({ mode: 'live_backend', storageEngine: 'supabase_postgres', token, user: sanitizeUser(row) }, 201);
+    const cookie = buildSessionCookie(token, 60 * 60 * 24 * 7, request);
+    return jsonWithCookie({ mode: 'live_backend', storageEngine: 'supabase_postgres', token, user: sanitizeUser(row) }, cookie, 201);
   }
 
   // Auth: Login
@@ -1001,7 +1058,14 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
     }
     const user = sanitizeUser(row);
     const token = signJwt({ sub: user.id, email: user.email, role: user.role, panelPermissions: user.panelPermissions, ckcPlayerId: user.ckcPlayerId }, jwtSecret, 60 * 60 * 24 * 7);
-    return json({ mode: 'live_backend', storageEngine: 'supabase_postgres', token, user });
+    const cookie = buildSessionCookie(token, 60 * 60 * 24 * 7, request);
+    return jsonWithCookie({ mode: 'live_backend', storageEngine: 'supabase_postgres', token, user }, cookie, 200);
+  }
+
+  // Auth: Logout
+  if (path === '/api/auth/logout' && method === 'POST') {
+    const cookie = buildSessionCookie('', 0, request);
+    return jsonWithCookie({ ok: true }, cookie, 200);
   }
 
   // Auth: Me
@@ -1010,7 +1074,10 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
     if (!auth) return json({ error: 'Authentication required.' }, 401);
     const { data: row } = await sb.from('users').select('*').eq('id', auth.sub).maybeSingle();
     if (!row) return json({ error: 'User not found.' }, 404);
-    return json({ mode: 'live_backend', storageEngine: 'supabase_postgres', user: sanitizeUser(row as Record<string, unknown>) });
+    const user = sanitizeUser(row as Record<string, unknown>);
+    const bearer = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
+    const activeToken = bearer || readCookie(request, 'ckc_session');
+    return json({ mode: 'live_backend', storageEngine: 'supabase_postgres', token: activeToken, user });
   }
 
   // Forgot Password: Send OTP
@@ -1721,9 +1788,70 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
   return json({ error: `Endpoint ${method} ${path} is not available on Cloudflare Worker without BACKEND_ORIGIN.` }, 404);
 }
 
+const ALLOWED_ORIGINS = new Set([
+  'https://chessknightclub.in',
+  'https://www.chessknightclub.in',
+  'https://accounts.chessknightclub.in',
+  'https://admin.chessknightclub.in',
+]);
+
+function applyCors(response: Response, request: Request): Response {
+  const origin = request.headers.get('Origin');
+  if (!origin || !ALLOWED_ORIGINS.has(origin)) return response;
+  const headers = new Headers(response.headers);
+  headers.set('Access-Control-Allow-Origin', origin);
+  headers.set('Access-Control-Allow-Credentials', 'true');
+  headers.set('Vary', 'Origin');
+  return new Response(response.body, { status: response.status, headers });
+}
+
+function withSecurityHeaders(response: Response, extraHeaders?: Record<string, string>): Response {
+  const headers = new Headers(response.headers);
+  headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('X-Frame-Options', 'SAMEORIGIN');
+  headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  if (extraHeaders) {
+    for (const [k, v] of Object.entries(extraHeaders)) {
+      headers.set(k, v);
+    }
+  }
+  return new Response(response.body, { status: response.status, headers });
+}
+
+function resolveAppType(url: URL): 'landing' | 'public' | 'accounts' | 'admin' {
+  const host = url.hostname.toLowerCase();
+  if (host === 'chessknightclub.in') return 'landing';
+  if (host === 'accounts.chessknightclub.in') return 'accounts';
+  if (host === 'admin.chessknightclub.in') return 'admin';
+  if (host === 'www.chessknightclub.in') return 'public';
+  const appOverride = url.searchParams.get('app');
+  if (appOverride === 'landing' || appOverride === 'accounts' || appOverride === 'admin' || appOverride === 'public') {
+    return appOverride;
+  }
+  if (url.pathname === '/admin' || url.pathname.startsWith('/admin/')) return 'admin';
+  return 'public';
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+
+    if (request.method === 'OPTIONS' && url.pathname.startsWith('/api/')) {
+      const origin = request.headers.get('Origin') || '';
+      if (ALLOWED_ORIGINS.has(origin)) {
+        return new Response(null, {
+          status: 204,
+          headers: {
+            'Access-Control-Allow-Origin': origin,
+            'Access-Control-Allow-Credentials': 'true',
+            'Access-Control-Allow-Methods': 'GET, POST, PATCH, PUT, DELETE, OPTIONS',
+            'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+            'Access-Control-Max-Age': '86400',
+          },
+        });
+      }
+    }
 
     if (url.pathname.startsWith('/api/')) {
       const backendOrigin = (env.BACKEND_ORIGIN ?? '').trim().replace(/\/+$/, '');
@@ -1742,19 +1870,102 @@ export default {
         if (request.method !== 'GET' && request.method !== 'HEAD') {
           init.body = request.body;
         }
-        return fetch(targetUrl, init);
+        return applyCors(await fetch(targetUrl, init), request);
       }
 
       try {
-        return await handleApi(request, env);
+        return applyCors(await handleApi(request, env), request);
       } catch (err) {
-        return json(
-          { error: err instanceof Error ? err.message : 'Cloudflare Worker API error.' },
-          500
+        return applyCors(
+          json(
+            { error: err instanceof Error ? err.message : 'Cloudflare Worker API error.' },
+            500
+          ),
+          request
         );
       }
     }
 
-    return env.ASSETS.fetch(request);
+    const appType = resolveAppType(url);
+
+    // Domain-specific robots.txt
+    if (url.pathname === '/robots.txt') {
+      if (appType === 'accounts' || appType === 'admin') {
+        return new Response('User-agent: *\nDisallow: /\n', {
+          headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
+        });
+      }
+      if (appType === 'landing') {
+        return new Response(
+          'User-agent: *\nAllow: /\nSitemap: https://chessknightclub.in/sitemap.xml\n',
+          { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } }
+        );
+      }
+      return new Response(
+        'User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /profile\nSitemap: https://www.chessknightclub.in/sitemap.xml\n',
+        { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } }
+      );
+    }
+
+    // Domain-specific sitemap.xml
+    if (url.pathname === '/sitemap.xml') {
+      if (appType === 'accounts' || appType === 'admin') {
+        return new Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>', {
+          headers: { 'Content-Type': 'application/xml; charset=utf-8' },
+        });
+      }
+      if (appType === 'landing') {
+        return new Response(
+          '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://chessknightclub.in/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url></urlset>',
+          { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } }
+        );
+      }
+      const publicPaths = [
+        '/', '/about', '/events', '/tournaments', '/past-events', '/academy',
+        '/coaches', '/rankings', '/news', '/gallery', '/community',
+        '/sponsorship', '/partnerships', '/contact', '/faq', '/terms', '/privacy',
+      ];
+      const urlsXml = publicPaths
+        .map((p) => `<url><loc>https://www.chessknightclub.in${p}</loc><changefreq>weekly</changefreq><priority>${p === '/' ? '1.0' : '0.8'}</priority></url>`)
+        .join('');
+      return new Response(
+        `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urlsXml}</urlset>`,
+        { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } }
+      );
+    }
+
+    // Direct static files (/assets/*, /images/*, etc.)
+    const hasFileExt = /\.[a-zA-Z0-9]{2,8}$/.test(url.pathname) && !url.pathname.endsWith('.html');
+    if (hasFileExt) {
+      const assetRes = await env.ASSETS.fetch(request);
+      if (url.pathname.startsWith('/assets/')) {
+        return withSecurityHeaders(assetRes, { 'Cache-Control': 'public, max-age=31536000, immutable' });
+      }
+      if (url.pathname.startsWith('/images/')) {
+        return withSecurityHeaders(assetRes, { 'Cache-Control': 'public, max-age=604800' });
+      }
+      return withSecurityHeaders(assetRes);
+    }
+
+    // Host-based HTML entrypoint routing
+    const entryMap: Record<typeof appType, string> = {
+      landing: '/landing.html',
+      public: '/index.html',
+      accounts: '/accounts.html',
+      admin: '/admin.html',
+    };
+    const targetHtml = entryMap[appType];
+    const htmlReq = new Request(new URL(targetHtml, request.url).toString(), {
+      method: 'GET',
+      headers: request.headers,
+    });
+    const htmlRes = await env.ASSETS.fetch(htmlReq);
+    const extra: Record<string, string> = {
+      'Cache-Control': 'public, max-age=60, must-revalidate',
+    };
+    if (appType === 'accounts' || appType === 'admin') {
+      extra['X-Robots-Tag'] = 'noindex, nofollow';
+    }
+    return withSecurityHeaders(htmlRes, extra);
   },
 };

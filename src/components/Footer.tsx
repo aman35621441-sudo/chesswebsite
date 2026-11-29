@@ -16,7 +16,7 @@ export const Footer: React.FC<FooterProps> = ({
 }) => {
   const footerNav = siteConfig.navigation.filter((n) => n.visible);
   return (
-    <footer className="border-t border-white/10 bg-black/55 pb-10 pt-14 text-zinc-400 backdrop-blur-2xl">
+    <footer className="border-t border-white/10 bg-black/75 pb-10 pt-14 text-zinc-400 backdrop-blur-md">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-10 border-b border-white/10 pb-10 md:grid-cols-12">
           {/* Brand */}

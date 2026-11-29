@@ -1,6 +1,7 @@
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { AuthModal } from '../components/AuthModal';
+import { getAdminUrl, isProductionHost } from '../lib/domains';
 import { AuthSession } from '../types/ckc';
 
 export function LoginPage() {
@@ -14,11 +15,16 @@ export function LoginPage() {
     setSession(session);
     const hasStaffAccess =
       session.user.role === 'admin' ||
+      session.user.role !== 'player' ||
       (Array.isArray(session.user.panelPermissions) && session.user.panelPermissions.length > 0);
     if (isAdminRedirect || hasStaffAccess) {
-      navigate('/admin', { replace: true });
+      if (isProductionHost() && window.location.hostname !== 'admin.chessknightclub.in') {
+        window.location.href = getAdminUrl('/');
+      } else {
+        navigate(window.location.hostname === 'admin.chessknightclub.in' ? '/' : '/admin', { replace: true });
+      }
     } else {
-      navigate(from === '/login' ? '/profile' : from, { replace: true });
+      navigate(from === '/login' || from === '/' ? '/profile' : from, { replace: true });
     }
   };
 

@@ -4,6 +4,7 @@ import { AuthSession } from '../types/ckc';
 
 interface AuthContextValue {
   session: AuthSession | null;
+  authReady: boolean;
   setSession: (s: AuthSession | null) => void;
   signOut: () => void;
   isAdmin: boolean;
@@ -17,19 +18,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSessionState] = useState<AuthSession | null>(() =>
     ckcService.getSession()
   );
+  const [authReady, setAuthReady] = useState<boolean>(() => Boolean(ckcService.getSession()));
 
   const setSession = useCallback((s: AuthSession | null) => {
     setSessionState(s);
+    setAuthReady(true);
   }, []);
 
   const signOut = useCallback(() => {
     ckcService.signOut();
     setSessionState(null);
+    setAuthReady(true);
   }, []);
 
   const refreshSession = useCallback(async () => {
-    const refreshed = await ckcService.refreshSession();
-    setSessionState(refreshed);
+    try {
+      const refreshed = await ckcService.refreshSession();
+      setSessionState(refreshed);
+    } finally {
+      setAuthReady(true);
+    }
   }, []);
 
   useEffect(() => {
@@ -40,7 +48,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const isStaff = !!session && hasStaffPanelAccess(session.user);
 
   return (
-    <AuthContext.Provider value={{ session, setSession, signOut, isAdmin, isStaff, refreshSession }}>
+    <AuthContext.Provider value={{ session, authReady, setSession, signOut, isAdmin, isStaff, refreshSession }}>
       {children}
     </AuthContext.Provider>
   );

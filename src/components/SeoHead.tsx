@@ -76,7 +76,7 @@ export function SeoHead({
         name: 'Chess Knight Club',
         alternateName: 'CKC',
         url: 'https://www.chessknightclub.in',
-        logo: 'https://www.chessknightclub.in/favicon.svg',
+        logo: 'https://www.chessknightclub.in/images/ckc-logo.jpg',
         email: 'business@chessknightclub.in',
         address: {
           '@type': 'PostalAddress',

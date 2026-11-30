@@ -148,7 +148,7 @@ export function BlogDetailPage() {
           publisher: {
             '@type': 'Organization',
             name: 'Chess Knight Club',
-            logo: { '@type': 'ImageObject', url: 'https://www.chessknightclub.in/favicon.svg' },
+            logo: { '@type': 'ImageObject', url: 'https://www.chessknightclub.in/images/ckc-logo.jpg' },
           },
           mainEntityOfPage: canonical,
         }}

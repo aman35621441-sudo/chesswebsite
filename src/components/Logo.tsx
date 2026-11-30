@@ -10,7 +10,7 @@ interface CkcLogoProps {
   size?: 'sm' | 'md' | 'lg';
 }
 
-const DEFAULT_CUSTOM_LOGO_PATH = '/images/ckc-logo.png';
+const DEFAULT_CUSTOM_LOGO_PATH = '/images/ckc-logo.jpg';
 
 export const CkcLogo: React.FC<CkcLogoProps> = ({
   customLogoSrc = DEFAULT_CUSTOM_LOGO_PATH,
@@ -27,7 +27,7 @@ export const CkcLogo: React.FC<CkcLogoProps> = ({
         src={customLogoSrc}
         alt="Chess Knight Club emblem"
         onError={() => setCustomFailed(true)}
-        className={`${dimensions} rounded-full object-contain border border-white/25 bg-black/60 p-1 shadow-sm`}
+        className={`${dimensions} rounded-full object-cover border border-white/25 bg-black shadow-sm`}
       />
     );
   }

@@ -1,8 +1,17 @@
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { AuthModal } from '../components/AuthModal';
-import { getAdminUrl, isProductionHost } from '../lib/domains';
+import { getAdminUrl, getPublicUrl, isProductionHost } from '../lib/domains';
 import { AuthSession } from '../types/ckc';
+
+function handleCloseAuthModal(navigate: ReturnType<typeof useNavigate>) {
+  const host = typeof window !== 'undefined' ? window.location.hostname.toLowerCase() : '';
+  if (isProductionHost() && (host === 'accounts.chessknightclub.in' || host === 'admin.chessknightclub.in')) {
+    window.location.href = getPublicUrl('/');
+    return;
+  }
+  navigate('/', { replace: true });
+}
 
 export function LoginPage() {
   const { setSession } = useAuth();
@@ -33,7 +42,7 @@ export function LoginPage() {
       <AuthModal
         isOpen={true}
         initialMode="signin"
-        onClose={() => navigate('/', { replace: true })}
+        onClose={() => handleCloseAuthModal(navigate)}
         onAuthenticated={handleAuthenticated}
       />
     </div>
@@ -54,7 +63,7 @@ export function RegisterPage() {
       <AuthModal
         isOpen={true}
         initialMode="register"
-        onClose={() => navigate('/', { replace: true })}
+        onClose={() => handleCloseAuthModal(navigate)}
         onAuthenticated={handleAuthenticated}
       />
     </div>

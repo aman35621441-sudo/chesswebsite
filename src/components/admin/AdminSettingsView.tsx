@@ -11,6 +11,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { ckcService } from '../../services/ckcService';
+import { useAuth } from '../../contexts/AuthContext';
 import { AdminSettingsResponse, ClubSettingsConfig, DowntimeConfig } from '../../types/ckc';
 import { PasswordInput } from '../PasswordInput';
 
@@ -23,6 +24,7 @@ export const AdminSettingsView: React.FC<AdminSettingsViewProps> = ({
   onToast,
   onError,
 }) => {
+  const { isAdmin } = useAuth();
   const [data, setData] = useState<AdminSettingsResponse | null>(null);
   const [form, setForm] = useState<ClubSettingsConfig | null>(null);
   const [busy, setBusy] = useState(false);
@@ -242,15 +244,17 @@ export const AdminSettingsView: React.FC<AdminSettingsViewProps> = ({
             )}
             <button
               type="submit"
-              disabled={downtimeBusy}
+              disabled={downtimeBusy || !isAdmin}
               className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2 text-xs font-bold text-black hover:bg-zinc-200 disabled:opacity-50"
             >
               <Save className="h-3.5 w-3.5" />
-              {downtimeBusy
-                ? 'Saving & Sending...'
-                : downtime.enabled
-                  ? 'Save & Activate Downtime'
-                  : 'Save Downtime Settings'}
+              {!isAdmin
+                ? 'Super Admin Only'
+                : downtimeBusy
+                  ? 'Saving & Sending...'
+                  : downtime.enabled
+                    ? 'Save & Activate Downtime'
+                    : 'Save Downtime Settings'}
             </button>
           </div>
         </div>

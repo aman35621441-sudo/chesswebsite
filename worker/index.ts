@@ -230,6 +230,76 @@ async function getAuthUser(request: Request, env: Env) {
   return payload;
 }
 
+async function readSiteSetting<T>(sb: SupabaseClient, key: string, fallback: T): Promise<T> {
+  const { data } = await sb
+    .from('site_settings')
+    .select('published_config, draft_config')
+    .eq('id', key)
+    .maybeSingle();
+  const row = data as { published_config?: unknown; draft_config?: unknown } | null;
+  const raw = row?.published_config ?? row?.draft_config;
+  if (!raw) return fallback;
+  const parsed = typeof raw === 'string' ? (() => { try { return JSON.parse(raw); } catch { return null; } })() : raw;
+  if (!parsed) return fallback;
+  if (Array.isArray(fallback)) {
+    return (Array.isArray(parsed) ? parsed : fallback) as T;
+  }
+  if (typeof parsed === 'object') {
+    return { ...fallback, ...(parsed as Record<string, unknown>) } as T;
+  }
+  return fallback;
+}
+
+function parseIstMs(value?: string): number | null {
+  if (!value || !value.trim()) return null;
+  const v = value.trim();
+  const normalized = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v) ? `${v}:00+05:30` : v;
+  const ms = new Date(normalized).getTime();
+  return Number.isFinite(ms) ? ms : null;
+}
+
+interface DowntimeState {
+  enabled: boolean;
+  title: string;
+  message: string;
+  startsAt: string;
+  endsAt: string;
+  notifyUsers?: boolean;
+  lastNotifiedAt?: string;
+  lastNotifiedCount?: number;
+}
+
+const DEFAULT_DOWNTIME: DowntimeState = {
+  enabled: false,
+  title: 'Website Under Development & Scheduled Maintenance',
+  message: 'Chess Knight Club is undergoing scheduled upgrades.',
+  startsAt: '',
+  endsAt: '',
+};
+
+async function getActiveDowntime(sb: SupabaseClient): Promise<{ active: boolean; downtime: DowntimeState }> {
+  const dt = await readSiteSetting<DowntimeState>(sb, 'downtime_config_v1', DEFAULT_DOWNTIME);
+  if (!dt.enabled) return { active: false, downtime: dt };
+  const now = Date.now();
+  const endMs = parseIstMs(dt.endsAt);
+  if (endMs !== null && now >= endMs) {
+    const disabled = { ...dt, enabled: false };
+    await sb
+      .from('site_settings')
+      .upsert(
+        { id: 'downtime_config_v1', draft_config: disabled, published_config: disabled, updated_at: new Date().toISOString() },
+        { onConflict: 'id' }
+      )
+      .then(() => undefined, () => undefined);
+    return { active: false, downtime: disabled };
+  }
+  const startMs = parseIstMs(dt.startsAt);
+  if (startMs !== null && now < startMs) {
+    return { active: false, downtime: dt };
+  }
+  return { active: true, downtime: dt };
+}
+
 async function allocateCkcId(sb: SupabaseClient, year = 2026): Promise<string> {
   const { data, error } = await sb.rpc('allocate_ckc_player_id', { p_year: year });
   if (error || typeof data !== 'string') {
@@ -260,58 +330,19 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
 
   // Site Config
   if (path === '/api/site-config' && method === 'GET') {
-    const { data } = await sb
-      .from('site_settings')
-      .select('value_json')
-      .eq('setting_key', 'cms_published_config')
-      .maybeSingle();
-    let cfg = DEFAULT_SITE_CMS_CONFIG;
-    if ((data as { value_json?: string } | null)?.value_json) {
-      try {
-        cfg = { ...DEFAULT_SITE_CMS_CONFIG, ...JSON.parse((data as { value_json: string }).value_json) };
-      } catch {
-        cfg = DEFAULT_SITE_CMS_CONFIG;
-      }
-    }
+    const cfg = await readSiteSetting(sb, 'cms_published_config', DEFAULT_SITE_CMS_CONFIG);
     return json({ config: cfg });
   }
 
   // Public Downtime Status
   if (path === '/api/downtime' && method === 'GET') {
-    const { data } = await sb
-      .from('site_settings')
-      .select('value_json')
-      .eq('setting_key', 'downtime_config_v1')
-      .maybeSingle();
-    let downtime = {
-      enabled: false,
-      title: 'Website Under Development & Scheduled Maintenance',
-      message: 'Chess Knight Club is undergoing scheduled upgrades.',
-      startsAt: '',
-      endsAt: '',
-    };
-    if ((data as { value_json?: string } | null)?.value_json) {
-      try {
-        downtime = { ...downtime, ...JSON.parse((data as { value_json: string }).value_json) };
-      } catch {}
-    }
-    return json({ downtime });
+    const { active, downtime } = await getActiveDowntime(sb);
+    return json({ downtime: { ...downtime, active } });
   }
 
   // Public Blog Articles
   if (path === '/api/blog' && method === 'GET') {
-    const { data } = await sb
-      .from('site_settings')
-      .select('value_json')
-      .eq('setting_key', 'blog_articles_v1')
-      .maybeSingle();
-    let articles: BlogArticle[] = DEFAULT_BLOG_ARTICLES;
-    if ((data as { value_json?: string } | null)?.value_json) {
-      try {
-        const parsed = JSON.parse((data as { value_json: string }).value_json);
-        if (Array.isArray(parsed)) articles = parsed as BlogArticle[];
-      } catch {}
-    }
+    const articles = await readSiteSetting<BlogArticle[]>(sb, 'blog_articles_v1', DEFAULT_BLOG_ARTICLES);
     const published = articles
       .filter((a) => a.status === 'published')
       .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
@@ -320,18 +351,7 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
 
   if (path.startsWith('/api/blog/') && method === 'GET') {
     const slug = decodeURIComponent(path.replace('/api/blog/', '')).trim().toLowerCase();
-    const { data } = await sb
-      .from('site_settings')
-      .select('value_json')
-      .eq('setting_key', 'blog_articles_v1')
-      .maybeSingle();
-    let articles: BlogArticle[] = DEFAULT_BLOG_ARTICLES;
-    if ((data as { value_json?: string } | null)?.value_json) {
-      try {
-        const parsed = JSON.parse((data as { value_json: string }).value_json);
-        if (Array.isArray(parsed)) articles = parsed as BlogArticle[];
-      } catch {}
-    }
+    const articles = await readSiteSetting<BlogArticle[]>(sb, 'blog_articles_v1', DEFAULT_BLOG_ARTICLES);
     const article = articles.find((a) => a.status === 'published' && a.slug.toLowerCase() === slug);
     if (!article) return json({ error: 'Article not found.' }, 404);
     return json({ article });
@@ -1122,33 +1142,22 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
     }
     const user = sanitizeUser(row);
     // During active downtime, allow only Admin & Staff to sign in
-    const { data: dtRow } = await sb
-      .from('site_settings')
-      .select('value_json')
-      .eq('setting_key', 'downtime_config_v1')
-      .maybeSingle();
-    if ((dtRow as { value_json?: string } | null)?.value_json) {
-      try {
-        const dt = JSON.parse((dtRow as { value_json: string }).value_json) as {
-          enabled?: boolean;
-          endsAt?: string;
-        };
-        const isStaffOrAdmin =
-          user.role === 'admin' ||
-          user.role !== 'player' ||
-          (Array.isArray(user.panelPermissions) && user.panelPermissions.length > 0);
-        if (dt.enabled && !isStaffOrAdmin) {
-          const endStr = dt.endsAt
-            ? ` Expected back online: ${new Date(dt.endsAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST.`
-            : '';
-          return json(
-            {
-              error: `Website is currently under scheduled development.${endStr} Only Admin & Staff can sign in right now.`,
-            },
-            503
-          );
-        }
-      } catch {}
+    const { active: downtimeActive, downtime: dt } = await getActiveDowntime(sb);
+    const isStaffOrAdmin =
+      user.role === 'admin' ||
+      user.role !== 'player' ||
+      (Array.isArray(user.panelPermissions) && user.panelPermissions.length > 0);
+    if (downtimeActive && !isStaffOrAdmin) {
+      const endMs = parseIstMs(dt.endsAt);
+      const endStr = endMs
+        ? ` Expected back online: ${new Date(endMs).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST.`
+        : '';
+      return json(
+        {
+          error: `Downtime is enabled — website is currently under development.${endStr} Only Admin & Staff can sign in right now.`,
+        },
+        503
+      );
     }
     const token = signJwt({ sub: user.id, email: user.email, role: user.role, panelPermissions: user.panelPermissions, ckcPlayerId: user.ckcPlayerId }, jwtSecret, 60 * 60 * 24 * 7);
     const cookie = buildSessionCookie(token, 60 * 60 * 24 * 7, request);
@@ -2026,9 +2035,9 @@ export default {
       }));
       try {
         const sb = getSupabase(env);
-        const [tourRes, blogRes] = await Promise.all([
+        const [tourRes, articles] = await Promise.all([
           sb.from('tournaments').select('id, updated_at').eq('is_archived', false),
-          sb.from('site_settings').select('value_json').eq('setting_key', 'blog_articles_v1').maybeSingle(),
+          readSiteSetting<BlogArticle[]>(sb, 'blog_articles_v1', DEFAULT_BLOG_ARTICLES),
         ]);
         for (const t of (tourRes.data ?? []) as Array<{ id: string; updated_at?: string }>) {
           dynamicEntries.push({
@@ -2036,13 +2045,6 @@ export default {
             priority: '0.85',
             lastmod: t.updated_at ? t.updated_at.slice(0, 10) : undefined,
           });
-        }
-        let articles: BlogArticle[] = DEFAULT_BLOG_ARTICLES;
-        if ((blogRes.data as { value_json?: string } | null)?.value_json) {
-          try {
-            const parsed = JSON.parse((blogRes.data as { value_json: string }).value_json);
-            if (Array.isArray(parsed)) articles = parsed as BlogArticle[];
-          } catch {}
         }
         for (const a of articles.filter((x) => x.status === 'published')) {
           dynamicEntries.push({
@@ -2082,49 +2084,81 @@ export default {
     if (appType !== 'admin' && !isAuthLoginPath) {
       try {
         const sb = getSupabase(env);
-        const { data: dtRow } = await sb
-          .from('site_settings')
-          .select('value_json')
-          .eq('setting_key', 'downtime_config_v1')
-          .maybeSingle();
-        if ((dtRow as { value_json?: string } | null)?.value_json) {
-          const dt = JSON.parse((dtRow as { value_json: string }).value_json) as {
-            enabled?: boolean;
-            title?: string;
-            message?: string;
-            startsAt?: string;
-            endsAt?: string;
-          };
-          if (dt.enabled) {
-            const authUser = await getAuthUser(request, env);
-            const isStaffOrAdmin =
-              authUser &&
-              (authUser.role === 'admin' ||
-                authUser.role !== 'player' ||
-                (Array.isArray(authUser.panelPermissions) && authUser.panelPermissions.length > 0));
-            if (!isStaffOrAdmin) {
-              const startText = dt.startsAt
-                ? new Date(dt.startsAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) + ' IST'
-                : 'In Progress';
-              const endText = dt.endsAt
-                ? new Date(dt.endsAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) + ' IST'
-                : 'Shortly';
-              const loginHref =
-                url.hostname.endsWith('chessknightclub.in')
-                  ? 'https://admin.chessknightclub.in/login'
-                  : '/login';
-              const maintenanceHtml = `<!doctype html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><meta name="robots" content="noindex,nofollow"/><title>${dt.title || 'Website Under Development'} — Chess Knight Club</title><style>body{margin:0;background:#000;color:#fff;font-family:Inter,system-ui,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}.card{max-width:560px;width:100%;background:linear-gradient(150deg,rgba(255,255,255,.06),rgba(12,12,15,.95));border:1px solid rgba(212,175,55,.35);border-radius:24px;padding:36px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.8)}.logo{width:64px;height:64px;border-radius:999px;object-fit:cover;border:1px solid rgba(255,255,255,.25);margin:0 auto 16px}.badge{display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(212,175,55,.15);border:1px solid rgba(212,175,55,.4);color:#d4af37;font-size:11px;font-weight:700;letter-spacing:.15em;text-transform:uppercase}h1{font-size:26px;margin:14px 0 10px;line-height:1.25}p{color:#d4d4d8;font-size:14px;line-height:1.6;margin:0}.times{margin:22px 0;padding:14px 16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);border-radius:14px;font-size:13px;color:#e4e4e7;text-align:left}.times div{margin:4px 0}.actions{margin-top:22px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}a.btn{display:inline-block;padding:10px 20px;border-radius:999px;font-size:12px;font-weight:700;text-decoration:none}.primary{background:#fff;color:#000}.secondary{border:1px solid rgba(255,255,255,.25);color:#fff}</style></head><body><div class="card"><img src="/images/ckc-logo.jpg" alt="Chess Knight Club" class="logo"/><div class="badge">Scheduled Maintenance</div><h1>${dt.title || 'Website Under Development'}</h1><p>${dt.message || 'We are upgrading Chess Knight Club systems and will be back online shortly.'}</p><div class="times"><div><strong>Downtime Starts:</strong> ${startText}</div><div><strong>Expected Back Online:</strong> ${endText}</div></div><div class="actions"><a href="${loginHref}" class="btn primary">Admin &amp; Staff Login</a><a href="mailto:business@chessknightclub.in" class="btn secondary">Contact Support</a></div></div></body></html>`;
-              return withSecurityHeaders(
-                new Response(maintenanceHtml, {
-                  status: 503,
-                  headers: {
-                    'Content-Type': 'text/html; charset=utf-8',
-                    'Cache-Control': 'no-store',
-                  },
-                })
-              );
-            }
-          }
+        const { active, downtime: dt } = await getActiveDowntime(sb);
+        if (active) {
+          const startMs = parseIstMs(dt.startsAt);
+          const endMs = parseIstMs(dt.endsAt);
+          const startText = startMs
+            ? new Date(startMs).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) + ' IST'
+            : 'In Progress';
+          const endText = endMs
+            ? new Date(endMs).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) + ' IST'
+            : 'Shortly';
+          const loginHref =
+            url.hostname.endsWith('chessknightclub.in')
+              ? 'https://admin.chessknightclub.in/login'
+              : '/login';
+          const endAttr = endMs ? String(endMs) : '';
+          const maintenanceHtml = `<!doctype html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><meta name="robots" content="noindex,nofollow"/><link rel="icon" type="image/jpeg" href="/images/ckc-logo.jpg"/><title>${dt.title || 'Website Under Development'} — Chess Knight Club</title><style>
+*{box-sizing:border-box}
+body{margin:0;background:#000;color:#fff;font-family:Inter,system-ui,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;overflow:hidden;position:relative}
+.grid-bg{position:fixed;inset:0;background-image:linear-gradient(45deg,rgba(255,255,255,.03) 25%,transparent 25%),linear-gradient(-45deg,rgba(255,255,255,.03) 25%,transparent 25%),linear-gradient(45deg,transparent 75%,rgba(255,255,255,.03) 75%),linear-gradient(-45deg,transparent 75%,rgba(255,255,255,.03) 75%);background-size:64px 64px;pointer-events:none}
+.glow{position:fixed;inset:0;background:radial-gradient(circle at 50% 45%,rgba(212,175,55,.16),transparent 58%);animation:pulseGlow 5s ease-in-out infinite;pointer-events:none}
+.piece{position:fixed;user-select:none;pointer-events:none;color:rgba(212,175,55,.16);font-size:120px;line-height:1}
+.p1{top:8%;left:8%;animation:floatA 7s ease-in-out infinite}
+.p2{bottom:10%;right:10%;font-size:140px;color:rgba(255,255,255,.09);animation:floatB 9s ease-in-out infinite}
+.p3{top:14%;right:12%;font-size:90px;animation:floatB 8s ease-in-out infinite}
+.p4{bottom:12%;left:12%;font-size:95px;color:rgba(255,255,255,.08);animation:floatA 10s ease-in-out infinite}
+@keyframes floatA{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-22px) rotate(6deg)}}
+@keyframes floatB{0%,100%{transform:translateY(0) rotate(4deg)}50%{transform:translateY(20px) rotate(-6deg)}}
+@keyframes pulseGlow{0%,100%{opacity:.65}50%{opacity:1}}
+@keyframes knightPulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(212,175,55,.45)}50%{transform:scale(1.04);box-shadow:0 0 28px 4px rgba(212,175,55,.25)}}
+.card{position:relative;z-index:10;max-width:580px;width:100%;background:linear-gradient(150deg,rgba(255,255,255,.07),rgba(10,10,14,.92));border:1px solid rgba(212,175,55,.42);border-radius:26px;padding:36px 30px;text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.85);backdrop-filter:blur(12px)}
+.logo{width:74px;height:74px;border-radius:999px;object-fit:cover;border:2px solid rgba(212,175,55,.6);margin:0 auto 14px;display:block;animation:knightPulse 3s ease-in-out infinite}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:5px 14px;border-radius:999px;background:rgba(212,175,55,.15);border:1px solid rgba(212,175,55,.45);color:#f3d98b;font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
+h1{font-size:26px;margin:14px 0 10px;line-height:1.25}
+p{color:#d4d4d8;font-size:14px;line-height:1.6;margin:0}
+.countdown{margin:18px auto 0;display:inline-block;padding:8px 18px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);font-family:monospace;font-size:14px;font-weight:700;color:#f3d98b}
+.times{margin:18px 0;padding:14px 16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);border-radius:14px;font-size:13px;color:#e4e4e7;text-align:left}
+.times div{margin:5px 0}
+.note{font-size:11px;color:#a1a1aa;margin-top:8px}
+.actions{margin-top:22px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+a.btn{display:inline-block;padding:11px 22px;border-radius:999px;font-size:12px;font-weight:700;text-decoration:none;transition:opacity .2s}
+a.btn:hover{opacity:.88}
+.primary{background:#fff;color:#000}
+.secondary{border:1px solid rgba(255,255,255,.25);color:#fff}
+</style></head><body>
+<div class="grid-bg"></div><div class="glow"></div>
+<div class="piece p1">♘</div><div class="piece p2">♔</div><div class="piece p3">♕</div><div class="piece p4">♖</div>
+<div class="card">
+  <img src="/images/ckc-logo.jpg" alt="Chess Knight Club" class="logo"/>
+  <div class="badge"><span>♞</span> Website Under Development</div>
+  <h1>${dt.title || 'Website Under Development'}</h1>
+  <p>${dt.message || 'We are upgrading Chess Knight Club systems and will be back online shortly.'}</p>
+  <div id="cd" class="countdown" style="display:none"></div>
+  <div class="times">
+    <div><strong>Downtime Starts:</strong> ${startText}</div>
+    <div><strong>Expected Back Online:</strong> ${endText}</div>
+  </div>
+  <p class="note">Only Admin &amp; Staff can log in during maintenance. Player access resumes automatically when maintenance ends.</p>
+  <div class="actions">
+    <a href="${loginHref}" class="btn primary">Admin &amp; Staff Login</a>
+    <a href="mailto:business@chessknightclub.in" class="btn secondary">Contact Support</a>
+  </div>
+</div>
+<script>
+(function(){var end=Number("${endAttr}");var el=document.getElementById("cd");if(!end||!el)return;el.style.display="inline-block";function tick(){var diff=end-Date.now();if(diff<=0){el.textContent="Maintenance window ended — refreshing...";setTimeout(function(){location.reload();},1500);return;}var s=Math.floor(diff/1000),h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;el.textContent="Resuming in "+String(h).padStart(2,"0")+"h : "+String(m).padStart(2,"0")+"m : "+String(sec).padStart(2,"0")+"s";setTimeout(tick,1000);}tick();})();
+</script>
+</body></html>`;
+          return withSecurityHeaders(
+            new Response(maintenanceHtml, {
+              status: 503,
+              headers: {
+                'Content-Type': 'text/html; charset=utf-8',
+                'Cache-Control': 'no-store',
+              },
+            })
+          );
         }
       } catch {}
     }

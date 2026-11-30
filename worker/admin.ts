@@ -107,31 +107,36 @@ async function writeAudit(
 async function getSettingJson<T>(sb: SupabaseClient, key: string, fallback: T): Promise<T> {
   const { data } = await sb
     .from('site_settings')
-    .select('value_json')
-    .eq('setting_key', key)
+    .select('published_config, draft_config')
+    .eq('id', key)
     .maybeSingle();
-  const raw = (data as { value_json?: unknown } | null)?.value_json;
+  const row = data as { published_config?: unknown; draft_config?: unknown } | null;
+  const raw = row?.published_config ?? row?.draft_config;
   if (!raw) return fallback;
-  if (typeof raw === 'object') return { ...fallback, ...(raw as Record<string, unknown>) } as T;
-  if (typeof raw === 'string') {
-    try {
-      return { ...fallback, ...(JSON.parse(raw) as Record<string, unknown>) } as T;
-    } catch {
-      return fallback;
-    }
+  const parsed = typeof raw === 'string' ? (() => { try { return JSON.parse(raw); } catch { return null; } })() : raw;
+  if (!parsed) return fallback;
+  if (Array.isArray(fallback)) {
+    return (Array.isArray(parsed) ? parsed : fallback) as T;
+  }
+  if (typeof parsed === 'object') {
+    return { ...fallback, ...(parsed as Record<string, unknown>) } as T;
   }
   return fallback;
 }
 
 async function setSettingJson(sb: SupabaseClient, key: string, value: unknown) {
-  await sb.from('site_settings').upsert(
+  const { error } = await sb.from('site_settings').upsert(
     {
-      setting_key: key,
-      value_json: JSON.stringify(value),
+      id: key,
+      draft_config: value,
+      published_config: value,
       updated_at: new Date().toISOString(),
     },
-    { onConflict: 'setting_key' }
+    { onConflict: 'id' }
   );
+  if (error) {
+    throw new Error(`Failed to save setting "${key}": ${error.message}`);
+  }
 }
 
 export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
@@ -2572,11 +2577,21 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
       endsAt: '',
       notifyUsers: true,
     });
+    if (downtime.enabled && downtime.endsAt) {
+      const endStr = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(downtime.endsAt)
+        ? `${downtime.endsAt}:00+05:30`
+        : downtime.endsAt;
+      const endMs = new Date(endStr).getTime();
+      if (Number.isFinite(endMs) && Date.now() >= endMs) {
+        downtime.enabled = false;
+        await setSettingJson(sb, 'downtime_config_v1', downtime).catch(() => {});
+      }
+    }
     return json({ downtime });
   }
 
   if (path === '/api/admin/downtime' && method === 'PUT') {
-    if (!hasPanelAccess(auth, 'settings')) return json({ error: 'Permission denied.' }, 403);
+    if (auth.role !== 'admin') return json({ error: 'Only Super Admin can enable or disable website downtime.' }, 403);
     const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const enabled = Boolean(b.enabled);
     const title = String(b.title ?? 'Website Under Development & Scheduled Maintenance').trim();

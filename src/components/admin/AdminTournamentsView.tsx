@@ -1301,9 +1301,9 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
 
             {/* Sponsors Quick Add */}
             <div className="liquid-glass-subtle rounded-xl p-3">
-              <p className="font-semibold text-white">Sponsors ({editingTournament.sponsors.length})</p>
+              <p className="font-semibold text-white">Sponsors ({(editingTournament.sponsors ?? []).length})</p>
               <div className="mt-2 flex flex-wrap gap-1.5">
-                {editingTournament.sponsors.map((sp: TournamentSponsorItem, idx: number) => (
+                {(editingTournament.sponsors ?? []).map((sp: TournamentSponsorItem, idx: number) => (
                   <span
                     key={`${sp.name}-${idx}`}
                     className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/40 px-2.5 py-0.5 text-[11px]"
@@ -1314,7 +1314,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                       onClick={() =>
                         setEditingTournament({
                           ...editingTournament,
-                          sponsors: editingTournament.sponsors.filter((_, i) => i !== idx),
+                          sponsors: (editingTournament.sponsors ?? []).filter((_, i) => i !== idx),
                         })
                       }
                     >
@@ -1343,7 +1343,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                     setEditingTournament({
                       ...editingTournament,
                       sponsors: [
-                        ...editingTournament.sponsors,
+                        ...(editingTournament.sponsors ?? []),
                         { name: sponsorDraft.name.trim(), tier: sponsorDraft.tier.trim() || undefined },
                       ],
                     });

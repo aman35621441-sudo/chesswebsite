@@ -9,9 +9,11 @@ import {
   EyeOff,
   GraduationCap,
   Mail,
+  Play,
   Plus,
   Radio,
   RefreshCw,
+  Trash2,
   Users,
   Video,
 } from 'lucide-react';
@@ -74,6 +76,7 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
 
   // Enrollment form
   const [enrollBatchId, setEnrollBatchId] = useState('');
+  const [batchStartDate, setBatchStartDate] = useState('');
   const [studentName, setStudentName] = useState('');
   const [studentEmail, setStudentEmail] = useState('');
   const [studentPhone, setStudentPhone] = useState('');
@@ -210,20 +213,89 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
 
   const handleCreateBatch = async (e: React.FormEvent) => {
     e.preventDefault();
+    const effectiveCourseId = batchCourseId || data?.courses[0]?.id || '';
+    if (!effectiveCourseId) {
+      onError('Please create or select a course first.');
+      return;
+    }
+    if (!batchName.trim() || !coachName.trim()) {
+      onError('Batch Name and Coach Name are required.');
+      return;
+    }
     try {
       await ckcService.adminApi.createAcademyBatch({
-        courseId: batchCourseId,
-        name: batchName,
-        coachName,
-        coachEmail: coachEmail || undefined,
-        scheduleText,
-        maxSeats,
+        courseId: effectiveCourseId,
+        name: batchName.trim(),
+        coachName: coachName.trim(),
+        coachEmail: coachEmail.trim() || undefined,
+        scheduleText: scheduleText.trim() || 'Mon / Wed / Fri • 6:00 PM IST',
+        startDate: batchStartDate || undefined,
+        maxSeats: Number(maxSeats) || 20,
       });
       setBatchName('');
+      setBatchStartDate('');
       onToast('Batch & RTMP stream credentials created.');
       await load();
     } catch (err) {
       onError(err instanceof Error ? err.message : 'Failed to create batch.');
+    }
+  };
+
+  const handleStartCourse = async (courseId: string, currentStatus?: string) => {
+    const nextStatus = currentStatus === 'active' ? 'upcoming' : 'active';
+    try {
+      await ckcService.adminApi.updateAcademyCourse(courseId, {
+        status: nextStatus,
+        isPublished: true,
+      });
+      onToast(nextStatus === 'active' ? 'Course started and published!' : 'Course set to upcoming.');
+      await load();
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Failed to update course status.');
+    }
+  };
+
+  const handleDeleteCourse = async (courseId: string, title: string) => {
+    if (!window.confirm(`Delete course "${title}" and its linked batches/modules?`)) return;
+    try {
+      await ckcService.adminApi.deleteAcademyCourse(courseId);
+      onToast(`Deleted course "${title}".`);
+      await load();
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Failed to delete course.');
+    }
+  };
+
+  const handleDeleteBatch = async (batchId: string, name: string) => {
+    if (!window.confirm(`Delete batch "${name}"?`)) return;
+    try {
+      await ckcService.adminApi.deleteAcademyBatch(batchId);
+      onToast(`Deleted batch "${name}".`);
+      await load();
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Failed to delete batch.');
+    }
+  };
+
+  const handleDeleteModule = async (moduleId: string, title: string) => {
+    if (!window.confirm(`Delete curriculum module "${title}"?`)) return;
+    try {
+      await ckcService.adminApi.deleteAcademyModule(moduleId);
+      onToast(`Deleted module "${title}".`);
+      await load();
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Failed to delete module.');
+    }
+  };
+
+  const handleDeleteLesson = async (lessonId: string, title: string) => {
+    if (!window.confirm(`Delete lesson "${title}"?`)) return;
+    try {
+      await ckcService.adminApi.deleteAcademyLesson(lessonId);
+      onToast(`Deleted lesson "${title}".`);
+      await load();
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Failed to delete lesson.');
     }
   };
 
@@ -773,9 +845,25 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                   <p className="mt-1 text-zinc-400">
                     {c.duration_weeks} weeks • {c.sessions_count} sessions
                     {c.expiry_date ? ` • Expires: ${c.expiry_date}` : ''}
+                    {' • '}
+                    <span className={c.status === 'active' ? 'text-emerald-300 font-semibold' : 'text-amber-300'}>
+                      {c.status === 'active' ? 'Started / Active' : c.status}
+                    </span>
                     {!c.is_published ? ' • Draft' : ''}
                   </p>
-                  <div className="mt-2.5 flex gap-2">
+                  <div className="mt-2.5 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void handleStartCourse(c.id, c.status)}
+                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold ${
+                        c.status === 'active'
+                          ? 'border border-amber-400/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
+                          : 'bg-emerald-500 text-black hover:bg-emerald-400'
+                      }`}
+                    >
+                      <Play className="h-3 w-3" />
+                      {c.status === 'active' ? 'Pause Course' : 'Start Course'}
+                    </button>
                     <button
                       type="button"
                       onClick={() => {
@@ -796,6 +884,14 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                       className="rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[11px] font-semibold text-white hover:bg-white/20"
                     >
                       Edit Course
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteCourse(c.id, c.title)}
+                      className="inline-flex items-center gap-1 rounded-full border border-rose-500/35 bg-rose-500/10 px-3 py-1 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/20"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                      Delete
                     </button>
                   </div>
                 </div>
@@ -825,6 +921,29 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
               <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Batch Name *</label>
               <input required placeholder="e.g. Evening Batch A" value={batchName} onChange={(e) => setBatchName(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
             </div>
+            {(data?.coaches?.length ?? 0) > 0 && (
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Quick-Assign Existing Coach (Optional)</label>
+                <select
+                  value=""
+                  onChange={(e) => {
+                    const selected = (data?.coaches ?? []).find((ch) => ch.id === e.target.value);
+                    if (selected) {
+                      setCoachName(selected.fullName);
+                      setCoachEmail(selected.email);
+                    }
+                  }}
+                  className="liquid-glass-input w-full rounded-xl px-3 py-2"
+                >
+                  <option value="" className="bg-zinc-950">-- Pick Registered Coach / Staff --</option>
+                  {(data?.coaches ?? []).map((ch) => (
+                    <option key={ch.id} value={ch.id} className="bg-zinc-950">
+                      {ch.fullName} ({ch.email})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Coach Name *</label>
@@ -835,13 +954,19 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                 <input type="email" placeholder="coach@chessknightclub.in" value={coachEmail} onChange={(e) => setCoachEmail(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
               </div>
             </div>
-            <div>
-              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Class Schedule</label>
-              <input placeholder="e.g. Mon/Wed/Fri 6 PM" value={scheduleText} onChange={(e) => setScheduleText(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Class Schedule</label>
+                <input placeholder="e.g. Mon/Wed/Fri 6 PM" value={scheduleText} onChange={(e) => setScheduleText(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Batch Start Date</label>
+                <input type="date" value={batchStartDate} onChange={(e) => setBatchStartDate(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+              </div>
             </div>
             <div>
               <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Maximum Seats</label>
-              <input type="number" placeholder="20" value={maxSeats} onChange={(e) => setMaxSeats(Number(e.target.value))} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+              <input type="number" min={1} placeholder="20" value={maxSeats} onChange={(e) => setMaxSeats(Number(e.target.value))} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
             </div>
             <button type="submit" className="rounded-full bg-white px-5 py-2 font-bold text-black">Create Batch</button>
           </form>
@@ -849,9 +974,19 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
           <div className="space-y-2">
             {batches.map((b) => (
               <div key={b.id} className="liquid-glass rounded-2xl p-4 text-xs">
-                <div className="flex justify-between font-semibold text-white">
+                <div className="flex items-center justify-between gap-2 font-semibold text-white">
                   <span>{b.name}</span>
-                  <span className="uppercase">{b.live_status}</span>
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-full border border-white/15 px-2 py-0.5 text-[10px] uppercase">{b.live_status}</span>
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteBatch(b.id, b.name)}
+                      className="rounded-full border border-rose-500/35 bg-rose-500/10 p-1 text-rose-300 hover:bg-rose-500/20"
+                      title="Delete batch"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
                 <p className="mt-1 text-zinc-300">Coach: {b.coach_name} • {b.schedule_text}</p>
               </div>
@@ -1059,11 +1194,30 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
           <div className="space-y-2">
             {modules.map((m) => (
               <div key={m.id} className="liquid-glass rounded-2xl p-4 space-y-2">
-                <p className="font-semibold text-white">{m.title}</p>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-semibold text-white">{m.title}</p>
+                  <button
+                    type="button"
+                    onClick={() => void handleDeleteModule(m.id, m.title)}
+                    className="inline-flex items-center gap-1 rounded-full border border-rose-500/35 bg-rose-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-rose-300 hover:bg-rose-500/20"
+                  >
+                    <Trash2 className="h-3 w-3" /> Delete Module
+                  </button>
+                </div>
                 {lessons.filter((l) => l.module_id === m.id).map((l) => (
-                  <div key={l.id} className="flex justify-between rounded-lg bg-white/5 px-3 py-1.5 text-zinc-300">
+                  <div key={l.id} className="flex items-center justify-between gap-2 rounded-lg bg-white/5 px-3 py-1.5 text-zinc-300">
                     <span>{l.title} ({l.lesson_type})</span>
-                    <span>{l.duration_minutes}m</span>
+                    <div className="flex items-center gap-2">
+                      <span>{l.duration_minutes}m</span>
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteLesson(l.id, l.title)}
+                        className="text-rose-300 hover:text-rose-200"
+                        title="Delete lesson"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>

@@ -1445,12 +1445,20 @@ export const ckcService = {
       });
     },
 
+    deleteAcademyCourse(courseId: string): Promise<{ ok: boolean }> {
+      return apiRequest(`/api/admin/academy/courses/${encodeURIComponent(courseId)}`, {
+        method: 'DELETE',
+      });
+    },
+
     createAcademyBatch(payload: {
       courseId: string;
       name: string;
       coachName: string;
       coachEmail?: string;
+      coachUserId?: string;
       scheduleText: string;
+      startDate?: string;
       maxSeats: number;
       rtmpIngestUrl?: string;
       playbackUrl?: string;
@@ -1458,6 +1466,29 @@ export const ckcService = {
       return apiRequest('/api/admin/academy/batches', {
         method: 'POST',
         body: JSON.stringify(payload),
+      });
+    },
+
+    updateAcademyBatch(
+      batchId: string,
+      payload: Partial<{
+        name: string;
+        coachName: string;
+        coachEmail: string;
+        scheduleText: string;
+        maxSeats: number;
+        status: string;
+      }>
+    ): Promise<{ batch: AcademyBatchRecord }> {
+      return apiRequest(`/api/admin/academy/batches/${encodeURIComponent(batchId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    deleteAcademyBatch(batchId: string): Promise<{ ok: boolean }> {
+      return apiRequest(`/api/admin/academy/batches/${encodeURIComponent(batchId)}`, {
+        method: 'DELETE',
       });
     },
 
@@ -1517,6 +1548,12 @@ export const ckcService = {
       });
     },
 
+    deleteAcademyModule(moduleId: string): Promise<{ ok: boolean }> {
+      return apiRequest(`/api/admin/academy/modules/${encodeURIComponent(moduleId)}`, {
+        method: 'DELETE',
+      });
+    },
+
     createAcademyLesson(payload: {
       moduleId: string;
       courseId: string;
@@ -1531,6 +1568,12 @@ export const ckcService = {
       return apiRequest('/api/admin/academy/lessons', {
         method: 'POST',
         body: JSON.stringify(payload),
+      });
+    },
+
+    deleteAcademyLesson(lessonId: string): Promise<{ ok: boolean }> {
+      return apiRequest(`/api/admin/academy/lessons/${encodeURIComponent(lessonId)}`, {
+        method: 'DELETE',
       });
     },
 

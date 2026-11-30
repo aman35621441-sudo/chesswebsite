@@ -413,8 +413,11 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
       contactEmail: t.contact_email,
       contactPhone: t.contact_phone,
       status: t.status,
+      isPublished: t.is_published !== false && t.is_published !== 0,
       isFeatured: Boolean(t.is_featured),
       isArchived: Boolean(t.is_archived),
+      sponsors: parseJsonArray(t.sponsors_json ?? t.sponsors),
+      galleryImages: parseJsonArray(t.gallery_json ?? t.gallery_images),
       updatedAt: t.updated_at,
       categories: cats
         .filter((c) => c.tournament_id === t.id)
@@ -1345,6 +1348,24 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     return json({ course: data });
   }
 
+  if (path.startsWith('/api/admin/academy/courses/') && method === 'DELETE') {
+    if (!hasPanelAccess(auth, 'academy')) return json({ error: 'Permission denied.' }, 403);
+    const id = decodeURIComponent(path.replace('/api/admin/academy/courses/', ''));
+    const { error } = await sb.from('academy_courses').delete().eq('id', id);
+    if (error) return json({ error: error.message }, 400);
+    await writeAudit(sb, auth, 'academy.course_delete', 'academy_course', id, `Deleted academy course ${id}`);
+    return json({ ok: true });
+  }
+
+  if (path.startsWith('/api/admin/academy/batches/') && !path.endsWith('/live') && !path.endsWith('/remind') && method === 'DELETE') {
+    if (!hasPanelAccess(auth, 'academy')) return json({ error: 'Permission denied.' }, 403);
+    const batchId = decodeURIComponent(path.replace('/api/admin/academy/batches/', ''));
+    const { error } = await sb.from('academy_batches').delete().eq('id', batchId);
+    if (error) return json({ error: error.message }, 400);
+    await writeAudit(sb, auth, 'academy.batch_delete', 'academy_batch', batchId, `Deleted academy batch ${batchId}`);
+    return json({ ok: true });
+  }
+
   if (path === '/api/admin/academy/batches' && method === 'POST') {
     if (!hasPanelAccess(auth, 'academy')) return json({ error: 'Permission denied.' }, 403);
     const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
@@ -1353,15 +1374,21 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     if (!name || !courseId) return json({ error: 'Batch name and courseId are required.' }, 400);
     const nowIso = new Date().toISOString();
     const generatedKey = `ckc_live_${crypto.randomBytes(8).toString('hex')}`;
+    const coachEmailClean = b.coachEmail ? String(b.coachEmail).trim().toLowerCase() : null;
+    let resolvedCoachUserId = b.coachUserId ? String(b.coachUserId) : null;
+    if (!resolvedCoachUserId && coachEmailClean) {
+      const { data: coachRow } = await sb.from('users').select('id').eq('email', coachEmailClean).maybeSingle();
+      if (coachRow) resolvedCoachUserId = String((coachRow as { id: string }).id);
+    }
     const { data, error } = await sb
       .from('academy_batches')
       .insert({
         id: `bat_${crypto.randomUUID().slice(0, 8)}`,
         course_id: courseId,
         name,
-        coach_name: String(b.coachName ?? 'CKC Head Coach'),
-        coach_email: b.coachEmail ? String(b.coachEmail).trim().toLowerCase() : null,
-        coach_user_id: b.coachUserId ? String(b.coachUserId) : null,
+        coach_name: String(b.coachName ?? 'CKC Head Coach').trim() || 'CKC Head Coach',
+        coach_email: coachEmailClean,
+        coach_user_id: resolvedCoachUserId,
         schedule_text: String(b.scheduleText ?? 'Mon / Wed / Fri • 6:00 PM IST'),
         start_date: b.startDate ? String(b.startDate) : null,
         max_seats: Number(b.maxSeats ?? 20),
@@ -1376,6 +1403,7 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
       .select('*')
       .single();
     if (error) return json({ error: error.message }, 400);
+    await writeAudit(sb, auth, 'academy.batch_create', 'academy_batch', String((data as { id: string }).id), `Created batch ${name}`);
     return json({ batch: data }, 201);
   }
 

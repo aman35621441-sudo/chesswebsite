@@ -1,6 +1,7 @@
 import { allocateNextCkcPlayerId, getDb } from './db.ts';
 import { type PanelPermission, type UserRole } from './security.ts';
 import { getSupabaseAdmin } from './services/supabaseClient.ts';
+import { resolveTournamentImageUrl } from './services/tournamentMedia.ts';
 import { DEFAULT_CLUB_SETTINGS, DEFAULT_SITE_CMS_CONFIG } from '../src/data/cmsDefaults.ts';
 import type {
   ClubSettingsConfig,
@@ -3175,14 +3176,6 @@ function parseJsonValue<T>(raw: T | string | null | undefined, fallback: T): T {
   }
 }
 
-function buildMediaUrl(tournamentId: string, relPath: string | null): string | undefined {
-  if (!relPath) return undefined;
-  const filename = relPath.split('/').pop();
-  return filename
-    ? `/api/tournaments/${encodeURIComponent(tournamentId)}/media/${encodeURIComponent(filename)}`
-    : undefined;
-}
-
 function buildManagedTournaments(
   tournaments: TournamentRecord[],
   categories: TournamentCategoryRecord[],
@@ -3233,7 +3226,7 @@ function buildManagedTournaments(
 
     const galleryRaw = parseJsonValue<string[]>(t.gallery_paths, []);
     const galleryUrls = galleryRaw
-      .map((p) => buildMediaUrl(t.id, p))
+      .map((p) => resolveTournamentImageUrl(t.id, p))
       .filter((u): u is string => Boolean(u));
 
     const paidTotal = tRegs.filter((r) => r.payment_status === 'paid_verified');
@@ -3247,7 +3240,7 @@ function buildManagedTournaments(
       organizer: t.organizer,
       contactEmail: t.contact_email ?? undefined,
       contactPhone: t.contact_phone ?? undefined,
-      posterUrl: buildMediaUrl(t.id, t.poster_path),
+      posterUrl: resolveTournamentImageUrl(t.id, t.poster_path),
       galleryUrls,
       startDateLabel: t.start_date_label,
       startDateIso: t.start_date_iso,

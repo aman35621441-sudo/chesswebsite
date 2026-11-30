@@ -28,6 +28,8 @@ interface TournamentsSectionProps {
   onOpenRegister: (categoryId: string, tournamentId?: string) => void;
 }
 
+const DEFAULT_POSTER = '/images/tournament-showcase.jpg';
+
 export const TournamentsSection: React.FC<TournamentsSectionProps> = ({
   tournament = MIND_MASTERS_SEASON_2,
   featuredMeta = null,
@@ -73,7 +75,7 @@ export const TournamentsSection: React.FC<TournamentsSectionProps> = ({
   const openCategory =
     tournament.categories.find((c) => c.id === 'open') ?? tournament.categories[0];
   const openFirstPrize = openCategory?.top3Prizes[0]?.cashInr ?? 4000;
-  const posterImage = featuredMeta?.posterUrl || '/images/tournament-showcase.jpg';
+  const posterImage = featuredMeta?.posterUrl || DEFAULT_POSTER;
   const eventStatusLabel = (featuredMeta?.status ?? 'registration_open').replaceAll('_', ' ');
   const regClosedOverall =
     featuredMeta &&
@@ -103,12 +105,14 @@ export const TournamentsSection: React.FC<TournamentsSectionProps> = ({
             <div className="lg:col-span-5">
               <div className="liquid-glass-subtle overflow-hidden rounded-xl p-2 shadow-xl">
                 <img
+                  key={posterImage}
                   src={posterImage}
                   alt={`${tournament.title} showcase`}
                   loading="lazy"
                   onError={(e) => {
-                    (e.currentTarget as HTMLImageElement).src =
-                      '/images/tournament-showcase.jpg';
+                    if (e.currentTarget.getAttribute('src') !== DEFAULT_POSTER) {
+                      e.currentTarget.src = DEFAULT_POSTER;
+                    }
                   }}
                   className="aspect-[16/10] w-full rounded-lg object-cover grayscale contrast-125"
                 />
@@ -590,6 +594,16 @@ export const TournamentsSection: React.FC<TournamentsSectionProps> = ({
                 const closed = !['upcoming', 'registration_open'].includes(t.status);
                 return (
                   <div key={t.id} className="liquid-glass rounded-2xl p-6">
+                    {t.posterUrl && (
+                      <img
+                        key={t.posterUrl}
+                        src={t.posterUrl}
+                        alt={`${t.title} poster`}
+                        loading="lazy"
+                        onError={(e) => { e.currentTarget.hidden = true; }}
+                        className="mb-4 aspect-[16/10] w-full rounded-xl object-cover"
+                      />
+                    )}
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-mono-id rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-[10px] uppercase text-white">
                         {t.status.replaceAll('_', ' ')}

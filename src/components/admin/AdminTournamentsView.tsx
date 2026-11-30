@@ -68,8 +68,10 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
   const [search, setSearch] = useState('');
 
   const [editingTournament, setEditingTournament] = useState<ManagedTournament | null>(null);
-  const [posterUpload, setPosterUpload] = useState('');
-  const [galleryUpload, setGalleryUpload] = useState('');
+  const [posterUpload, setPosterUpload] = useState<File | null>(null);
+  const [galleryUpload, setGalleryUpload] = useState<File | null>(null);
+  const [savingTournament, setSavingTournament] = useState(false);
+  const [tournamentSaveError, setTournamentSaveError] = useState('');
   const [sponsorDraft, setSponsorDraft] = useState({ name: '', tier: '' });
 
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -220,9 +222,16 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
 
   const handleSaveEditTournament = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingTournament) return;
+    if (!editingTournament || savingTournament) return;
     onError('');
+    setTournamentSaveError('');
+    setSavingTournament(true);
     try {
+      for (const image of [posterUpload, galleryUpload]) {
+        if (image && (!image.size || image.size > 3 * 1024 * 1024)) {
+          throw new Error('Choose a tournament image that is 3 MB or smaller.');
+        }
+      }
       await ckcService.adminApi.updateTournament(editingTournament.id, {
         title: editingTournament.title,
         seasonLabel: editingTournament.seasonLabel,
@@ -248,17 +257,24 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
         status: editingTournament.status,
         isPublished: editingTournament.isPublished,
         isFeatured: editingTournament.isFeatured,
-        posterDataUrl: posterUpload || undefined,
-        galleryAddDataUrl: galleryUpload || undefined,
+        posterDataUrl: posterUpload ? await readFileDataUrl(posterUpload) : undefined,
+        galleryAddDataUrl: galleryUpload ? await readFileDataUrl(galleryUpload) : undefined,
       });
-      setEditingTournament(null);
-      setPosterUpload('');
-      setGalleryUpload('');
-      onToast('Tournament saved & synced to public website.');
       await onRefresh();
+      setEditingTournament(null);
+      onToast('Tournament saved.');
     } catch (err) {
-      onError(err instanceof Error ? err.message : 'Failed to save tournament.');
+      setTournamentSaveError(err instanceof Error ? err.message : 'Failed to save tournament.');
+    } finally {
+      setSavingTournament(false);
     }
+  };
+
+  const openTournamentEditor = (tournament: ManagedTournament) => {
+    setPosterUpload(null);
+    setGalleryUpload(null);
+    setTournamentSaveError('');
+    setEditingTournament(tournament);
   };
 
   const handleSaveCategoryEdit = async (e: React.FormEvent) => {
@@ -439,7 +455,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
-                  onClick={() => setEditingTournament(season2Tournament)}
+                  onClick={() => openTournamentEditor(season2Tournament)}
                   className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-black hover:bg-zinc-200"
                 >
                   <Edit3 className="h-3.5 w-3.5" />
@@ -713,7 +729,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => setEditingTournament(t)}
+                      onClick={() => openTournamentEditor(t)}
                       className="rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-black hover:bg-zinc-200"
                     >
                       Edit All Fields
@@ -1109,11 +1125,13 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
         <div className="fixed inset-0 z-[65] flex items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-md">
           <form
             onSubmit={handleSaveEditTournament}
+            aria-busy={savingTournament}
             className="liquid-glass-modal relative my-8 max-h-[88vh] w-full max-w-3xl space-y-3 overflow-y-auto rounded-3xl p-6 text-xs text-white shadow-2xl"
           >
             <button
               type="button"
               onClick={() => setEditingTournament(null)}
+              disabled={savingTournament}
               className="absolute right-4 top-4 rounded p-1.5 text-zinc-400 hover:text-white"
             >
               <X className="h-5 w-5" />
@@ -1356,30 +1374,35 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
               </div>
             </div>
 
+            {editingTournament.posterUrl && (
+              <img className="max-h-36 rounded-xl object-contain" src={editingTournament.posterUrl} alt="Current tournament poster" />
+            )}
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-white/25 px-3 py-2">
                 <ImagePlus className="h-4 w-4" />
-                <span>{posterUpload ? 'New Poster Ready' : 'Upload / Replace Poster'}</span>
+                <span className="min-w-0 truncate">{posterUpload ? posterUpload.name : 'Upload / Replace Poster'}</span>
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   className="hidden"
+                  disabled={savingTournament}
                   onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) void readFileDataUrl(f).then(setPosterUpload);
+                    setPosterUpload(e.target.files?.[0] ?? null);
+                    setTournamentSaveError('');
                   }}
                 />
               </label>
               <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-white/25 px-3 py-2">
                 <ImagePlus className="h-4 w-4" />
-                <span>{galleryUpload ? 'Gallery Photo Ready' : 'Add Gallery Image'}</span>
+                <span className="min-w-0 truncate">{galleryUpload ? galleryUpload.name : 'Add Gallery Image'}</span>
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   className="hidden"
+                  disabled={savingTournament}
                   onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) void readFileDataUrl(f).then(setGalleryUpload);
+                    setGalleryUpload(e.target.files?.[0] ?? null);
+                    setTournamentSaveError('');
                   }}
                 />
               </label>
@@ -1414,11 +1437,13 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
               </label>
             </div>
 
+            {tournamentSaveError && <p role="alert" className="text-red-300">{tournamentSaveError}</p>}
             <button
               type="submit"
-              className="w-full rounded-full bg-white py-2.5 text-xs font-bold text-black hover:bg-zinc-200"
+              disabled={savingTournament}
+              className="w-full rounded-full bg-white py-2.5 text-xs font-bold text-black hover:bg-zinc-200 disabled:opacity-60"
             >
-              Save Changes &amp; Update Public Website
+              {savingTournament ? 'Saving Tournament…' : 'Save Changes & Update Public Website'}
             </button>
           </form>
         </div>

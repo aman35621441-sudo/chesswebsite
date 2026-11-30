@@ -1,6 +1,7 @@
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { AuthModal } from '../components/AuthModal';
+import { SeoHead } from '../components/SeoHead';
 import { getAdminUrl, getPublicUrl, isProductionHost } from '../lib/domains';
 import { AuthSession } from '../types/ckc';
 
@@ -39,6 +40,12 @@ export function LoginPage() {
 
   return (
     <div className="flex min-h-[80vh] items-center justify-center px-4">
+      <SeoHead
+        title="Login | Chess Knight Club"
+        description="Sign in to your Chess Knight Club player or staff account."
+        canonicalUrl="https://accounts.chessknightclub.in/login"
+        noindex={true}
+      />
       <AuthModal
         isOpen={true}
         initialMode="signin"
@@ -60,6 +67,12 @@ export function RegisterPage() {
 
   return (
     <div className="flex min-h-[80vh] items-center justify-center px-4">
+      <SeoHead
+        title="Login | Chess Knight Club"
+        description="Sign in to your Chess Knight Club player or staff account."
+        canonicalUrl="https://accounts.chessknightclub.in/login"
+        noindex={true}
+      />
       <AuthModal
         isOpen={true}
         initialMode="register"
@@ -76,6 +89,12 @@ export function ForgotPasswordPage() {
 
   return (
     <div className="flex min-h-[80vh] items-center justify-center px-4">
+      <SeoHead
+        title="Login | Chess Knight Club"
+        description="Sign in to your Chess Knight Club player or staff account."
+        canonicalUrl="https://accounts.chessknightclub.in/login"
+        noindex={true}
+      />
       <AuthModal
         isOpen={true}
         initialMode="forgot_step1"
@@ -95,6 +114,12 @@ export function ResetPasswordPage() {
 
   return (
     <div className="flex min-h-[80vh] items-center justify-center px-4">
+      <SeoHead
+        title="Login | Chess Knight Club"
+        description="Sign in to your Chess Knight Club player or staff account."
+        canonicalUrl="https://accounts.chessknightclub.in/login"
+        noindex={true}
+      />
       <AuthModal
         isOpen={true}
         initialMode="forgot_step3"

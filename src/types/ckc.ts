@@ -7,6 +7,24 @@ export type UserRole =
   | 'coach'
   | 'custom';
 
+export interface BlogArticle {
+  id: string;
+  slug: string;
+  title: string;
+  seoTitle: string;
+  metaDescription: string;
+  excerpt: string;
+  content: string;
+  coverImage: string;
+  coverAlt: string;
+  author: string;
+  category: string;
+  tags: string[];
+  status: 'draft' | 'published';
+  publishedAt: string;
+  updatedAt: string;
+}
+
 export type PanelPermission =
   | 'players'
   | 'tournaments'

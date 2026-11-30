@@ -137,6 +137,7 @@ export function AdminLayout() {
       groupLabel: 'WEBSITE',
       items: [
         { path: getAdminRoutePath('/cms'), label: 'Content CMS & SEO', group: 'Website', icon: Globe, permission: 'cms' },
+        { path: getAdminRoutePath('/blog'), label: 'Blog & Articles', group: 'Website', icon: Megaphone, permission: 'cms' },
       ],
     },
     {

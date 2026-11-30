@@ -5,6 +5,7 @@ import { ckcService } from '../services/ckcService';
 import { ManagedTournament, TournamentDetails } from '../types/ckc';
 import { MIND_MASTERS_SEASON_2 } from '../data/clubData';
 import { TournamentsSection } from '../components/TournamentsSection';
+import { SeoHead } from '../components/SeoHead';
 import type { MainLayoutContext } from '../types/layoutContext';
 
 function toTournamentDetails(m: ManagedTournament): TournamentDetails {
@@ -75,6 +76,38 @@ export function TournamentDetailPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+      <SeoHead
+        title={`${details.title} — Tournament Details & Registration | Chess Knight Club`}
+        description={`${details.title} (${details.startDateLabel}). ${details.formatSummary}. Venue: ${details.venueStatus}. Register online at Chess Knight Club.`}
+        canonicalUrl={`https://www.chessknightclub.in/tournaments/${encodeURIComponent(details.id)}`}
+        ogType="event"
+        breadcrumbs={[
+          { name: 'Home', url: 'https://www.chessknightclub.in/' },
+          { name: 'Tournaments', url: 'https://www.chessknightclub.in/tournaments' },
+          { name: details.title, url: `https://www.chessknightclub.in/tournaments/${encodeURIComponent(details.id)}` },
+        ]}
+        jsonLd={{
+          '@context': 'https://schema.org',
+          '@type': 'Event',
+          name: details.title,
+          startDate: details.startDateIso,
+          eventStatus: 'https://schema.org/EventScheduled',
+          location: {
+            '@type': 'Place',
+            name: details.venueStatus || 'Chess Knight Club',
+            address: { '@type': 'PostalAddress', addressRegion: 'Uttar Pradesh', addressCountry: 'IN' },
+          },
+          organizer: { '@type': 'Organization', name: details.organizer || 'Chess Knight Club', url: 'https://www.chessknightclub.in' },
+          offers: details.categories.slice(0, 1).map((c) => ({
+            '@type': 'Offer',
+            price: c.entryFeeInr,
+            priceCurrency: 'INR',
+            availability: 'https://schema.org/InStock',
+            url: `https://www.chessknightclub.in/tournaments/${encodeURIComponent(details.id)}`,
+          })),
+          url: `https://www.chessknightclub.in/tournaments/${encodeURIComponent(details.id)}`,
+        }}
+      />
       <Link
         to="/tournaments"
         className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-4 py-2 text-xs font-semibold text-zinc-200 hover:border-white/40 hover:text-white"

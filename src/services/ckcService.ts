@@ -29,6 +29,7 @@ import {
   AnnouncementItem,
   AuditLogRow,
   AuthSession,
+  BlogArticle,
   ClubSettingsConfig,
   ContactInquiryPayload,
   EmailTargetGroup,
@@ -327,6 +328,22 @@ export const ckcService = {
     return cachedGet('public_site_config', async () => {
       const data = await apiRequest<{ config: SiteCmsConfig }>('/api/site-config');
       return data.config;
+    }, 60_000);
+  },
+
+  async getPublicBlogArticles(): Promise<BlogArticle[]> {
+    return cachedGet('public_blog_articles', async () => {
+      const data = await apiRequest<{ articles: BlogArticle[] }>('/api/blog');
+      return data.articles;
+    }, 60_000);
+  },
+
+  async getPublicBlogArticle(slug: string): Promise<BlogArticle> {
+    return cachedGet(`public_blog_${slug}`, async () => {
+      const data = await apiRequest<{ article: BlogArticle }>(
+        `/api/blog/${encodeURIComponent(slug)}`
+      );
+      return data.article;
     }, 60_000);
   },
 
@@ -1053,6 +1070,36 @@ export const ckcService = {
     publishCmsSite(): Promise<AdminCmsStateResponse> {
       return apiRequest('/api/admin/cms/publish', {
         method: 'POST',
+      });
+    },
+
+    async getBlogArticles(): Promise<BlogArticle[]> {
+      const data = await apiRequest<{ articles: BlogArticle[] }>('/api/admin/blog');
+      return data.articles;
+    },
+
+    async createBlogArticle(payload: Partial<BlogArticle>): Promise<BlogArticle> {
+      const data = await apiRequest<{ article: BlogArticle }>('/api/admin/blog', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      return data.article;
+    },
+
+    async updateBlogArticle(id: string, payload: Partial<BlogArticle>): Promise<BlogArticle> {
+      const data = await apiRequest<{ article: BlogArticle }>(
+        `/api/admin/blog/${encodeURIComponent(id)}`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify(payload),
+        }
+      );
+      return data.article;
+    },
+
+    async deleteBlogArticle(id: string): Promise<void> {
+      await apiRequest(`/api/admin/blog/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
       });
     },
 

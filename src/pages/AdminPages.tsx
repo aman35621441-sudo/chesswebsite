@@ -29,6 +29,9 @@ const AdminNotificationsView = lazy(() =>
 const AdminAnalyticsView = lazy(() =>
   import('../components/admin/AdminAnalyticsView').then((m) => ({ default: m.AdminAnalyticsView }))
 );
+const AdminBlogView = lazy(() =>
+  import('../components/admin/AdminBlogView').then((m) => ({ default: m.AdminBlogView }))
+);
 
 const AdminDashboardOverview = lazy(() =>
   import('../components/admin/AdminDashboardOverview').then((m) => ({ default: m.AdminDashboardOverview }))
@@ -682,6 +685,18 @@ export function AdminAnalyticsPage() {
     <Suspense fallback={<PageLoader />}>
       <ErrBanner msg={error} />
       <AdminAnalyticsView overview={overview} players={players} />
+    </Suspense>
+  );
+}
+
+// ─── PAGE: Blog & SEO Articles ───────────────────────────────────────────────
+export function AdminBlogPage() {
+  const { showToast } = useAdminCtx();
+  const [error, setError] = useState('');
+  return (
+    <Suspense fallback={<PageLoader />}>
+      <ErrBanner msg={error} />
+      <AdminBlogView onToast={showToast} onError={setError} />
     </Suspense>
   );
 }

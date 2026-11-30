@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { Globe, Mail } from 'lucide-react';
 import { DEFAULT_SITE_CMS_CONFIG } from '../data/cmsDefaults';
 import { CLUB_INFO } from '../data/clubData';
@@ -43,13 +44,26 @@ export const Footer: React.FC<FooterProps> = ({
               Explore
             </h3>
             <ul className="mt-3 space-y-2 text-xs">
-              {footerNav.map((item) => (
-                <li key={item.href}>
-                  <a href={item.href} className="hover:text-white">
-                    {item.label}
-                  </a>
-                </li>
-              ))}
+              {footerNav.map((item) => {
+                const toPath = item.href.startsWith('#')
+                  ? item.href === '#home' || item.href === '#'
+                    ? '/'
+                    : `/${item.href.slice(1)}`
+                  : item.href;
+                return (
+                  <li key={item.href}>
+                    <Link to={toPath} className="hover:text-white">
+                      {item.label}
+                    </Link>
+                  </li>
+                );
+              })}
+              <li><Link to="/chess-tournaments" className="hover:text-white">Chess Tournaments India</Link></li>
+              <li><Link to="/chess-tournaments/uttar-pradesh" className="hover:text-white">Uttar Pradesh Tournaments</Link></li>
+              <li><Link to="/learn-chess" className="hover:text-white">Learn Chess</Link></li>
+              <li><Link to="/blog" className="hover:text-white">Chess Blog &amp; Guides</Link></li>
+              <li><Link to="/ckc-id" className="hover:text-white">CKC Player ID</Link></li>
+              <li><Link to="/results" className="hover:text-white">Results &amp; Rankings</Link></li>
             </ul>
           </div>
 

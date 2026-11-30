@@ -4,6 +4,7 @@ import { ckcService } from '../services/ckcService';
 import { ManagedTournament, TournamentDetails } from '../types/ckc';
 import { MIND_MASTERS_SEASON_2 } from '../data/clubData';
 import { TournamentsSection } from '../components/TournamentsSection';
+import { SeoHead } from '../components/SeoHead';
 import type { MainLayoutContext } from '../types/layoutContext';
 
 function toTournamentDetails(m: ManagedTournament): TournamentDetails {
@@ -47,6 +48,30 @@ export function TournamentsPage() {
 
   return (
     <div className="pt-4">
+      <SeoHead
+        title={`${featuredTournament.title} — Chess Tournaments in India | Chess Knight Club`}
+        description={`Register for ${featuredTournament.title} and upcoming Chess Knight Club tournaments in India & Uttar Pradesh. ${featuredTournament.formatSummary}.`}
+        canonicalUrl="https://www.chessknightclub.in/tournaments"
+        ogType="event"
+        breadcrumbs={[
+          { name: 'Home', url: 'https://www.chessknightclub.in/' },
+          { name: 'Tournaments', url: 'https://www.chessknightclub.in/tournaments' },
+        ]}
+        jsonLd={{
+          '@context': 'https://schema.org',
+          '@type': 'Event',
+          name: featuredTournament.title,
+          startDate: featuredTournament.startDateIso,
+          eventStatus: 'https://schema.org/EventScheduled',
+          location: {
+            '@type': 'Place',
+            name: featuredTournament.venueStatus || 'Chess Knight Club Arena',
+            address: { '@type': 'PostalAddress', addressRegion: 'Uttar Pradesh', addressCountry: 'IN' },
+          },
+          organizer: { '@type': 'Organization', name: 'Chess Knight Club', url: 'https://www.chessknightclub.in' },
+          url: 'https://www.chessknightclub.in/tournaments',
+        }}
+      />
       <TournamentsSection
         tournament={featuredTournament}
         featuredMeta={featuredManaged}

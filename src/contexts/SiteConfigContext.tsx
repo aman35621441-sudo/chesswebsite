@@ -21,14 +21,6 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
     void ckcService.getPublicSiteConfig().then(setSiteConfig).catch(() => {});
   }, [refreshKey]);
 
-  useEffect(() => {
-    if (siteConfig.seo.metaTitle) document.title = siteConfig.seo.metaTitle;
-    const metaDesc = document.querySelector('meta[name="description"]');
-    if (metaDesc && siteConfig.seo.metaDescription) {
-      metaDesc.setAttribute('content', siteConfig.seo.metaDescription);
-    }
-  }, [siteConfig.seo.metaTitle, siteConfig.seo.metaDescription]);
-
   return (
     <SiteConfigContext.Provider value={{ siteConfig, refreshConfig: () => setRefreshKey((k) => k + 1) }}>
       {children}

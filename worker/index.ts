@@ -1,6 +1,8 @@
 import crypto from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { DEFAULT_SITE_CMS_CONFIG } from '../src/data/cmsDefaults';
+import { DEFAULT_BLOG_ARTICLES } from '../src/data/blogDefaults';
+import type { BlogArticle } from '../src/types/ckc';
 import { computeCategoryStandings, type EnginePairingInput } from '../src/lib/tournamentEngine';
 import { handleAdminApi } from './admin';
 import { sendZohoSmtpWorker, type WorkerSmtpConfig } from './smtp';
@@ -272,6 +274,45 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
       }
     }
     return json({ config: cfg });
+  }
+
+  // Public Blog Articles
+  if (path === '/api/blog' && method === 'GET') {
+    const { data } = await sb
+      .from('site_settings')
+      .select('value_json')
+      .eq('setting_key', 'blog_articles_v1')
+      .maybeSingle();
+    let articles: BlogArticle[] = DEFAULT_BLOG_ARTICLES;
+    if ((data as { value_json?: string } | null)?.value_json) {
+      try {
+        const parsed = JSON.parse((data as { value_json: string }).value_json);
+        if (Array.isArray(parsed)) articles = parsed as BlogArticle[];
+      } catch {}
+    }
+    const published = articles
+      .filter((a) => a.status === 'published')
+      .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
+    return json({ articles: published });
+  }
+
+  if (path.startsWith('/api/blog/') && method === 'GET') {
+    const slug = decodeURIComponent(path.replace('/api/blog/', '')).trim().toLowerCase();
+    const { data } = await sb
+      .from('site_settings')
+      .select('value_json')
+      .eq('setting_key', 'blog_articles_v1')
+      .maybeSingle();
+    let articles: BlogArticle[] = DEFAULT_BLOG_ARTICLES;
+    if ((data as { value_json?: string } | null)?.value_json) {
+      try {
+        const parsed = JSON.parse((data as { value_json: string }).value_json);
+        if (Array.isArray(parsed)) articles = parsed as BlogArticle[];
+      } catch {}
+    }
+    const article = articles.find((a) => a.status === 'published' && a.slug.toLowerCase() === slug);
+    if (!article) return json({ error: 'Article not found.' }, 404);
+    return json({ article });
   }
 
   // Public Announcements
@@ -1903,12 +1944,12 @@ export default {
         );
       }
       return new Response(
-        'User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /profile\nSitemap: https://www.chessknightclub.in/sitemap.xml\n',
+        'User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /profile\nDisallow: /login\nDisallow: /register\nDisallow: /forgot-password\nDisallow: /reset-password\nDisallow: /api/\nSitemap: https://www.chessknightclub.in/sitemap.xml\n',
         { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } }
       );
     }
 
-    // Domain-specific sitemap.xml
+    // Domain-specific dynamic sitemap.xml
     if (url.pathname === '/sitemap.xml') {
       if (appType === 'accounts' || appType === 'admin') {
         return new Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>', {
@@ -1921,17 +1962,51 @@ export default {
           { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } }
         );
       }
-      const publicPaths = [
-        '/', '/about', '/events', '/tournaments', '/past-events', '/academy',
-        '/coaches', '/rankings', '/news', '/gallery', '/community',
+      const staticPublicPaths = [
+        '/', '/about', '/events', '/tournaments', '/chess-tournaments',
+        '/chess-tournaments/uttar-pradesh', '/chess-tournaments/firozabad', '/chess-tournaments/shikohabad',
+        '/past-events', '/results', '/academy', '/chess-academy', '/learn-chess', '/ckc-id',
+        '/coaches', '/rankings', '/news', '/blog', '/gallery', '/community',
         '/sponsorship', '/partnerships', '/contact', '/faq', '/terms', '/privacy',
       ];
-      const urlsXml = publicPaths
-        .map((p) => `<url><loc>https://www.chessknightclub.in${p}</loc><changefreq>weekly</changefreq><priority>${p === '/' ? '1.0' : '0.8'}</priority></url>`)
+      const dynamicEntries: Array<{ loc: string; priority: string; lastmod?: string }> = staticPublicPaths.map((p) => ({
+        loc: `https://www.chessknightclub.in${p}`,
+        priority: p === '/' ? '1.0' : '0.8',
+      }));
+      try {
+        const sb = getSupabase(env);
+        const [tourRes, blogRes] = await Promise.all([
+          sb.from('tournaments').select('id, updated_at').eq('is_archived', false),
+          sb.from('site_settings').select('value_json').eq('setting_key', 'blog_articles_v1').maybeSingle(),
+        ]);
+        for (const t of (tourRes.data ?? []) as Array<{ id: string; updated_at?: string }>) {
+          dynamicEntries.push({
+            loc: `https://www.chessknightclub.in/tournaments/${encodeURIComponent(t.id)}`,
+            priority: '0.85',
+            lastmod: t.updated_at ? t.updated_at.slice(0, 10) : undefined,
+          });
+        }
+        let articles: BlogArticle[] = DEFAULT_BLOG_ARTICLES;
+        if ((blogRes.data as { value_json?: string } | null)?.value_json) {
+          try {
+            const parsed = JSON.parse((blogRes.data as { value_json: string }).value_json);
+            if (Array.isArray(parsed)) articles = parsed as BlogArticle[];
+          } catch {}
+        }
+        for (const a of articles.filter((x) => x.status === 'published')) {
+          dynamicEntries.push({
+            loc: `https://www.chessknightclub.in/blog/${encodeURIComponent(a.slug)}`,
+            priority: '0.75',
+            lastmod: (a.updatedAt || a.publishedAt || '').slice(0, 10) || undefined,
+          });
+        }
+      } catch {}
+      const urlsXml = dynamicEntries
+        .map((e) => `<url><loc>${e.loc}</loc>${e.lastmod ? `<lastmod>${e.lastmod}</lastmod>` : ''}<changefreq>weekly</changefreq><priority>${e.priority}</priority></url>`)
         .join('');
       return new Response(
         `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urlsXml}</urlset>`,
-        { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } }
+        { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=1800' } }
       );
     }
 

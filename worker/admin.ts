@@ -1,6 +1,8 @@
 import crypto from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { DEFAULT_SITE_CMS_CONFIG } from '../src/data/cmsDefaults';
+import { DEFAULT_BLOG_ARTICLES } from '../src/data/blogDefaults';
+import type { BlogArticle } from '../src/types/ckc';
 import {
   computeCategoryStandings,
   generateRoundPairings,
@@ -2310,6 +2312,82 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     const published = await getSettingJson(sb, 'cms_published_config', DEFAULT_SITE_CMS_CONFIG);
     await setSettingJson(sb, 'cms_draft_config', published);
     return json({ draft: published, published, hasUnpublishedChanges: false });
+  }
+
+  // 11B. BLOG / ARTICLES CMS
+  if (path === '/api/admin/blog' && method === 'GET') {
+    if (!hasPanelAccess(auth, 'cms') && !hasPanelAccess(auth, 'marketing')) return json({ error: 'Permission denied.' }, 403);
+    const articles = await getSettingJson<BlogArticle[]>(sb, 'blog_articles_v1', DEFAULT_BLOG_ARTICLES);
+    return json({ articles });
+  }
+  if (path === '/api/admin/blog' && method === 'POST') {
+    if (!hasPanelAccess(auth, 'cms') && !hasPanelAccess(auth, 'marketing')) return json({ error: 'Permission denied.' }, 403);
+    const b = (await request.json().catch(() => ({}))) as Partial<BlogArticle>;
+    const title = String(b.title ?? '').trim();
+    const slug = String(b.slug ?? title)
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+    if (!title || !slug) return json({ error: 'Title and valid slug are required.' }, 400);
+    const articles = await getSettingJson<BlogArticle[]>(sb, 'blog_articles_v1', DEFAULT_BLOG_ARTICLES);
+    if (articles.some((a) => a.slug.toLowerCase() === slug)) {
+      return json({ error: 'An article with this slug already exists.' }, 409);
+    }
+    const nowIso = new Date().toISOString();
+    const created: BlogArticle = {
+      id: `art_${crypto.randomUUID().slice(0, 8)}`,
+      slug,
+      title,
+      seoTitle: String(b.seoTitle ?? title).trim() || title,
+      metaDescription: String(b.metaDescription ?? b.excerpt ?? '').trim(),
+      excerpt: String(b.excerpt ?? '').trim(),
+      content: String(b.content ?? '').trim(),
+      coverImage: String(b.coverImage ?? '/images/hero-chessboard.jpg').trim(),
+      coverAlt: String(b.coverAlt ?? title).trim(),
+      author: String(b.author ?? 'Chess Knight Club').trim(),
+      category: String(b.category ?? 'Chess News').trim(),
+      tags: Array.isArray(b.tags) ? b.tags.map((t) => String(t).trim()).filter(Boolean) : [],
+      status: b.status === 'published' ? 'published' : 'draft',
+      publishedAt: String(b.publishedAt ?? nowIso),
+      updatedAt: nowIso,
+    };
+    const next = [created, ...articles];
+    await setSettingJson(sb, 'blog_articles_v1', next);
+    await writeAudit(sb, auth, 'blog.create', 'blog_article', created.id, `Created article "${created.title}" (${created.status})`);
+    return json({ article: created }, 201);
+  }
+  if (path.startsWith('/api/admin/blog/') && method === 'PATCH') {
+    if (!hasPanelAccess(auth, 'cms') && !hasPanelAccess(auth, 'marketing')) return json({ error: 'Permission denied.' }, 403);
+    const id = decodeURIComponent(path.replace('/api/admin/blog/', ''));
+    const b = (await request.json().catch(() => ({}))) as Partial<BlogArticle>;
+    const articles = await getSettingJson<BlogArticle[]>(sb, 'blog_articles_v1', DEFAULT_BLOG_ARTICLES);
+    const idx = articles.findIndex((a) => a.id === id);
+    if (idx === -1) return json({ error: 'Article not found.' }, 404);
+    const cur = articles[idx];
+    const nextSlug = b.slug !== undefined
+      ? String(b.slug).trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+      : cur.slug;
+    const updated: BlogArticle = {
+      ...cur,
+      ...b,
+      slug: nextSlug || cur.slug,
+      tags: Array.isArray(b.tags) ? b.tags.map((t) => String(t).trim()).filter(Boolean) : cur.tags,
+      updatedAt: new Date().toISOString(),
+    };
+    articles[idx] = updated;
+    await setSettingJson(sb, 'blog_articles_v1', articles);
+    await writeAudit(sb, auth, 'blog.update', 'blog_article', updated.id, `Updated article "${updated.title}" (${updated.status})`);
+    return json({ article: updated });
+  }
+  if (path.startsWith('/api/admin/blog/') && method === 'DELETE') {
+    if (!hasPanelAccess(auth, 'cms') && !hasPanelAccess(auth, 'marketing')) return json({ error: 'Permission denied.' }, 403);
+    const id = decodeURIComponent(path.replace('/api/admin/blog/', ''));
+    const articles = await getSettingJson<BlogArticle[]>(sb, 'blog_articles_v1', DEFAULT_BLOG_ARTICLES);
+    const next = articles.filter((a) => a.id !== id);
+    await setSettingJson(sb, 'blog_articles_v1', next);
+    await writeAudit(sb, auth, 'blog.delete', 'blog_article', id, `Deleted article ${id}`);
+    return json({ ok: true });
   }
 
   // 12. EMAIL CENTER (/api/admin/emails + aliases)

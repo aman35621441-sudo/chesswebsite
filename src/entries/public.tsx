@@ -62,6 +62,24 @@ const TermsPage = lazy(() =>
 const PrivacyPage = lazy(() =>
   import('../pages/PublicExtraPages').then((m) => ({ default: m.PrivacyPage }))
 );
+const BlogListPage = lazy(() =>
+  import('../pages/BlogPages').then((m) => ({ default: m.BlogListPage }))
+);
+const BlogDetailPage = lazy(() =>
+  import('../pages/BlogPages').then((m) => ({ default: m.BlogDetailPage }))
+);
+const RegionalTournamentsPage = lazy(() =>
+  import('../pages/SeoLandingPages').then((m) => ({ default: m.RegionalTournamentsPage }))
+);
+const LearnChessPage = lazy(() =>
+  import('../pages/SeoLandingPages').then((m) => ({ default: m.LearnChessPage }))
+);
+const CkcIdInfoPage = lazy(() =>
+  import('../pages/SeoLandingPages').then((m) => ({ default: m.CkcIdInfoPage }))
+);
+const ResultsDirectoryPage = lazy(() =>
+  import('../pages/SeoLandingPages').then((m) => ({ default: m.ResultsDirectoryPage }))
+);
 const NotFoundPage = lazy(() =>
   import('../pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
 );
@@ -91,6 +109,7 @@ const AdminAuditLogsPage = lazy(() => import('../pages/AdminPages').then((m) => 
 const AdminMarketingPage = lazy(() => import('../pages/AdminPages').then((m) => ({ default: m.AdminMarketingPage })));
 const AdminNotificationsPage = lazy(() => import('../pages/AdminPages').then((m) => ({ default: m.AdminNotificationsPage })));
 const AdminAnalyticsPage = lazy(() => import('../pages/AdminPages').then((m) => ({ default: m.AdminAnalyticsPage })));
+const AdminBlogPage = lazy(() => import('../pages/AdminPages').then((m) => ({ default: m.AdminBlogPage })));
 
 function ExternalRedirect({ to }: { to: string }) {
   if (typeof window !== 'undefined') {
@@ -114,12 +133,22 @@ createRoot(document.getElementById('root')!).render(
                 <Route path="events" element={<TournamentsPage />} />
                 <Route path="tournaments" element={<TournamentsPage />} />
                 <Route path="tournaments/:id" element={<TournamentDetailPage />} />
+                <Route path="chess-tournaments" element={<RegionalTournamentsPage region="india" />} />
+                <Route path="chess-tournaments/uttar-pradesh" element={<RegionalTournamentsPage region="uttar-pradesh" />} />
+                <Route path="chess-tournaments/firozabad" element={<RegionalTournamentsPage region="firozabad" />} />
+                <Route path="chess-tournaments/shikohabad" element={<RegionalTournamentsPage region="shikohabad" />} />
                 <Route path="past-events" element={<PastEventsPage />} />
+                <Route path="results" element={<ResultsDirectoryPage />} />
                 <Route path="academy" element={<AcademyPage />} />
+                <Route path="chess-academy" element={<AcademyPage />} />
+                <Route path="learn-chess" element={<LearnChessPage />} />
+                <Route path="ckc-id" element={<CkcIdInfoPage />} />
                 <Route path="coaches" element={<CoachesPage />} />
                 <Route path="rankings" element={<RankingsPage />} />
                 <Route path="players" element={<RankingsPage />} />
                 <Route path="news" element={<NewsPage />} />
+                <Route path="blog" element={<BlogListPage />} />
+                <Route path="blog/:slug" element={<BlogDetailPage />} />
                 <Route path="gallery" element={<GalleryPage />} />
                 <Route path="community" element={<CommunityPage />} />
                 <Route path="sponsorship" element={<SponsorshipPage />} />
@@ -162,6 +191,7 @@ createRoot(document.getElementById('root')!).render(
                     <Route path="email-center" element={<AdminEmailCenterPage />} />
                     <Route path="emails" element={<AdminEmailCenterPage />} />
                     <Route path="cms" element={<AdminCmsPage />} />
+                    <Route path="blog" element={<AdminBlogPage />} />
                     <Route path="marketing" element={<AdminMarketingPage />} />
                     <Route path="notifications" element={<AdminNotificationsPage />} />
                     <Route path="analytics" element={<AdminAnalyticsPage />} />

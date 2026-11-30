@@ -29,6 +29,7 @@ const AdminAuditLogsPage = lazy(() => import('../pages/AdminPages').then((m) => 
 const AdminMarketingPage = lazy(() => import('../pages/AdminPages').then((m) => ({ default: m.AdminMarketingPage })));
 const AdminNotificationsPage = lazy(() => import('../pages/AdminPages').then((m) => ({ default: m.AdminNotificationsPage })));
 const AdminAnalyticsPage = lazy(() => import('../pages/AdminPages').then((m) => ({ default: m.AdminAnalyticsPage })));
+const AdminBlogPage = lazy(() => import('../pages/AdminPages').then((m) => ({ default: m.AdminBlogPage })));
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
 
 createRoot(document.getElementById('root')!).render(
@@ -58,6 +59,7 @@ createRoot(document.getElementById('root')!).render(
                   <Route path="email-center" element={<AdminEmailCenterPage />} />
                   <Route path="emails" element={<AdminEmailCenterPage />} />
                   <Route path="cms" element={<AdminCmsPage />} />
+                  <Route path="blog" element={<AdminBlogPage />} />
                   <Route path="marketing" element={<AdminMarketingPage />} />
                   <Route path="notifications" element={<AdminNotificationsPage />} />
                   <Route path="analytics" element={<AdminAnalyticsPage />} />

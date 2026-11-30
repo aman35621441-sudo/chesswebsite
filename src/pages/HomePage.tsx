@@ -4,6 +4,7 @@ import { HeroSection } from '../components/HeroSection';
 import { MarqueeStrip } from '../components/MarqueeStrip';
 import { AboutSection } from '../components/AboutSection';
 import { LazySection } from '../components/LazySection';
+import { SeoHead } from '../components/SeoHead';
 import { ckcService } from '../services/ckcService';
 import { ManagedTournament, TournamentDetails, InquiryCategory } from '../types/ckc';
 import { MIND_MASTERS_SEASON_2 } from '../data/clubData';
@@ -101,6 +102,14 @@ export function HomePage() {
 
   return (
     <>
+      <SeoHead
+        title={siteConfig.seo.metaTitle || 'Chess Knight Club (CKC) — Chess Tournaments, Academy & Player ID'}
+        description={
+          siteConfig.seo.metaDescription ||
+          'Chess Knight Club (CKC) — Official chess tournaments in India & Uttar Pradesh, Mind Masters Open, structured beginner chess academy, and CKC Player IDs.'
+        }
+        canonicalUrl="https://www.chessknightclub.in/"
+      />
       <HeroSection
         session={session}
         featuredTournament={featuredTournament}

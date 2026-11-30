@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { AuthModal } from '../components/AuthModal';
@@ -18,10 +19,12 @@ export function LoginPage() {
   const { setSession } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const didAuthenticateRef = useRef(false);
   const from = (location.state as { from?: { pathname?: string }; adminRedirect?: boolean } | null)?.from?.pathname ?? '/';
   const isAdminRedirect = (location.state as { adminRedirect?: boolean } | null)?.adminRedirect;
 
   const handleAuthenticated = (session: AuthSession) => {
+    didAuthenticateRef.current = true;
     setSession(session);
     const hasStaffAccess =
       session.user.role === 'admin' ||
@@ -49,7 +52,10 @@ export function LoginPage() {
       <AuthModal
         isOpen={true}
         initialMode="signin"
-        onClose={() => handleCloseAuthModal(navigate)}
+        onClose={() => {
+          if (didAuthenticateRef.current) return;
+          handleCloseAuthModal(navigate);
+        }}
         onAuthenticated={handleAuthenticated}
       />
     </div>
@@ -59,8 +65,10 @@ export function LoginPage() {
 export function RegisterPage() {
   const { setSession } = useAuth();
   const navigate = useNavigate();
+  const didAuthenticateRef = useRef(false);
 
   const handleAuthenticated = (session: AuthSession) => {
+    didAuthenticateRef.current = true;
     setSession(session);
     navigate('/profile', { replace: true });
   };
@@ -76,7 +84,10 @@ export function RegisterPage() {
       <AuthModal
         isOpen={true}
         initialMode="register"
-        onClose={() => handleCloseAuthModal(navigate)}
+        onClose={() => {
+          if (didAuthenticateRef.current) return;
+          handleCloseAuthModal(navigate);
+        }}
         onAuthenticated={handleAuthenticated}
       />
     </div>
@@ -86,6 +97,7 @@ export function RegisterPage() {
 export function ForgotPasswordPage() {
   const { setSession } = useAuth();
   const navigate = useNavigate();
+  const didAuthenticateRef = useRef(false);
 
   return (
     <div className="flex min-h-[80vh] items-center justify-center px-4">
@@ -98,8 +110,12 @@ export function ForgotPasswordPage() {
       <AuthModal
         isOpen={true}
         initialMode="forgot_step1"
-        onClose={() => navigate('/login', { replace: true })}
+        onClose={() => {
+          if (didAuthenticateRef.current) return;
+          navigate('/login', { replace: true });
+        }}
         onAuthenticated={(session) => {
+          didAuthenticateRef.current = true;
           setSession(session);
           navigate('/profile', { replace: true });
         }}
@@ -111,6 +127,7 @@ export function ForgotPasswordPage() {
 export function ResetPasswordPage() {
   const { setSession } = useAuth();
   const navigate = useNavigate();
+  const didAuthenticateRef = useRef(false);
 
   return (
     <div className="flex min-h-[80vh] items-center justify-center px-4">
@@ -123,8 +140,12 @@ export function ResetPasswordPage() {
       <AuthModal
         isOpen={true}
         initialMode="forgot_step3"
-        onClose={() => navigate('/login', { replace: true })}
+        onClose={() => {
+          if (didAuthenticateRef.current) return;
+          navigate('/login', { replace: true });
+        }}
         onAuthenticated={(session) => {
+          didAuthenticateRef.current = true;
           setSession(session);
           navigate('/profile', { replace: true });
         }}

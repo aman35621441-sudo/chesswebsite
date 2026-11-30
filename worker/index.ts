@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { InvalidTournamentImage, tournamentMediaFields } from '../server/services/tournamentMedia';
 import { DEFAULT_SITE_CMS_CONFIG } from '../src/data/cmsDefaults';
 import { DEFAULT_BLOG_ARTICLES } from '../src/data/blogDefaults';
 import type { BlogArticle } from '../src/types/ckc';
@@ -424,9 +425,8 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
       organizer: t.organizer,
       contactEmail: t.contact_email,
       contactPhone: t.contact_phone,
-      posterUrl: t.poster_url,
-      galleryUrls: parseJsonArray(t.gallery_urls_json as string | null),
-      sponsors: parseJsonArray(t.sponsors_json as string | null),
+      ...tournamentMediaFields(t),
+      sponsors: parseJsonArray(t.sponsors ?? t.sponsors_json),
       status: t.status,
       isFeatured: Boolean(t.is_featured),
       isArchived: Boolean(t.is_archived),
@@ -1981,7 +1981,7 @@ export default {
         return applyCors(
           json(
             { error: err instanceof Error ? err.message : 'Cloudflare Worker API error.' },
-            500
+            err instanceof InvalidTournamentImage ? 400 : 500
           ),
           request
         );

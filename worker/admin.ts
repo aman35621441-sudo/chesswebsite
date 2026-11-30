@@ -1,5 +1,11 @@
 import crypto from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import {
+  decodeTournamentImage,
+  tournamentImagePaths,
+  tournamentMediaFields,
+  uploadTournamentImages,
+} from '../server/services/tournamentMedia';
 import { DEFAULT_SITE_CMS_CONFIG } from '../src/data/cmsDefaults';
 import { DEFAULT_BLOG_ARTICLES } from '../src/data/blogDefaults';
 import type { BlogArticle } from '../src/types/ckc';
@@ -417,6 +423,11 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
       organizer: t.organizer,
       contactEmail: t.contact_email,
       contactPhone: t.contact_phone,
+      ...tournamentMediaFields(t),
+      registrationOpenAt: t.registration_open_at ?? t.registration_opens_at,
+      registrationCloseAt: t.registration_close_at ?? t.registration_closes_at,
+      defaultFeeInr: Number(t.default_fee_inr ?? 300),
+      eligibilityText: t.eligibility_text,
       status: t.status,
       isPublished: t.is_published !== false && t.is_published !== 0,
       isFeatured: Boolean(t.is_featured),
@@ -460,6 +471,14 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     if (!title) return json({ error: 'Tournament title is required.' }, 400);
     const id = `tour_${crypto.randomUUID().slice(0, 8)}`;
     const nowIso = new Date().toISOString();
+    const uploads = Array.isArray(b.galleryDataUrls)
+      ? b.galleryDataUrls.slice(0, 6).map((image) => ({ kind: 'gallery' as const, image: decodeTournamentImage(image) }))
+      : [];
+    const images = await uploadTournamentImages(sb, id, [
+      ...(b.posterDataUrl === undefined ? [] : [{ kind: 'poster' as const, image: decodeTournamentImage(b.posterDataUrl) }]),
+      ...uploads,
+    ]);
+    const posterPath = b.posterDataUrl === undefined ? null : images.shift();
     const { data, error } = await sb
       .from('tournaments')
       .insert({
@@ -479,6 +498,8 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
         rules_text: String(b.rulesText ?? ''),
         organizer: String(b.organizer ?? 'Chess Knight Club'),
         contact_email: String(b.contactEmail ?? 'business@chessknightclub.in'),
+        poster_path: posterPath,
+        gallery_paths: images,
         status: String(b.status ?? 'draft'),
         is_featured: Boolean(b.isFeatured),
         is_archived: false,
@@ -489,7 +510,7 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
       .single();
     if (error) return json({ error: error.message }, 400);
     await writeAudit(sb, auth, 'tournament.create', 'tournament', id, `Created tournament ${title}.`);
-    return json({ tournament: data }, 201);
+    return json({ tournament: { ...data, ...tournamentMediaFields(data) } }, 201);
   }
 
   if (path.endsWith('/clone') && path.startsWith('/api/admin/tournaments/') && method === 'POST') {
@@ -638,7 +659,10 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
   if (path.startsWith('/api/admin/tournaments/') && method === 'PATCH') {
     if (!hasPanelAccess(auth, 'tournaments')) return json({ error: 'Permission denied.' }, 403);
     const tid = decodeURIComponent(path.replace('/api/admin/tournaments/', ''));
-    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const b = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+    if (!b || typeof b !== 'object' || Array.isArray(b)) {
+      return json({ error: 'Invalid tournament update.' }, 400);
+    }
     const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
     if (b.title !== undefined) updates.title = b.title;
     if (b.seasonLabel !== undefined) updates.season_label = b.seasonLabel;
@@ -655,9 +679,40 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     if (b.status !== undefined) updates.status = b.status;
     if (b.isFeatured !== undefined) updates.is_featured = Boolean(b.isFeatured);
     if (b.isArchived !== undefined) updates.is_archived = Boolean(b.isArchived);
-    const { data, error } = await sb.from('tournaments').update(updates).eq('id', tid).select('*').single();
+    const uploads = [];
+    if (b.posterDataUrl !== undefined) {
+      uploads.push({ kind: 'poster' as const, image: decodeTournamentImage(b.posterDataUrl) });
+    }
+    if (b.galleryAddDataUrl !== undefined) {
+      uploads.push({ kind: 'gallery' as const, image: decodeTournamentImage(b.galleryAddDataUrl) });
+    }
+
+    let currentGallery: unknown;
+    if (uploads.length) {
+      const { data, error } = await sb.from('tournaments').select('id, gallery_paths').eq('id', tid).maybeSingle();
+      if (error) return json({ error: error.message }, 400);
+      if (!data) return json({ error: 'Tournament not found.' }, 404);
+      currentGallery = data.gallery_paths;
+      const imageUrls = await uploadTournamentImages(sb, tid, uploads);
+      if (b.posterDataUrl !== undefined) updates.poster_path = imageUrls.shift();
+      if (imageUrls.length) updates.gallery_paths = [...tournamentImagePaths(currentGallery), ...imageUrls];
+    }
+    if (b.galleryAddDataUrl === undefined && b.clearGallery === true) updates.gallery_paths = [];
+
+    let update = sb.from('tournaments').update(updates).eq('id', tid);
+    if (b.galleryAddDataUrl !== undefined) {
+      update = currentGallery == null
+        ? update.is('gallery_paths', null)
+        : update.eq('gallery_paths', JSON.stringify(currentGallery));
+    }
+    const { data, error } = await update.select('*').maybeSingle();
     if (error) return json({ error: error.message }, 400);
-    return json({ tournament: data });
+    if (!data) {
+      return b.galleryAddDataUrl !== undefined
+        ? json({ error: 'The tournament gallery changed while you were editing. Try saving again.' }, 409)
+        : json({ error: 'Tournament not found.' }, 404);
+    }
+    return json({ tournament: { ...data, ...tournamentMediaFields(data) } });
   }
 
   if (path.startsWith('/api/admin/tournaments/') && method === 'DELETE') {

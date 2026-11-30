@@ -39,6 +39,8 @@ import {
   sendZohoMailNotification,
   verifyZohoSmtpConnection,
 } from './services/mailService.ts';
+import { getSupabaseAdmin } from './services/supabaseClient.ts';
+import { decodeTournamentImage, InvalidTournamentImage, uploadTournamentImages } from './services/tournamentMedia.ts';
 import type { EmailTargetGroup, EmailTemplateKey, SiteCmsConfig } from '../src/types/ckc.ts';
 
 const AUTHORITATIVE_TOURNAMENT_CATEGORIES: Record<
@@ -118,30 +120,22 @@ function saveBase64Upload(params: {
   return path.relative(process.cwd(), fullPath).replaceAll('\\', '/');
 }
 
-function saveTournamentMediaUpload(params: {
-  tournamentId: string;
-  prefix: 'poster' | 'gallery';
-  dataUrl: string;
-}): string {
-  const match = /^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+/=]+)$/i.exec(
-    params.dataUrl.trim()
-  );
-  if (!match) {
-    throw new Error('Tournament media must be a valid JPG, PNG, or WEBP image.');
-  }
-  const ext = ALLOWED_MIME_EXTENSIONS[match[1].toLowerCase()] ?? 'jpg';
-  const buffer = Buffer.from(match[2], 'base64');
-  const maxBytes = 3 * 1024 * 1024;
-  if (buffer.length === 0 || buffer.length > maxBytes) {
-    throw new Error('Tournament image must be under 3 MB.');
-  }
-  const safeTid = path.basename(params.tournamentId);
-  const uploadDir = path.resolve(process.cwd(), 'data', 'uploads', 'tournaments', safeTid);
+async function saveTournamentMediaUploads(
+  tournamentId: string,
+  images: Parameters<typeof uploadTournamentImages>[2]
+): Promise<string[]> {
+  if (!images.length) return [];
+  const sb = getSupabaseAdmin();
+  if (sb) return uploadTournamentImages(sb, tournamentId, images);
+
+  const uploadDir = path.resolve(process.cwd(), 'data', 'uploads', 'tournaments', path.basename(tournamentId));
   fs.mkdirSync(uploadDir, { recursive: true });
-  const filename = `${params.prefix}_${Date.now()}_${crypto.randomBytes(3).toString('hex')}.${ext}`;
-  const fullPath = path.join(uploadDir, filename);
-  fs.writeFileSync(fullPath, buffer);
-  return path.relative(process.cwd(), fullPath).replaceAll('\\', '/');
+  return images.map(({ kind, image }) => {
+    const filename = `${kind}-${crypto.randomUUID()}.${image.extension}`;
+    const fullPath = path.join(uploadDir, filename);
+    fs.writeFileSync(fullPath, image.bytes);
+    return path.relative(process.cwd(), fullPath).replaceAll('\\', '/');
+  });
 }
 
 function saveReceiptUpload(params: { expenseId: string; dataUrl: string }): string {
@@ -363,7 +357,8 @@ export function createApp() {
   const app = express();
 
   app.use(cors());
-  app.use(express.json({ limit: '8mb' }));
+  // Two 3 MiB tournament images use 8 MiB when encoded as base64, before JSON fields.
+  app.use(express.json({ limit: '9mb' }));
 
   app.get('/api/health', async (_req, res) => {
     try {
@@ -2716,24 +2711,17 @@ export function createApp() {
 
         const tournamentId = `trn_${crypto.randomUUID().slice(0, 8)}`;
         const nowIso = new Date().toISOString();
-        const posterPath = req.body?.posterDataUrl
-          ? saveTournamentMediaUpload({
-            tournamentId,
-            prefix: 'poster',
-            dataUrl: String(req.body.posterDataUrl),
-          })
-          : null;
-        const galleryRaw = Array.isArray(req.body?.galleryDataUrls)
-          ? (req.body.galleryDataUrls as unknown[])
-            .slice(0, 6)
-            .map((img) =>
-              saveTournamentMediaUpload({
-                tournamentId,
-                prefix: 'gallery',
-                dataUrl: String(img),
-              })
-            )
-          : [];
+        const uploads: Parameters<typeof uploadTournamentImages>[2] = [];
+        if (req.body?.posterDataUrl !== undefined) {
+          uploads.push({ kind: 'poster', image: decodeTournamentImage(req.body.posterDataUrl) });
+        }
+        if (Array.isArray(req.body?.galleryDataUrls)) {
+          for (const image of req.body.galleryDataUrls.slice(0, 6)) {
+            uploads.push({ kind: 'gallery', image: decodeTournamentImage(image) });
+          }
+        }
+        const galleryRaw = await saveTournamentMediaUploads(tournamentId, uploads);
+        const posterPath = req.body?.posterDataUrl === undefined ? null : galleryRaw.shift() ?? null;
 
         const defaultFeeInr = Math.max(0, Number(req.body?.defaultFeeInr ?? 300) || 0);
         const prizePoolInr = Math.max(0, Number(req.body?.prizePoolInr ?? 0) || 0);
@@ -2835,7 +2823,7 @@ export function createApp() {
         });
         res.status(201).json({ tournament: created });
       } catch (err) {
-        res.status(500).json({
+        res.status(err instanceof InvalidTournamentImage ? 400 : 500).json({
           error: err instanceof Error ? err.message : 'Failed to create tournament.',
         });
       }
@@ -2933,26 +2921,17 @@ export function createApp() {
         if (typeof req.body?.isArchived === 'boolean') {
           updates.is_archived = req.body.isArchived;
         }
-        if (req.body?.posterDataUrl) {
-          updates.poster_path = saveTournamentMediaUpload({
-            tournamentId: id,
-            prefix: 'poster',
-            dataUrl: String(req.body.posterDataUrl),
-          });
+        const uploads: Parameters<typeof uploadTournamentImages>[2] = [];
+        if (req.body?.posterDataUrl !== undefined) {
+          uploads.push({ kind: 'poster', image: decodeTournamentImage(req.body.posterDataUrl) });
         }
-        if (req.body?.galleryAddDataUrl) {
-          const newRel = saveTournamentMediaUpload({
-            tournamentId: id,
-            prefix: 'gallery',
-            dataUrl: String(req.body.galleryAddDataUrl),
-          });
-          const existingFiles = before.galleryUrls
-            .map((u) => {
-              const name = u.split('/').pop();
-              return name ? `data/uploads/tournaments/${id}/${name}` : '';
-            })
-            .filter(Boolean);
-          updates.gallery_paths = [...existingFiles, newRel];
+        if (req.body?.galleryAddDataUrl !== undefined) {
+          uploads.push({ kind: 'gallery', image: decodeTournamentImage(req.body.galleryAddDataUrl) });
+        }
+        const images = await saveTournamentMediaUploads(id, uploads);
+        if (req.body?.posterDataUrl !== undefined) updates.poster_path = images.shift();
+        if (images.length) {
+          updates.gallery_paths = [...before.galleryUrls, ...images];
         } else if (req.body?.clearGallery) {
           updates.gallery_paths = [];
         }
@@ -2978,7 +2957,7 @@ export function createApp() {
 
         res.json({ tournament: updated });
       } catch (err) {
-        res.status(500).json({
+        res.status(err instanceof InvalidTournamentImage ? 400 : 500).json({
           error: err instanceof Error ? err.message : 'Failed to update tournament.',
         });
       }

@@ -31,6 +31,7 @@ import {
   AuthSession,
   BlogArticle,
   ClubSettingsConfig,
+  DowntimeConfig,
   ContactInquiryPayload,
   EmailTargetGroup,
   EmailTemplateKey,
@@ -1100,6 +1101,20 @@ export const ckcService = {
     async deleteBlogArticle(id: string): Promise<void> {
       await apiRequest(`/api/admin/blog/${encodeURIComponent(id)}`, {
         method: 'DELETE',
+      });
+    },
+
+    async getDowntimeConfig(): Promise<DowntimeConfig> {
+      const data = await apiRequest<{ downtime: DowntimeConfig }>('/api/admin/downtime');
+      return data.downtime;
+    },
+
+    async saveDowntimeConfig(
+      payload: DowntimeConfig & { sendEmailsNow?: boolean }
+    ): Promise<{ downtime: DowntimeConfig; emailsSentCount?: number }> {
+      return apiRequest('/api/admin/downtime', {
+        method: 'PUT',
+        body: JSON.stringify(payload),
       });
     },
 

@@ -7,6 +7,17 @@ export type UserRole =
   | 'coach'
   | 'custom';
 
+export interface DowntimeConfig {
+  enabled: boolean;
+  title: string;
+  message: string;
+  startsAt: string;
+  endsAt: string;
+  notifyUsers: boolean;
+  lastNotifiedAt?: string;
+  lastNotifiedCount?: number;
+}
+
 export interface BlogArticle {
   id: string;
   slug: string;

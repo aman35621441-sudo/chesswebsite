@@ -276,6 +276,28 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
     return json({ config: cfg });
   }
 
+  // Public Downtime Status
+  if (path === '/api/downtime' && method === 'GET') {
+    const { data } = await sb
+      .from('site_settings')
+      .select('value_json')
+      .eq('setting_key', 'downtime_config_v1')
+      .maybeSingle();
+    let downtime = {
+      enabled: false,
+      title: 'Website Under Development & Scheduled Maintenance',
+      message: 'Chess Knight Club is undergoing scheduled upgrades.',
+      startsAt: '',
+      endsAt: '',
+    };
+    if ((data as { value_json?: string } | null)?.value_json) {
+      try {
+        downtime = { ...downtime, ...JSON.parse((data as { value_json: string }).value_json) };
+      } catch {}
+    }
+    return json({ downtime });
+  }
+
   // Public Blog Articles
   if (path === '/api/blog' && method === 'GET') {
     const { data } = await sb
@@ -1099,6 +1121,35 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
       return json({ error: 'Account is disabled.' }, 403);
     }
     const user = sanitizeUser(row);
+    // During active downtime, allow only Admin & Staff to sign in
+    const { data: dtRow } = await sb
+      .from('site_settings')
+      .select('value_json')
+      .eq('setting_key', 'downtime_config_v1')
+      .maybeSingle();
+    if ((dtRow as { value_json?: string } | null)?.value_json) {
+      try {
+        const dt = JSON.parse((dtRow as { value_json: string }).value_json) as {
+          enabled?: boolean;
+          endsAt?: string;
+        };
+        const isStaffOrAdmin =
+          user.role === 'admin' ||
+          user.role !== 'player' ||
+          (Array.isArray(user.panelPermissions) && user.panelPermissions.length > 0);
+        if (dt.enabled && !isStaffOrAdmin) {
+          const endStr = dt.endsAt
+            ? ` Expected back online: ${new Date(dt.endsAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST.`
+            : '';
+          return json(
+            {
+              error: `Website is currently under scheduled development.${endStr} Only Admin & Staff can sign in right now.`,
+            },
+            503
+          );
+        }
+      } catch {}
+    }
     const token = signJwt({ sub: user.id, email: user.email, role: user.role, panelPermissions: user.panelPermissions, ckcPlayerId: user.ckcPlayerId }, jwtSecret, 60 * 60 * 24 * 7);
     const cookie = buildSessionCookie(token, 60 * 60 * 24 * 7, request);
     return jsonWithCookie({ mode: 'live_backend', storageEngine: 'supabase_postgres', token, user }, cookie, 200);
@@ -2021,6 +2072,61 @@ export default {
         return withSecurityHeaders(assetRes, { 'Cache-Control': 'public, max-age=604800' });
       }
       return withSecurityHeaders(assetRes);
+    }
+
+    // Scheduled Downtime / Maintenance Edge Gate (admin & /login always remain accessible)
+    const isAuthLoginPath =
+      url.pathname === '/login' ||
+      url.pathname === '/forgot-password' ||
+      url.pathname === '/reset-password';
+    if (appType !== 'admin' && !isAuthLoginPath) {
+      try {
+        const sb = getSupabase(env);
+        const { data: dtRow } = await sb
+          .from('site_settings')
+          .select('value_json')
+          .eq('setting_key', 'downtime_config_v1')
+          .maybeSingle();
+        if ((dtRow as { value_json?: string } | null)?.value_json) {
+          const dt = JSON.parse((dtRow as { value_json: string }).value_json) as {
+            enabled?: boolean;
+            title?: string;
+            message?: string;
+            startsAt?: string;
+            endsAt?: string;
+          };
+          if (dt.enabled) {
+            const authUser = await getAuthUser(request, env);
+            const isStaffOrAdmin =
+              authUser &&
+              (authUser.role === 'admin' ||
+                authUser.role !== 'player' ||
+                (Array.isArray(authUser.panelPermissions) && authUser.panelPermissions.length > 0));
+            if (!isStaffOrAdmin) {
+              const startText = dt.startsAt
+                ? new Date(dt.startsAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) + ' IST'
+                : 'In Progress';
+              const endText = dt.endsAt
+                ? new Date(dt.endsAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) + ' IST'
+                : 'Shortly';
+              const loginHref =
+                url.hostname.endsWith('chessknightclub.in')
+                  ? 'https://admin.chessknightclub.in/login'
+                  : '/login';
+              const maintenanceHtml = `<!doctype html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><meta name="robots" content="noindex,nofollow"/><title>${dt.title || 'Website Under Development'} — Chess Knight Club</title><style>body{margin:0;background:#000;color:#fff;font-family:Inter,system-ui,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}.card{max-width:560px;width:100%;background:linear-gradient(150deg,rgba(255,255,255,.06),rgba(12,12,15,.95));border:1px solid rgba(212,175,55,.35);border-radius:24px;padding:36px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.8)}.logo{width:64px;height:64px;border-radius:999px;object-fit:cover;border:1px solid rgba(255,255,255,.25);margin:0 auto 16px}.badge{display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(212,175,55,.15);border:1px solid rgba(212,175,55,.4);color:#d4af37;font-size:11px;font-weight:700;letter-spacing:.15em;text-transform:uppercase}h1{font-size:26px;margin:14px 0 10px;line-height:1.25}p{color:#d4d4d8;font-size:14px;line-height:1.6;margin:0}.times{margin:22px 0;padding:14px 16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);border-radius:14px;font-size:13px;color:#e4e4e7;text-align:left}.times div{margin:4px 0}.actions{margin-top:22px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}a.btn{display:inline-block;padding:10px 20px;border-radius:999px;font-size:12px;font-weight:700;text-decoration:none}.primary{background:#fff;color:#000}.secondary{border:1px solid rgba(255,255,255,.25);color:#fff}</style></head><body><div class="card"><img src="/images/ckc-logo.jpg" alt="Chess Knight Club" class="logo"/><div class="badge">Scheduled Maintenance</div><h1>${dt.title || 'Website Under Development'}</h1><p>${dt.message || 'We are upgrading Chess Knight Club systems and will be back online shortly.'}</p><div class="times"><div><strong>Downtime Starts:</strong> ${startText}</div><div><strong>Expected Back Online:</strong> ${endText}</div></div><div class="actions"><a href="${loginHref}" class="btn primary">Admin &amp; Staff Login</a><a href="mailto:business@chessknightclub.in" class="btn secondary">Contact Support</a></div></div></body></html>`;
+              return withSecurityHeaders(
+                new Response(maintenanceHtml, {
+                  status: 503,
+                  headers: {
+                    'Content-Type': 'text/html; charset=utf-8',
+                    'Cache-Control': 'no-store',
+                  },
+                })
+              );
+            }
+          }
+        }
+      } catch {}
     }
 
     // Host-based HTML entrypoint routing

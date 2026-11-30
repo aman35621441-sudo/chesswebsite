@@ -2554,9 +2554,99 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
   }
 
   if (path === '/api/admin/settings' && method === 'PATCH') {
+    if (!hasPanelAccess(auth, 'settings')) return json({ error: 'Permission denied.' }, 403);
     const b = (await request.json().catch(() => ({}))) as { settings?: Record<string, unknown> };
     if (b.settings) await setSettingJson(sb, 'club_settings', b.settings);
     return json({ settings: b.settings });
+  }
+
+  // 13B. SCHEDULED DOWNTIME / MAINTENANCE MODE
+  if (path === '/api/admin/downtime' && method === 'GET') {
+    if (!hasPanelAccess(auth, 'settings')) return json({ error: 'Permission denied.' }, 403);
+    const downtime = await getSettingJson(sb, 'downtime_config_v1', {
+      enabled: false,
+      title: 'Website Under Development & Scheduled Maintenance',
+      message:
+        'Chess Knight Club is currently undergoing scheduled development and system upgrades. We will be back online shortly.',
+      startsAt: '',
+      endsAt: '',
+      notifyUsers: true,
+    });
+    return json({ downtime });
+  }
+
+  if (path === '/api/admin/downtime' && method === 'PUT') {
+    if (!hasPanelAccess(auth, 'settings')) return json({ error: 'Permission denied.' }, 403);
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const enabled = Boolean(b.enabled);
+    const title = String(b.title ?? 'Website Under Development & Scheduled Maintenance').trim();
+    const message = String(
+      b.message ??
+        'Chess Knight Club is currently undergoing scheduled development and system upgrades.'
+    ).trim();
+    const startsAt = String(b.startsAt ?? '').trim();
+    const endsAt = String(b.endsAt ?? '').trim();
+    const notifyUsers = b.notifyUsers !== false;
+    const sendEmailsNow = Boolean(b.sendEmailsNow ?? (enabled && notifyUsers));
+
+    const prev = await getSettingJson<Record<string, unknown>>(sb, 'downtime_config_v1', {});
+    let emailsSentCount = 0;
+    let lastNotifiedAt = typeof prev.lastNotifiedAt === 'string' ? prev.lastNotifiedAt : undefined;
+    let lastNotifiedCount =
+      typeof prev.lastNotifiedCount === 'number' ? prev.lastNotifiedCount : undefined;
+
+    if (sendEmailsNow) {
+      const { data: users } = await sb
+        .from('users')
+        .select('email, full_name, role')
+        .eq('is_active', true);
+      const recipients = (users ?? []) as Array<{
+        email?: string;
+        full_name?: string;
+        role?: string;
+      }>;
+      const startLabel = startsAt ? new Date(startsAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) : 'Immediately';
+      const endLabel = endsAt ? new Date(endsAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) : 'Shortly';
+      const subject = `Scheduled Maintenance Notice — Chess Knight Club`;
+      const html = `<div style="font-family:Arial,sans-serif;background:#09090b;padding:32px 16px;color:#111"><div style="max-width:560px;margin:auto;background:#fff;border-radius:16px;overflow:hidden"><div style="background:#000;color:#fff;padding:24px"><p style="margin:0;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#d4af37">Chess Knight Club • Maintenance Notice</p><h1 style="margin:8px 0 0;font-size:20px">${title}</h1></div><div style="padding:28px;color:#27272a"><p>${message}</p><div style="margin:18px 0;padding:14px;background:#f4f4f5;border-radius:10px;font-size:13px"><strong>Downtime Starts:</strong> ${startLabel} IST<br/><strong>Expected Back Online:</strong> ${endLabel} IST</div><p style="font-size:12px;color:#52525b">During this window, public services are paused while our team completes upgrades. Thank you for your patience.<br/><br/>— Chess Knight Club Team<br/>https://chessknightclub.in</p></div></div></div>`;
+      const text = `${title}\n\n${message}\n\nDowntime Starts: ${startLabel} IST\nExpected Back Online: ${endLabel} IST\n\n— Chess Knight Club Team`;
+
+      // Send in batches of 10 concurrently
+      for (let i = 0; i < recipients.length; i += 10) {
+        const batch = recipients.slice(i, i + 10);
+        const results = await Promise.allSettled(
+          batch
+            .filter((u) => u.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(u.email))
+            .map((u) => sendZohoSmtpWorker(smtp, { to: String(u.email), subject, text, html }))
+        );
+        for (const r of results) {
+          if (r.status === 'fulfilled' && r.value.sent) emailsSentCount += 1;
+        }
+      }
+      lastNotifiedAt = new Date().toISOString();
+      lastNotifiedCount = emailsSentCount;
+    }
+
+    const downtime = {
+      enabled,
+      title,
+      message,
+      startsAt,
+      endsAt,
+      notifyUsers,
+      lastNotifiedAt,
+      lastNotifiedCount,
+    };
+    await setSettingJson(sb, 'downtime_config_v1', downtime);
+    await writeAudit(
+      sb,
+      auth,
+      enabled ? 'downtime.enable' : 'downtime.disable',
+      'site_settings',
+      'downtime_config_v1',
+      `${enabled ? 'Enabled' : 'Disabled'} downtime (${startsAt || 'now'} -> ${endsAt || 'TBA'}). Emails sent: ${emailsSentCount}`
+    );
+    return json({ downtime, emailsSentCount });
   }
 
   if (path === '/api/admin/settings/change-password' && method === 'POST') {

@@ -1,15 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import {
+  AlertTriangle,
   CheckCircle2,
   Database,
   KeyRound,
   Lock,
+  Mail,
   Save,
   ShieldAlert,
   ShieldCheck,
 } from 'lucide-react';
 import { ckcService } from '../../services/ckcService';
-import { AdminSettingsResponse, ClubSettingsConfig } from '../../types/ckc';
+import { AdminSettingsResponse, ClubSettingsConfig, DowntimeConfig } from '../../types/ckc';
 import { PasswordInput } from '../PasswordInput';
 
 interface AdminSettingsViewProps {
@@ -28,13 +30,26 @@ export const AdminSettingsView: React.FC<AdminSettingsViewProps> = ({
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [downtime, setDowntime] = useState<DowntimeConfig>({
+    enabled: false,
+    title: 'Website Under Development & Scheduled Maintenance',
+    message:
+      'Chess Knight Club is currently undergoing scheduled development and system upgrades. We will be back online shortly.',
+    startsAt: '',
+    endsAt: '',
+    notifyUsers: true,
+  });
+  const [downtimeBusy, setDowntimeBusy] = useState(false);
 
   useEffect(() => {
-    void ckcService.adminApi
-      .getAdminSettings()
-      .then((res) => {
+    void Promise.all([
+      ckcService.adminApi.getAdminSettings(),
+      ckcService.adminApi.getDowntimeConfig().catch(() => null),
+    ])
+      .then(([res, dt]) => {
         setData(res);
         setForm(res.settings);
+        if (dt) setDowntime(dt);
       })
       .catch((err) => {
         onError(err instanceof Error ? err.message : 'Failed to load club settings.');
@@ -92,6 +107,34 @@ export const AdminSettingsView: React.FC<AdminSettingsViewProps> = ({
 
   const { diagnostics } = data;
 
+  const handleSaveDowntime = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setDowntimeBusy(true);
+    onError('');
+    try {
+      const res = await ckcService.adminApi.saveDowntimeConfig({
+        ...downtime,
+        sendEmailsNow: downtime.enabled && downtime.notifyUsers,
+      });
+      setDowntime(res.downtime);
+      if (downtime.enabled) {
+        onToast(
+          `Downtime Mode ENABLED. ${
+            res.emailsSentCount
+              ? `Sent maintenance email notice to ${res.emailsSentCount} players & staff.`
+              : 'Public site now shows maintenance page (Admin & Staff login still active).'
+          }`
+        );
+      } else {
+        onToast('Downtime Mode DISABLED. Website is back live for all visitors.');
+      }
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Failed to update downtime settings.');
+    } finally {
+      setDowntimeBusy(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -102,6 +145,116 @@ export const AdminSettingsView: React.FC<AdminSettingsViewProps> = ({
           Organization defaults, registration guardrails, live payment gateway &amp; SMTP diagnostics, and credential security.
         </p>
       </div>
+
+      {/* Scheduled Downtime / Maintenance Mode */}
+      <form
+        onSubmit={(e) => void handleSaveDowntime(e)}
+        className={`rounded-2xl border p-6 space-y-4 text-xs ${
+          downtime.enabled
+            ? 'border-amber-500/50 bg-amber-950/20'
+            : 'liquid-glass border-white/15'
+        }`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <AlertTriangle
+              className={`h-5 w-5 ${downtime.enabled ? 'text-amber-400' : 'text-zinc-300'}`}
+            />
+            <div>
+              <h4 className="font-display text-base font-bold text-white">
+                Website Downtime &amp; Development Mode
+              </h4>
+              <p className="text-[11px] text-zinc-400">
+                When enabled, public pages &amp; player portal show the maintenance screen while Admin &amp; Staff login stays active.
+              </p>
+            </div>
+          </div>
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/20 bg-black/50 px-3.5 py-1.5 font-bold">
+            <input
+              type="checkbox"
+              checked={downtime.enabled}
+              onChange={(e) => setDowntime({ ...downtime, enabled: e.target.checked })}
+            />
+            <span className={downtime.enabled ? 'text-amber-300' : 'text-zinc-300'}>
+              {downtime.enabled ? 'DOWNTIME ACTIVE' : 'Enable Downtime Mode'}
+            </span>
+          </label>
+        </div>
+
+        <div className="grid gap-3 md:grid-cols-2">
+          <div>
+            <label className="block font-semibold text-zinc-200">Maintenance Headline</label>
+            <input
+              required
+              value={downtime.title}
+              onChange={(e) => setDowntime({ ...downtime, title: e.target.value })}
+              className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="block font-semibold text-zinc-200">Downtime Starts</label>
+              <input
+                type="datetime-local"
+                value={downtime.startsAt}
+                onChange={(e) => setDowntime({ ...downtime, startsAt: e.target.value })}
+                className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-zinc-200">Downtime Ends</label>
+              <input
+                type="datetime-local"
+                value={downtime.endsAt}
+                onChange={(e) => setDowntime({ ...downtime, endsAt: e.target.value })}
+                className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label className="block font-semibold text-zinc-200">Maintenance Details / Message</label>
+          <textarea
+            rows={2}
+            required
+            value={downtime.message}
+            onChange={(e) => setDowntime({ ...downtime, message: e.target.value })}
+            className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <label className="flex items-center gap-2 text-zinc-200">
+            <input
+              type="checkbox"
+              checked={downtime.notifyUsers}
+              onChange={(e) => setDowntime({ ...downtime, notifyUsers: e.target.checked })}
+            />
+            <Mail className="h-3.5 w-3.5 text-[#d4af37]" />
+            <span>Automatically email all active Players &amp; Staff when downtime is enabled</span>
+          </label>
+          <div className="flex items-center gap-3">
+            {downtime.lastNotifiedAt && (
+              <span className="text-[11px] text-zinc-400">
+                Last notified: {new Date(downtime.lastNotifiedAt).toLocaleString('en-IN')} ({downtime.lastNotifiedCount ?? 0} sent)
+              </span>
+            )}
+            <button
+              type="submit"
+              disabled={downtimeBusy}
+              className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2 text-xs font-bold text-black hover:bg-zinc-200 disabled:opacity-50"
+            >
+              <Save className="h-3.5 w-3.5" />
+              {downtimeBusy
+                ? 'Saving & Sending...'
+                : downtime.enabled
+                  ? 'Save & Activate Downtime'
+                  : 'Save Downtime Settings'}
+            </button>
+          </div>
+        </div>
+      </form>
 
       {/* Live Infrastructure Diagnostics */}
       <div className="grid gap-4 md:grid-cols-3 text-xs">

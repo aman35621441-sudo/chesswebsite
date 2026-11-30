@@ -1378,36 +1378,55 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     const courseId = String(b.courseId ?? '').trim();
     if (!name || !courseId) return json({ error: 'Batch name and courseId are required.' }, 400);
     const nowIso = new Date().toISOString();
-    const generatedKey = `ckc_live_${crypto.randomBytes(8).toString('hex')}`;
+    const generatedKey = `ckc_live_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
     const coachEmailClean = b.coachEmail ? String(b.coachEmail).trim().toLowerCase() : null;
     let resolvedCoachUserId = b.coachUserId ? String(b.coachUserId) : null;
     if (!resolvedCoachUserId && coachEmailClean) {
       const { data: coachRow } = await sb.from('users').select('id').eq('email', coachEmailClean).maybeSingle();
       if (coachRow) resolvedCoachUserId = String((coachRow as { id: string }).id);
     }
-    const { data, error } = await sb
-      .from('academy_batches')
-      .insert({
-        id: `bat_${crypto.randomUUID().slice(0, 8)}`,
-        course_id: courseId,
-        name,
-        coach_name: String(b.coachName ?? 'CKC Head Coach').trim() || 'CKC Head Coach',
-        coach_email: coachEmailClean,
-        coach_user_id: resolvedCoachUserId,
-        schedule_text: String(b.scheduleText ?? 'Mon / Wed / Fri • 6:00 PM IST'),
-        start_date: b.startDate ? String(b.startDate) : null,
-        max_seats: Number(b.maxSeats ?? 20),
-        status: String(b.status ?? 'active'),
-        rtmp_ingest_url: String(b.rtmpIngestUrl ?? 'rtmp://live.chessknightclub.in/live'),
-        rtmp_stream_key: String(b.rtmpStreamKey ?? generatedKey),
-        playback_url: b.playbackUrl ? String(b.playbackUrl).trim() : null,
-        live_status: 'offline',
-        created_at: nowIso,
-        updated_at: nowIso,
-      })
-      .select('*')
-      .single();
-    if (error) return json({ error: error.message }, 400);
+    const insertPayload: Record<string, unknown> = {
+      id: `bat_${crypto.randomUUID().slice(0, 8)}`,
+      course_id: courseId,
+      name,
+      coach_name: String(b.coachName ?? 'CKC Head Coach').trim() || 'CKC Head Coach',
+      coach_email: coachEmailClean,
+      coach_user_id: resolvedCoachUserId,
+      schedule_text: String(b.scheduleText ?? 'Mon / Wed / Fri • 6:00 PM IST'),
+      start_date: b.startDate ? String(b.startDate) : null,
+      max_seats: Number(b.maxSeats ?? 20) || 20,
+      status: String(b.status ?? 'active'),
+      rtmp_ingest_url: String(b.rtmpIngestUrl ?? 'rtmp://live.chessknightclub.in/live'),
+      rtmp_stream_key: String(b.rtmpStreamKey ?? generatedKey),
+      playback_url: b.playbackUrl ? String(b.playbackUrl).trim() : null,
+      live_status: 'offline',
+      created_at: nowIso,
+      updated_at: nowIso,
+    };
+
+    let data: unknown = null;
+    let error: { message: string } | null = null;
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      const res = await sb.from('academy_batches').insert(insertPayload).select('*').single();
+      data = res.data;
+      error = res.error;
+      if (!error) break;
+      const msg = error.message || '';
+      const missingColMatch =
+        msg.match(/Could not find the '([^']+)' column/i) ??
+        msg.match(/column "([^"]+)" of relation "academy_batches" does not exist/i);
+      if (missingColMatch?.[1] && missingColMatch[1] in insertPayload) {
+        delete insertPayload[missingColMatch[1]];
+        continue;
+      }
+      if (/coach_user_id/i.test(msg) && 'coach_user_id' in insertPayload) {
+        delete insertPayload.coach_user_id;
+        continue;
+      }
+      break;
+    }
+
+    if (error || !data) return json({ error: error?.message || 'Failed to create batch.' }, 400);
     await writeAudit(sb, auth, 'academy.batch_create', 'academy_batch', String((data as { id: string }).id), `Created batch ${name}`);
     return json({ batch: data }, 201);
   }

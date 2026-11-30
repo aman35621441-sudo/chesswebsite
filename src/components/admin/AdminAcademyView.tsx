@@ -64,6 +64,8 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
   const [coachEmail, setCoachEmail] = useState('');
   const [scheduleText, setScheduleText] = useState('Mon / Wed / Fri • 6:00 PM IST');
   const [maxSeats, setMaxSeats] = useState(20);
+  const [creatingBatch, setCreatingBatch] = useState(false);
+  const [batchFormError, setBatchFormError] = useState('');
 
   // Live RTMP Studio state
   const [selectedBatchId, setSelectedBatchId] = useState('');
@@ -213,15 +215,21 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
 
   const handleCreateBatch = async (e: React.FormEvent) => {
     e.preventDefault();
+    setBatchFormError('');
     const effectiveCourseId = batchCourseId || data?.courses[0]?.id || '';
     if (!effectiveCourseId) {
-      onError('Please create or select a course first.');
+      const msg = 'Please create or select a course first.';
+      setBatchFormError(msg);
+      onError(msg);
       return;
     }
     if (!batchName.trim() || !coachName.trim()) {
-      onError('Batch Name and Coach Name are required.');
+      const msg = 'Batch Name and Coach Name are required.';
+      setBatchFormError(msg);
+      onError(msg);
       return;
     }
+    setCreatingBatch(true);
     try {
       await ckcService.adminApi.createAcademyBatch({
         courseId: effectiveCourseId,
@@ -237,7 +245,11 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
       onToast('Batch & RTMP stream credentials created.');
       await load();
     } catch (err) {
-      onError(err instanceof Error ? err.message : 'Failed to create batch.');
+      const msg = err instanceof Error ? err.message : 'Failed to create batch.';
+      setBatchFormError(msg);
+      onError(msg);
+    } finally {
+      setCreatingBatch(false);
     }
   };
 
@@ -908,14 +920,22 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
             <h4 className="font-display text-base font-bold text-white flex items-center gap-1.5">
               <Plus className="h-4 w-4" /> Create Batch &amp; Assign Coach
             </h4>
+            {batchFormError && (
+              <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-200">
+                {batchFormError}
+              </div>
+            )}
             <div>
               <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Course *</label>
-              <select required value={batchCourseId} onChange={(e) => setBatchCourseId(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2">
+              <select value={batchCourseId || courses[0]?.id || ''} onChange={(e) => setBatchCourseId(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2">
                 <option value="" className="bg-zinc-950">Select Course *</option>
                 {courses.map((c) => (
                   <option key={c.id} value={c.id} className="bg-zinc-950">{c.title}</option>
                 ))}
               </select>
+              {courses.length === 0 && (
+                <p className="mt-1 text-[11px] text-amber-300">No courses found. Create a course in the Courses tab first.</p>
+              )}
             </div>
             <div>
               <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Batch Name *</label>
@@ -968,7 +988,9 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
               <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Maximum Seats</label>
               <input type="number" min={1} placeholder="20" value={maxSeats} onChange={(e) => setMaxSeats(Number(e.target.value))} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
             </div>
-            <button type="submit" className="rounded-full bg-white px-5 py-2 font-bold text-black">Create Batch</button>
+            <button type="submit" disabled={creatingBatch} className="rounded-full bg-white px-5 py-2 font-bold text-black disabled:opacity-50">
+              {creatingBatch ? 'Creating Batch...' : 'Create Batch'}
+            </button>
           </form>
 
           <div className="space-y-2">

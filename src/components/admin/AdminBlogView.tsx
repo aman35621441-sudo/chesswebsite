@@ -8,10 +8,20 @@ import {
   RefreshCw,
   Save,
   Trash2,
+  Upload,
   X,
 } from 'lucide-react';
 import { ckcService } from '../../services/ckcService';
 import { BlogArticle } from '../../types/ckc';
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ''));
+    reader.onerror = () => reject(new Error('Failed to read selected cover image.'));
+    reader.readAsDataURL(file);
+  });
+}
 
 interface AdminBlogViewProps {
   onToast: (message: string) => void;
@@ -38,6 +48,7 @@ export const AdminBlogView: React.FC<AdminBlogViewProps> = ({ onToast, onError }
   const [articles, setArticles] = useState<BlogArticle[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadingCover, setUploadingCover] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showEditor, setShowEditor] = useState(false);
   const [previewArticle, setPreviewArticle] = useState<typeof EMPTY_FORM | null>(null);
@@ -334,12 +345,53 @@ export const AdminBlogView: React.FC<AdminBlogViewProps> = ({ onToast, onError }
 
             <div className="grid gap-3 md:grid-cols-3">
               <div>
-                <label className="block font-semibold text-zinc-200">Cover Image URL</label>
+                <div className="flex items-center justify-between gap-2">
+                  <label className="block font-semibold text-zinc-200">
+                    Cover Image (1200 × 630 px)
+                  </label>
+                  <label className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white hover:bg-white/20">
+                    <Upload className="h-3 w-3" />
+                    <span>{uploadingCover ? 'Uploading...' : 'Upload Picture'}</span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      disabled={uploadingCover}
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!file) return;
+                        setUploadingCover(true);
+                        onError('');
+                        try {
+                          const dataUrl = await readFileAsDataUrl(file);
+                          const res = await ckcService.adminApi.uploadCmsImage('blog-cover', dataUrl);
+                          setForm((prev) => ({ ...prev, coverImage: res.url }));
+                          onToast('Blog cover picture uploaded.');
+                        } catch (err) {
+                          onError(err instanceof Error ? err.message : 'Failed to upload cover picture.');
+                        } finally {
+                          setUploadingCover(false);
+                        }
+                      }}
+                    />
+                  </label>
+                </div>
                 <input
                   value={form.coverImage}
                   onChange={(e) => setForm({ ...form, coverImage: e.target.value })}
+                  placeholder="https://... or upload picture"
                   className="mt-1 w-full rounded border border-white/15 bg-black/60 px-3 py-2 text-white"
                 />
+                {form.coverImage && (
+                  <div className="mt-2 overflow-hidden rounded-lg border border-white/10 bg-black/40">
+                    <img
+                      src={form.coverImage}
+                      alt={form.coverAlt || form.title || 'Blog cover preview'}
+                      className="h-24 w-full object-cover"
+                    />
+                  </div>
+                )}
               </div>
               <div>
                 <label className="block font-semibold text-zinc-200">Cover Image Alt Text</label>

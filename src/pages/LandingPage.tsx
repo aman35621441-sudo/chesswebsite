@@ -13,6 +13,7 @@ import {
   Users,
 } from 'lucide-react';
 import { CkcLogo } from '../components/Logo';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { useSiteConfig } from '../contexts/SiteConfigContext';
 import { CLUB_INFO, MIND_MASTERS_SEASON_2 } from '../data/clubData';
 import { getAccountsUrl, getPublicUrl } from '../lib/domains';
@@ -65,6 +66,7 @@ export function LandingPage() {
           </nav>
 
           <div className="flex items-center gap-2.5">
+            <ThemeToggle compact />
             <a
               href={accountsLogin}
               className="rounded-full border border-white/20 px-4 py-1.5 text-xs font-semibold text-zinc-200 transition hover:border-white/50 hover:text-white"

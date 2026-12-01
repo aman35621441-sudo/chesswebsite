@@ -41,6 +41,7 @@ import { CLUB_INFO } from '../data/clubData';
 import { ckcService } from '../services/ckcService';
 import { InteractiveChessboard } from './InteractiveChessboard';
 import { PasswordInput } from './PasswordInput';
+import { ThemeToggle } from './ThemeToggle';
 import {
   AuthSession,
   PlayerPortalResponse,
@@ -487,6 +488,7 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <button
               type="button"
               onClick={() => void loadPortal()}

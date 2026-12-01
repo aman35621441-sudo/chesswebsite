@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import '../index.css';
 import { AuthProvider } from '../contexts/AuthContext';
 import { SiteConfigProvider } from '../contexts/SiteConfigContext';
+import { ThemeProvider } from '../contexts/ThemeContext';
 import { PageLoader } from '../components/PageLoader';
 import { ProtectedAdminRoute } from '../components/ProtectedAdminRoute';
 
@@ -35,8 +36,9 @@ const NotFoundPage = lazy(() => import('../pages/NotFoundPage').then((m) => ({ d
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
-      <AuthProvider>
-        <SiteConfigProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <SiteConfigProvider>
           <Suspense fallback={<PageLoader />}>
             <Routes>
               <Route path="login" element={<LoginPage />} />
@@ -74,7 +76,8 @@ createRoot(document.getElementById('root')!).render(
             </Routes>
           </Suspense>
         </SiteConfigProvider>
-      </AuthProvider>
+        </AuthProvider>
+      </ThemeProvider>
     </BrowserRouter>
   </StrictMode>
 );

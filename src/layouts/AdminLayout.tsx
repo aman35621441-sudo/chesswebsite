@@ -27,6 +27,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { getAdminRoutePath, getPublicUrl, isAdminSubdomain } from '../lib/domains';
 import { ckcService } from '../services/ckcService';
 import {
@@ -248,6 +249,8 @@ export function AdminLayout() {
               </div>
             )}
           </div>
+
+          <ThemeToggle />
 
           <button
             type="button"

@@ -43,6 +43,7 @@ import {
 import { AdminAcademyView } from './admin/AdminAcademyView';
 import { AdminAuditLogsView } from './admin/AdminAuditLogsView';
 import { AdminCmsView } from './admin/AdminCmsView';
+import { ThemeToggle } from './ThemeToggle';
 import { AdminDashboardOverview } from './admin/AdminDashboardOverview';
 import { AdminEmailCenterView } from './admin/AdminEmailCenterView';
 import { AdminFinanceView } from './admin/AdminFinanceView';
@@ -628,6 +629,8 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
               </div>
             )}
           </div>
+
+          <ThemeToggle />
 
           <button
             type="button"

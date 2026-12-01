@@ -4,6 +4,7 @@ import { Menu, X, UserCheck, LogOut, LayoutDashboard } from 'lucide-react';
 import { hasStaffPanelAccess } from '../services/ckcService';
 import { DEFAULT_SITE_CMS_CONFIG } from '../data/cmsDefaults';
 import { CkcLogo } from './Logo';
+import { ThemeToggle } from './ThemeToggle';
 import { AuthSession, SiteCmsConfig } from '../types/ckc';
 
 interface NavbarProps {
@@ -80,6 +81,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Desktop Auth / CTA */}
         <div className="hidden items-center gap-2.5 lg:flex">
+          <ThemeToggle />
           {session ? (
             <div className="flex items-center gap-2">
               {canOpenPanel && (
@@ -141,16 +143,19 @@ export const Navbar: React.FC<NavbarProps> = ({
           )}
         </div>
 
-        {/* Mobile Toggle */}
-        <button
-          type="button"
-          onClick={() => setMobileOpen((prev) => !prev)}
-          className="inline-flex items-center justify-center rounded-lg border border-white/20 bg-white/[0.06] p-2 text-white lg:hidden"
-          aria-expanded={mobileOpen}
-          aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-        >
-          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
+        {/* Mobile Theme + Menu Toggle */}
+        <div className="flex items-center gap-2 lg:hidden">
+          <ThemeToggle compact />
+          <button
+            type="button"
+            onClick={() => setMobileOpen((prev) => !prev)}
+            className="inline-flex items-center justify-center rounded-lg border border-white/20 bg-white/[0.06] p-2 text-white"
+            aria-expanded={mobileOpen}
+            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          >
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
       </div>
 
       {/* Mobile Drawer */}

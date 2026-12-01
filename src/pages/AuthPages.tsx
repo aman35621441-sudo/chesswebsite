@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { AuthModal } from '../components/AuthModal';
 import { SeoHead } from '../components/SeoHead';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { getAdminUrl, getPublicUrl, isProductionHost } from '../lib/domains';
 import { AuthSession } from '../types/ckc';
 
@@ -42,7 +43,10 @@ export function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-[80vh] items-center justify-center px-4">
+    <div className="relative flex min-h-[80vh] items-center justify-center px-4">
+      <div className="fixed right-4 top-4 z-50">
+        <ThemeToggle />
+      </div>
       <SeoHead
         title="Login | Chess Knight Club"
         description="Sign in to your Chess Knight Club player or staff account."
@@ -74,7 +78,10 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="flex min-h-[80vh] items-center justify-center px-4">
+    <div className="relative flex min-h-[80vh] items-center justify-center px-4">
+      <div className="fixed right-4 top-4 z-50">
+        <ThemeToggle />
+      </div>
       <SeoHead
         title="Login | Chess Knight Club"
         description="Sign in to your Chess Knight Club player or staff account."
@@ -100,7 +107,10 @@ export function ForgotPasswordPage() {
   const didAuthenticateRef = useRef(false);
 
   return (
-    <div className="flex min-h-[80vh] items-center justify-center px-4">
+    <div className="relative flex min-h-[80vh] items-center justify-center px-4">
+      <div className="fixed right-4 top-4 z-50">
+        <ThemeToggle />
+      </div>
       <SeoHead
         title="Login | Chess Knight Club"
         description="Sign in to your Chess Knight Club player or staff account."
@@ -130,7 +140,10 @@ export function ResetPasswordPage() {
   const didAuthenticateRef = useRef(false);
 
   return (
-    <div className="flex min-h-[80vh] items-center justify-center px-4">
+    <div className="relative flex min-h-[80vh] items-center justify-center px-4">
+      <div className="fixed right-4 top-4 z-50">
+        <ThemeToggle />
+      </div>
       <SeoHead
         title="Login | Chess Knight Club"
         description="Sign in to your Chess Knight Club player or staff account."

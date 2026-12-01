@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import '../index.css';
 import { AuthProvider, useAuth } from '../contexts/AuthContext';
+import { ThemeProvider } from '../contexts/ThemeContext';
 import { PageLoader } from '../components/PageLoader';
 
 const LoginPage = lazy(() => import('../pages/AuthPages').then((m) => ({ default: m.LoginPage })));
@@ -21,7 +22,8 @@ function AccountsIndex() {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
-      <AuthProvider>
+      <ThemeProvider>
+        <AuthProvider>
         <div className="min-h-screen bg-black text-white">
           <Suspense fallback={<PageLoader />}>
             <Routes>
@@ -41,7 +43,8 @@ createRoot(document.getElementById('root')!).render(
             </Routes>
           </Suspense>
         </div>
-      </AuthProvider>
+        </AuthProvider>
+      </ThemeProvider>
     </BrowserRouter>
   </StrictMode>
 );

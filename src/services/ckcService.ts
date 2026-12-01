@@ -32,6 +32,7 @@ import {
   BlogArticle,
   ClubSettingsConfig,
   DowntimeConfig,
+  MarketingLeadRecord,
   ContactInquiryPayload,
   EmailTargetGroup,
   EmailTemplateKey,
@@ -1155,11 +1156,33 @@ export const ckcService = {
       singleEmail?: string;
       subject: string;
       bodyText: string;
+      imageUrl?: string;
+      leadIds?: string[];
       confirmRecipientCount: number;
     }): Promise<{ campaign: AdminEmailCenterResponse['campaigns'][number] }> {
       return apiRequest('/api/admin/emails/send', {
         method: 'POST',
         body: JSON.stringify(payload),
+      });
+    },
+
+    async getMarketingLeads(): Promise<MarketingLeadRecord[]> {
+      const data = await apiRequest<{ leads: MarketingLeadRecord[] }>('/api/admin/marketing/leads');
+      return data.leads;
+    },
+
+    addMarketingLeads(
+      leads: Array<{ name: string; email: string; phone?: string; city?: string; source?: string }>
+    ): Promise<{ leads: MarketingLeadRecord[]; addedCount: number; skippedCount: number }> {
+      return apiRequest('/api/admin/marketing/leads', {
+        method: 'POST',
+        body: JSON.stringify({ leads }),
+      });
+    },
+
+    deleteMarketingLead(id: string): Promise<{ ok: boolean; leads: MarketingLeadRecord[] }> {
+      return apiRequest(`/api/admin/marketing/leads/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
       });
     },
 

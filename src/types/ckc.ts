@@ -689,6 +689,7 @@ export type EmailTemplateKey =
   | 'payment'
   | 'schedule_change'
   | 'winner_notice'
+  | 'tournament_promo'
   | 'custom';
 
 export type EmailTargetGroup =
@@ -700,7 +701,18 @@ export type EmailTargetGroup =
   | 'category_u15'
   | 'category_u13'
   | 'category_open'
-  | 'waitlist';
+  | 'waitlist'
+  | 'marketing_leads';
+
+export interface MarketingLeadRecord {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string;
+  city?: string;
+  source?: string;
+  createdAtIso: string;
+}
 
 export interface EmailCampaignRecord {
   id: string;

@@ -2443,6 +2443,85 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     return json({ draft: published, published, hasUnpublishedChanges: false });
   }
 
+  // 11A. TOURNAMENT EMAIL MARKETING LEADS
+  if (path === '/api/admin/marketing/leads' && method === 'GET') {
+    if (!hasPanelAccess(auth, 'marketing') && !hasPanelAccess(auth, 'emails')) {
+      return json({ error: 'Permission denied.' }, 403);
+    }
+    const leads = await getSettingJson<Array<Record<string, unknown>>>(sb, 'marketing_tournament_leads_v1', []);
+    return json({ leads });
+  }
+
+  if (path === '/api/admin/marketing/leads' && method === 'POST') {
+    if (!hasPanelAccess(auth, 'marketing') && !hasPanelAccess(auth, 'emails')) {
+      return json({ error: 'Permission denied.' }, 403);
+    }
+    const b = (await request.json().catch(() => ({}))) as {
+      name?: string;
+      email?: string;
+      phone?: string;
+      city?: string;
+      source?: string;
+      leads?: Array<{ name?: string; email?: string; phone?: string; city?: string; source?: string }>;
+    };
+    const incoming = Array.isArray(b.leads)
+      ? b.leads
+      : b.email
+        ? [{ name: b.name, email: b.email, phone: b.phone, city: b.city, source: b.source }]
+        : [];
+    if (incoming.length === 0) return json({ error: 'Provide at least one lead with a valid email.' }, 400);
+
+    const existing = await getSettingJson<Array<{
+      id: string;
+      name: string;
+      email: string;
+      phone?: string;
+      city?: string;
+      source?: string;
+      createdAtIso: string;
+    }>>(sb, 'marketing_tournament_leads_v1', []);
+    const existingEmails = new Set(existing.map((l) => l.email.toLowerCase()));
+
+    const nowIso = new Date().toISOString();
+    const added: typeof existing = [];
+    let skippedCount = 0;
+
+    for (const item of incoming) {
+      const emailClean = String(item.email ?? '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailClean) || existingEmails.has(emailClean)) {
+        skippedCount += 1;
+        continue;
+      }
+      existingEmails.add(emailClean);
+      const fallbackName = emailClean.split('@')[0].replace(/[._-]+/g, ' ');
+      added.push({
+        id: `lead_${crypto.randomUUID().slice(0, 10)}`,
+        name: String(item.name ?? '').trim() || fallbackName || 'Chess Player',
+        email: emailClean,
+        phone: item.phone ? String(item.phone).trim() : undefined,
+        city: item.city ? String(item.city).trim() : undefined,
+        source: item.source ? String(item.source).trim() : 'Marketing Leads',
+        createdAtIso: nowIso,
+      });
+    }
+
+    const updated = [...added, ...existing];
+    await setSettingJson(sb, 'marketing_tournament_leads_v1', updated);
+    await writeAudit(sb, auth, 'marketing.leads_add', 'marketing_lead', 'bulk', `Added ${added.length} tournament marketing lead(s)`);
+    return json({ leads: updated, addedCount: added.length, skippedCount });
+  }
+
+  if (path.startsWith('/api/admin/marketing/leads/') && method === 'DELETE') {
+    if (!hasPanelAccess(auth, 'marketing') && !hasPanelAccess(auth, 'emails')) {
+      return json({ error: 'Permission denied.' }, 403);
+    }
+    const leadId = decodeURIComponent(path.replace('/api/admin/marketing/leads/', ''));
+    const existing = await getSettingJson<Array<{ id: string }>>(sb, 'marketing_tournament_leads_v1', []);
+    const updated = existing.filter((l) => l.id !== leadId);
+    await setSettingJson(sb, 'marketing_tournament_leads_v1', updated);
+    return json({ ok: true, leads: updated });
+  }
+
   // 11B. BLOG / ARTICLES CMS
   if (path === '/api/admin/blog' && method === 'GET') {
     if (!hasPanelAccess(auth, 'cms') && !hasPanelAccess(auth, 'marketing')) return json({ error: 'Permission denied.' }, 403);
@@ -2521,11 +2600,12 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
 
   // 12. EMAIL CENTER (/api/admin/emails + aliases)
   if ((path === '/api/admin/emails' || path === '/api/admin/email-center') && method === 'GET') {
-    const [usersRes, regsRes, waitRes, campRes] = await Promise.all([
+    const [usersRes, regsRes, waitRes, campRes, leadsList] = await Promise.all([
       sb.from('users').select('id, role'),
       sb.from('tournament_registrations').select('id, payment_status, category_id'),
       sb.from('academy_waitlist').select('id'),
       sb.from('email_campaigns').select('*').order('created_at', { ascending: false }).limit(25),
+      getSettingJson<Array<Record<string, unknown>>>(sb, 'marketing_tournament_leads_v1', []),
     ]);
     const players = (usersRes.data ?? []).filter((u: Record<string, unknown>) => u.role === 'player');
     const regs = (regsRes.data ?? []) as Array<Record<string, unknown>>;
@@ -2545,13 +2625,21 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
         category_u13: regs.filter((r) => r.category_id === 'u13').length,
         category_open: regs.filter((r) => r.category_id === 'open').length,
         waitlist: (waitRes.data ?? []).length,
+        marketing_leads: leadsList.length,
       },
       templates: [
-        { key: 'welcome', label: 'Welcome Email', subject: 'Welcome to Chess Knight Club', bodyText: 'Welcome to Chess Knight Club!' },
-        { key: 'registration', label: 'Registration Confirmation', subject: 'Tournament Registration Confirmed', bodyText: 'Your tournament registration is confirmed.' },
-        { key: 'payment', label: 'Payment Confirmation', subject: 'Payment Verified — Chess Knight Club', bodyText: 'Your entry fee payment is verified.' },
-        { key: 'schedule_change', label: 'Schedule Update', subject: 'Tournament Schedule Update', bodyText: 'Important schedule update from Chess Knight Club.' },
-        { key: 'winner_notice', label: 'Winner Announcement', subject: 'Congratulations — Chess Knight Club Results', bodyText: 'Congratulations on your tournament finish!' },
+        { key: 'welcome', label: 'Welcome Email', subject: 'Welcome to Chess Knight Club', bodyText: 'Dear {{player_name}},\n\nWelcome to Chess Knight Club! Your permanent CKC Player ID ({{ckc_player_id}}) is ready.' },
+        {
+          key: 'tournament_promo',
+          label: 'Tournament Information & Invitation (With Poster)',
+          subject: 'Join Chess Knight Club Tournament — Registrations Open!',
+          bodyText:
+            'Dear {{player_name}},\n\nYou are invited to participate in our upcoming Chess Knight Club Over-The-Board Tournament!\n\n• Categories: Under 13, Under 15, Under 19 & Open\n• Cash Prizes, Trophies, Medals & Official Certificates\n• Transparent Swiss Pairings & Live Standings\n\nReserve your seat now: https://www.chessknightclub.in/tournaments\n\nSee you at the board!\nTeam Chess Knight Club',
+        },
+        { key: 'registration', label: 'Registration Confirmation', subject: 'Tournament Registration Confirmed', bodyText: 'Dear {{player_name}},\n\nYour tournament registration is confirmed.' },
+        { key: 'payment', label: 'Payment Confirmation', subject: 'Payment Verified — Chess Knight Club', bodyText: 'Dear {{player_name}},\n\nYour entry fee payment is verified.' },
+        { key: 'schedule_change', label: 'Schedule Update', subject: 'Tournament Schedule Update', bodyText: 'Dear {{player_name}},\n\nImportant schedule update from Chess Knight Club.' },
+        { key: 'winner_notice', label: 'Winner Announcement', subject: 'Congratulations — Chess Knight Club Results', bodyText: 'Dear {{player_name}},\n\nCongratulations on your tournament finish!' },
         { key: 'custom', label: 'Custom Announcement', subject: 'Chess Knight Club Update', bodyText: '' },
       ],
       campaigns: campRes.data ?? [],
@@ -2572,60 +2660,184 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     const b = (await request.json().catch(() => ({}))) as {
       targetGroup?: string;
       singleRecipientEmail?: string;
+      singleEmail?: string;
+      tournamentId?: string;
       templateKey?: string;
       subject?: string;
       bodyText?: string;
+      imageUrl?: string;
+      leadIds?: string[];
     };
     const subject = String(b.subject ?? 'Chess Knight Club Update').trim();
     const bodyText = String(b.bodyText ?? '').trim();
     if (!subject || !bodyText) return json({ error: 'Subject and bodyText are required.' }, 400);
 
-    const recipients = new Set<string>();
-    if (b.targetGroup === 'single' || b.singleRecipientEmail) {
-      if (b.singleRecipientEmail) recipients.add(b.singleRecipientEmail.trim().toLowerCase());
+    let resolvedImageUrl = b.imageUrl ? String(b.imageUrl).trim() : '';
+    let tournamentTitle = '';
+    if (b.tournamentId) {
+      const { data: tourRow } = await sb
+        .from('tournaments')
+        .select('title, poster_url, image_url')
+        .eq('id', b.tournamentId)
+        .maybeSingle();
+      if (tourRow) {
+        tournamentTitle = String((tourRow as { title?: string }).title ?? '');
+        if (!resolvedImageUrl) {
+          resolvedImageUrl = String(
+            (tourRow as { poster_url?: string; image_url?: string }).poster_url ||
+              (tourRow as { image_url?: string }).image_url ||
+              ''
+          ).trim();
+        }
+      }
+    }
+    if (resolvedImageUrl && resolvedImageUrl.startsWith('/')) {
+      resolvedImageUrl = `https://www.chessknightclub.in${resolvedImageUrl}`;
+    }
+
+    const recipientMap = new Map<string, { email: string; name: string; playerId: string }>();
+    const addRecipient = (emailRaw: unknown, nameRaw?: unknown, playerIdRaw?: unknown) => {
+      const emailClean = String(emailRaw ?? '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailClean)) return;
+      if (!recipientMap.has(emailClean)) {
+        recipientMap.set(emailClean, {
+          email: emailClean,
+          name: String(nameRaw ?? '').trim() || 'Chess Player',
+          playerId: String(playerIdRaw ?? '').trim() || 'CKC Player',
+        });
+      }
+    };
+
+    const singleTarget = b.singleEmail || b.singleRecipientEmail;
+    if (b.targetGroup === 'single' || singleTarget) {
+      if (singleTarget) addRecipient(singleTarget, 'Player');
+    } else if (b.targetGroup === 'marketing_leads') {
+      const leads = await getSettingJson<Array<{ id: string; name?: string; email?: string }>>(
+        sb,
+        'marketing_tournament_leads_v1',
+        []
+      );
+      const filterIds = Array.isArray(b.leadIds) && b.leadIds.length > 0 ? new Set(b.leadIds) : null;
+      for (const lead of leads) {
+        if (filterIds && !filterIds.has(lead.id)) continue;
+        addRecipient(lead.email, lead.name);
+      }
     } else if (b.targetGroup === 'all_players') {
-      const { data } = await sb.from('users').select('email').eq('role', 'player');
-      for (const u of data ?? []) recipients.add(String((u as { email: string }).email).toLowerCase());
+      const { data } = await sb.from('users').select('email, full_name, ckc_player_id').eq('role', 'player');
+      for (const u of (data ?? []) as Array<Record<string, unknown>>) {
+        addRecipient(u.email, u.full_name, u.ckc_player_id);
+      }
     } else if (b.targetGroup === 'waitlist') {
-      const { data } = await sb.from('academy_waitlist').select('email');
-      for (const w of data ?? []) recipients.add(String((w as { email: string }).email).toLowerCase());
+      const { data } = await sb.from('academy_waitlist').select('email, student_name, full_name');
+      for (const w of (data ?? []) as Array<Record<string, unknown>>) {
+        addRecipient(w.email, w.student_name ?? w.full_name);
+      }
     } else {
-      const { data } = await sb.from('tournament_registrations').select('email, payment_status, category_id');
+      let query = sb
+        .from('tournament_registrations')
+        .select('email, player_name, full_name, ckc_player_id, payment_status, category_id, tournament_id');
+      if (b.tournamentId) query = query.eq('tournament_id', b.tournamentId);
+      const { data } = await query;
       for (const r of (data ?? []) as Array<Record<string, unknown>>) {
         if (b.targetGroup === 'confirmed_players' && r.payment_status !== 'paid_verified') continue;
         if (b.targetGroup === 'pending_players' && r.payment_status !== 'pending_payment') continue;
         if (b.targetGroup?.startsWith('category_') && r.category_id !== b.targetGroup.replace('category_', '')) continue;
-        recipients.add(String(r.email).toLowerCase());
+        addRecipient(r.email, r.player_name ?? r.full_name, r.ckc_player_id);
       }
     }
 
-    if (recipients.size === 0) return json({ error: 'No matching recipients found.' }, 400);
+    if (recipientMap.size === 0) return json({ error: 'No matching recipients found.' }, 400);
+
+    const escapeHtml = (s: string) =>
+      s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    const ctaHref = b.tournamentId
+      ? `https://www.chessknightclub.in/tournaments/${encodeURIComponent(b.tournamentId)}`
+      : 'https://www.chessknightclub.in/tournaments';
 
     let sentCount = 0;
     let failedCount = 0;
-    for (const to of recipients) {
-      const mail = await sendZohoSmtpWorker(smtp, { to, subject, text: bodyText });
+    let lastError = '';
+    const recipientSample: string[] = [];
+
+    for (const rec of recipientMap.values()) {
+      if (recipientSample.length < 5) recipientSample.push(rec.email);
+      const personalizedSubject = subject
+        .replaceAll('{{player_name}}', rec.name)
+        .replaceAll('{{ckc_player_id}}', rec.playerId);
+      const personalizedBody = bodyText
+        .replaceAll('{{player_name}}', rec.name)
+        .replaceAll('{{ckc_player_id}}', rec.playerId);
+
+      const safeBodyHtml = escapeHtml(personalizedBody).replace(/\n/g, '<br/>');
+      const imageBlockHtml = resolvedImageUrl
+        ? `<div style="margin:0 0 18px;overflow:hidden;border-radius:12px;border:1px solid #e4e4e7"><img src="${escapeHtml(resolvedImageUrl)}" alt="${escapeHtml(tournamentTitle || 'Chess Knight Club Tournament')}" style="display:block;width:100%;max-height:360px;object-fit:cover" /></div>`
+        : '';
+
+      const html = `<div style="font-family:Arial,sans-serif;background:#09090b;padding:28px 16px;color:#111"><div style="max-width:600px;margin:auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #27272a"><div style="background:#09090b;color:#ffffff;padding:22px 24px"><p style="margin:0;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#d4af37">Chess Knight Club &bull; Official Communication</p><h1 style="margin:8px 0 0;font-size:20px;line-height:1.3">${escapeHtml(personalizedSubject)}</h1></div><div style="padding:24px">${imageBlockHtml}<div style="font-size:14px;line-height:1.65;color:#27272a">${safeBodyHtml}</div><div style="margin:24px 0 8px"><a href="${ctaHref}" style="display:inline-block;background:#09090b;color:#ffffff;text-decoration:none;font-weight:700;font-size:13px;padding:12px 24px;border-radius:999px">View Tournament &amp; Register &rarr;</a></div><div style="margin-top:20px;padding:12px 14px;background:#f4f4f5;border-left:4px solid #09090b;border-radius:6px;font-size:12px;color:#52525b"><strong>Chess Knight Club Desk</strong> &bull; <a href="https://www.chessknightclub.in" style="color:#09090b">chessknightclub.in</a></div></div></div></div>`;
+
+      const mail = await sendZohoSmtpWorker(smtp, {
+        to: rec.email,
+        subject: personalizedSubject,
+        text: personalizedBody,
+        html,
+      });
       if (mail.sent) sentCount += 1;
-      else failedCount += 1;
+      else {
+        failedCount += 1;
+        if (!lastError && mail.reason) lastError = mail.reason;
+      }
     }
+
+    const deliveryStatus =
+      !smtp.user || !smtp.pass
+        ? 'stored_smtp_unconfigured'
+        : sentCount > 0 && failedCount === 0
+          ? 'sent'
+          : sentCount > 0
+            ? 'partial'
+            : 'failed';
+
+    const campaignRow = {
+      id: `camp_${crypto.randomUUID()}`,
+      template_key: b.templateKey ?? 'custom',
+      target_group: b.targetGroup ?? 'single',
+      tournament_id: b.tournamentId || null,
+      subject,
+      body_text: bodyText,
+      recipient_count: recipientMap.size,
+      sent_count: sentCount,
+      failed_count: failedCount,
+      delivery_status: deliveryStatus,
+      recipient_sample: recipientSample,
+      error_summary: lastError || null,
+      sent_by: auth.sub,
+      created_at: new Date().toISOString(),
+    };
 
     await sb
       .from('email_campaigns')
       .insert({
-        id: `camp_${crypto.randomUUID()}`,
-        template_key: b.templateKey ?? 'custom',
-        target_group: b.targetGroup ?? 'single',
-        subject,
-        body_text: bodyText,
-        recipient_count: recipients.size,
-        sent_count: sentCount,
-        failed_count: failedCount,
-        sent_by: auth.sub,
-        created_at: new Date().toISOString(),
+        id: campaignRow.id,
+        template_key: campaignRow.template_key,
+        target_group: campaignRow.target_group,
+        subject: campaignRow.subject,
+        body_text: campaignRow.body_text,
+        recipient_count: campaignRow.recipient_count,
+        sent_count: campaignRow.sent_count,
+        failed_count: campaignRow.failed_count,
+        sent_by: campaignRow.sent_by,
+        created_at: campaignRow.created_at,
       })
       .then(() => undefined, () => undefined);
 
-    return json({ ok: sentCount > 0, sentCount, failedCount, totalRecipients: recipients.size });
+    return json({
+      ok: sentCount > 0,
+      sentCount,
+      failedCount,
+      totalRecipients: recipientMap.size,
+      campaign: campaignRow,
+    });
   }
 
   // 13. SETTINGS & CHANGE PASSWORD

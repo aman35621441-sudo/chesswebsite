@@ -1068,6 +1068,13 @@ export const ckcService = {
       });
     },
 
+    uploadCmsImage(slotKey: string, dataUrl: string): Promise<{ url: string }> {
+      return apiRequest('/api/admin/cms/upload-image', {
+        method: 'POST',
+        body: JSON.stringify({ slotKey, dataUrl }),
+      });
+    },
+
     publishCmsSite(): Promise<AdminCmsStateResponse> {
       return apiRequest('/api/admin/cms/publish', {
         method: 'POST',

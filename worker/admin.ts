@@ -2400,10 +2400,32 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
       hasUnpublishedChanges: JSON.stringify(draft) !== JSON.stringify(published),
     });
   }
+  if (path === '/api/admin/cms/upload-image' && method === 'POST') {
+    if (!hasPanelAccess(auth, 'cms') && !hasPanelAccess(auth, 'marketing')) return json({ error: 'Permission denied.' }, 403);
+    const b = (await request.json().catch(() => ({}))) as { slotKey?: string; dataUrl?: string };
+    const slotKey = String(b.slotKey ?? 'site-image').replace(/[^a-zA-Z0-9_-]/g, '_');
+    const image = decodeTournamentImage(b.dataUrl);
+    const [url] = await uploadTournamentImages(sb, `website-cms-${slotKey}`, [{ kind: 'poster', image }]);
+    return json({ url });
+  }
   if (path === '/api/admin/cms/draft' && method === 'PATCH') {
     if (!hasPanelAccess(auth, 'cms') && !hasPanelAccess(auth, 'marketing')) return json({ error: 'Permission denied.' }, 403);
-    const b = (await request.json().catch(() => ({}))) as { draft?: unknown };
-    const draft = b.draft ?? DEFAULT_SITE_CMS_CONFIG;
+    const b = (await request.json().catch(() => ({}))) as {
+      draft?: Record<string, unknown>;
+      heroBannerDataUrl?: string;
+    };
+    const draft = (b.draft ?? DEFAULT_SITE_CMS_CONFIG) as Record<string, unknown>;
+    if (b.heroBannerDataUrl) {
+      const [uploadedHeroUrl] = await uploadTournamentImages(sb, 'website-cms-hero', [
+        { kind: 'poster', image: decodeTournamentImage(b.heroBannerDataUrl) },
+      ]);
+      if (uploadedHeroUrl) {
+        const currentHero = (draft.hero as Record<string, unknown> | undefined) ?? {};
+        const currentImages = (draft.images as Record<string, unknown> | undefined) ?? {};
+        draft.hero = { ...currentHero, bannerImageUrl: uploadedHeroUrl };
+        draft.images = { ...currentImages, heroBannerUrl: uploadedHeroUrl };
+      }
+    }
     await setSettingJson(sb, 'cms_draft_config', draft);
     const published = await getSettingJson(sb, 'cms_published_config', DEFAULT_SITE_CMS_CONFIG);
     return json({ draft, published, hasUnpublishedChanges: JSON.stringify(draft) !== JSON.stringify(published) });

@@ -76,18 +76,18 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
             </span>
 
             <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
-              {/* Left Monochrome Studio Image */}
+              {/* Left Studio Image */}
               <div className="lg:col-span-5">
                 <div className="liquid-glass-subtle overflow-hidden rounded-2xl p-2.5 shadow-2xl">
                   <img
-                    src="/images/hero-chessboard.jpg"
-                    alt="Monochrome chessboard and pieces in studio lighting"
+                    src={siteConfig.images?.aboutImageUrl || '/images/hero-chessboard.jpg'}
+                    alt="Chessboard and pieces in studio lighting"
                     loading="lazy"
                     onError={(e) => {
                       (e.currentTarget as HTMLImageElement).src =
                         '/images/tournament-showcase.jpg';
                     }}
-                    className="aspect-square w-full rounded-xl object-cover grayscale contrast-125"
+                    className="aspect-square w-full rounded-xl object-cover"
                   />
                 </div>
               </div>
@@ -145,20 +145,27 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
           </div>
 
           <div className="mt-12 grid gap-8 md:grid-cols-3">
-            {BLOB_CARDS.map((card) => (
+            {BLOB_CARDS.map((card, idx) => {
+              const dynamicSrc =
+                idx === 0
+                  ? siteConfig.images?.aboutCard1Url || card.imgSrc
+                  : idx === 1
+                    ? siteConfig.images?.aboutCard2Url || card.imgSrc
+                    : siteConfig.images?.aboutCard3Url || card.imgSrc;
+              return (
               <article
                 key={card.title}
                 className="liquid-glass rounded-2xl p-6 text-center transition-all hover:-translate-y-1 hover:border-white/30 md:text-left"
               >
                 <div className="mx-auto mb-6 h-44 w-48 overflow-hidden border border-white/20 bg-black/40 shadow-xl md:mx-0">
                   <img
-                    src={card.imgSrc}
+                    src={dynamicSrc}
                     alt={card.title}
                     loading="lazy"
                     onError={(e) => {
                       (e.currentTarget as HTMLImageElement).src = card.fallbackSrc;
                     }}
-                    className={`h-full w-full object-cover grayscale contrast-125 ${card.blobClass}`}
+                    className={`h-full w-full object-cover ${card.blobClass}`}
                   />
                 </div>
                 <h3 className="font-display text-lg font-bold text-white">
@@ -168,7 +175,8 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
                   {card.body}
                 </p>
               </article>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>

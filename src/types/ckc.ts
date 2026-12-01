@@ -653,6 +653,26 @@ export interface SiteCmsConfig {
     showContact: boolean;
     showFaqs: boolean;
   };
+  images?: SiteCmsImagesConfig;
+}
+
+export interface SiteCmsImagesConfig {
+  logoUrl: string;
+  heroBannerUrl: string;
+  aboutImageUrl: string;
+  aboutCard1Url: string;
+  aboutCard2Url: string;
+  aboutCard3Url: string;
+  academyBannerUrl: string;
+  contactBannerUrl: string;
+  defaultTournamentPosterUrl: string;
+  gallery1Url: string;
+  gallery2Url: string;
+  gallery3Url: string;
+  gallery4Url: string;
+  gallery5Url: string;
+  gallery6Url: string;
+  ogImageUrl: string;
 }
 
 export interface AdminCmsStateResponse {

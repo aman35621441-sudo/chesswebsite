@@ -1,4 +1,23 @@
-import type { ClubSettingsConfig, SiteCmsConfig } from '../types/ckc';
+import type { ClubSettingsConfig, SiteCmsConfig, SiteCmsImagesConfig } from '../types/ckc';
+
+export const DEFAULT_SITE_IMAGES: SiteCmsImagesConfig = {
+  logoUrl: '/images/ckc-logo.jpg',
+  heroBannerUrl: '/images/hero-chessboard.jpg',
+  aboutImageUrl: '/images/hero-chessboard.jpg',
+  aboutCard1Url: '/images/tournament-showcase.jpg',
+  aboutCard2Url: '/images/academy-bg.jpg',
+  aboutCard3Url: '/images/playerid-bg.jpg',
+  academyBannerUrl: '/images/academy-bg.jpg',
+  contactBannerUrl: '/images/playerid-bg.jpg',
+  defaultTournamentPosterUrl: '/images/tournament-showcase.jpg',
+  gallery1Url: '/images/hero-chessboard.jpg',
+  gallery2Url: '/images/tournament-showcase.jpg',
+  gallery3Url: '/images/academy-bright-board.jpg',
+  gallery4Url: '/images/white-studio-gold-chess.jpg',
+  gallery5Url: '/images/about-bg.jpg',
+  gallery6Url: '/images/hero-editorial-daylight.jpg',
+  ogImageUrl: '/images/hero-chessboard.jpg',
+};
 
 export const DEFAULT_CLUB_SETTINGS: ClubSettingsConfig = {
   organizationName: 'Chess Knight Club',
@@ -101,4 +120,5 @@ export const DEFAULT_SITE_CMS_CONFIG: SiteCmsConfig = {
     showContact: true,
     showFaqs: true,
   },
+  images: DEFAULT_SITE_IMAGES,
 };

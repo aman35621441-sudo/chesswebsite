@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useSiteConfig } from '../contexts/SiteConfigContext';
 
 interface CkcLogoProps {
   /**
@@ -13,18 +14,20 @@ interface CkcLogoProps {
 const DEFAULT_CUSTOM_LOGO_PATH = '/images/ckc-logo.jpg';
 
 export const CkcLogo: React.FC<CkcLogoProps> = ({
-  customLogoSrc = DEFAULT_CUSTOM_LOGO_PATH,
+  customLogoSrc,
   size = 'md',
 }) => {
+  const { siteConfig } = useSiteConfig();
+  const resolvedLogoSrc = customLogoSrc || siteConfig.images?.logoUrl || DEFAULT_CUSTOM_LOGO_PATH;
   const [customFailed, setCustomFailed] = useState(false);
 
   const dimensions =
     size === 'sm' ? 'h-8 w-8' : size === 'lg' ? 'h-14 w-14' : 'h-10 w-10';
 
-  if (customLogoSrc && !customFailed) {
+  if (resolvedLogoSrc && !customFailed) {
     return (
       <img
-        src={customLogoSrc}
+        src={resolvedLogoSrc}
         alt="Chess Knight Club emblem"
         onError={() => setCustomFailed(true)}
         className={`${dimensions} rounded-full object-cover border border-white/25 bg-black shadow-sm`}

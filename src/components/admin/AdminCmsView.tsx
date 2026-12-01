@@ -3,6 +3,7 @@ import {
   CheckCircle2,
   Eye,
   Globe,
+  Image as ImageIcon,
   Plus,
   RotateCcw,
   Save,
@@ -10,8 +11,9 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
+import { DEFAULT_SITE_IMAGES } from '../../data/cmsDefaults';
 import { ckcService } from '../../services/ckcService';
-import { AdminCmsStateResponse, SiteCmsConfig } from '../../types/ckc';
+import { AdminCmsStateResponse, SiteCmsConfig, SiteCmsImagesConfig } from '../../types/ckc';
 
 interface AdminCmsViewProps {
   onPublishedChanged?: () => void;
@@ -19,7 +21,164 @@ interface AdminCmsViewProps {
   onError: (message: string) => void;
 }
 
-type CmsSubTab = 'hero' | 'about' | 'faqs_sponsors' | 'navigation_footer' | 'seo';
+type CmsSubTab = 'hero' | 'images' | 'about' | 'faqs_sponsors' | 'navigation_footer' | 'seo';
+
+interface WebsiteImageSlotMeta {
+  key: keyof SiteCmsImagesConfig;
+  label: string;
+  recommendedPx: string;
+  minPx: string;
+  aspectRatio: string;
+  maxSize: string;
+  whereUsed: string;
+}
+
+const WEBSITE_IMAGE_SLOTS: WebsiteImageSlotMeta[] = [
+  {
+    key: 'logoUrl',
+    label: 'Official Club Logo',
+    recommendedPx: '512 × 512 px',
+    minPx: '256 × 256 px',
+    aspectRatio: '1:1 (Square)',
+    maxSize: '1 MB',
+    whereUsed: 'Navbar, Footer, Landing Page, Admin Sidebar & Google Schema',
+  },
+  {
+    key: 'heroBannerUrl',
+    label: 'Hero Main Banner',
+    recommendedPx: '1920 × 1080 px',
+    minPx: '1280 × 720 px',
+    aspectRatio: '16:9 (Widescreen)',
+    maxSize: '3 MB',
+    whereUsed: 'Homepage Hero & Landing Page Showcase',
+  },
+  {
+    key: 'aboutImageUrl',
+    label: 'About Section Feature Image',
+    recommendedPx: '1000 × 1000 px',
+    minPx: '600 × 600 px',
+    aspectRatio: '1:1 (Square)',
+    maxSize: '2 MB',
+    whereUsed: 'About CKC Section Main Visual',
+  },
+  {
+    key: 'aboutCard1Url',
+    label: 'About Card 1 — Tournaments',
+    recommendedPx: '800 × 800 px',
+    minPx: '500 × 500 px',
+    aspectRatio: '1:1 (Square)',
+    maxSize: '2 MB',
+    whereUsed: 'About Section Card 1 (Tournaments Showcase)',
+  },
+  {
+    key: 'aboutCard2Url',
+    label: 'About Card 2 — Academy',
+    recommendedPx: '800 × 800 px',
+    minPx: '500 × 500 px',
+    aspectRatio: '1:1 (Square)',
+    maxSize: '2 MB',
+    whereUsed: 'About Section Card 2 (Academy & Training)',
+  },
+  {
+    key: 'aboutCard3Url',
+    label: 'About Card 3 — Player ID',
+    recommendedPx: '800 × 800 px',
+    minPx: '500 × 500 px',
+    aspectRatio: '1:1 (Square)',
+    maxSize: '2 MB',
+    whereUsed: 'About Section Card 3 (CKC Player ID)',
+  },
+  {
+    key: 'academyBannerUrl',
+    label: 'Academy Section Banner',
+    recommendedPx: '1280 × 800 px',
+    minPx: '960 × 600 px',
+    aspectRatio: '16:10 (Landscape)',
+    maxSize: '2.5 MB',
+    whereUsed: 'CKC Academy Waitlist & Programs Section',
+  },
+  {
+    key: 'contactBannerUrl',
+    label: 'Contact & Support Banner',
+    recommendedPx: '1280 × 800 px',
+    minPx: '960 × 600 px',
+    aspectRatio: '16:10 (Landscape)',
+    maxSize: '2.5 MB',
+    whereUsed: 'Contact Section Visual Card',
+  },
+  {
+    key: 'defaultTournamentPosterUrl',
+    label: 'Default Tournament Poster Fallback',
+    recommendedPx: '1280 × 800 px',
+    minPx: '960 × 600 px',
+    aspectRatio: '16:10 (Landscape)',
+    maxSize: '2.5 MB',
+    whereUsed: 'Shown on tournaments without a custom poster',
+  },
+  {
+    key: 'ogImageUrl',
+    label: 'Social Share / OpenGraph Preview',
+    recommendedPx: '1200 × 630 px',
+    minPx: '1200 × 630 px',
+    aspectRatio: '1.91:1 (Social Card)',
+    maxSize: '2 MB',
+    whereUsed: 'WhatsApp, Twitter/X, Facebook & Google link previews',
+  },
+  {
+    key: 'gallery1Url',
+    label: 'Gallery Photo 1 — Main Arena',
+    recommendedPx: '1200 × 800 px',
+    minPx: '800 × 533 px',
+    aspectRatio: '3:2 (Landscape)',
+    maxSize: '2.5 MB',
+    whereUsed: 'Public Gallery Page (#1)',
+  },
+  {
+    key: 'gallery2Url',
+    label: 'Gallery Photo 2 — Championship Match',
+    recommendedPx: '1200 × 800 px',
+    minPx: '800 × 533 px',
+    aspectRatio: '3:2 (Landscape)',
+    maxSize: '2.5 MB',
+    whereUsed: 'Public Gallery Page (#2)',
+  },
+  {
+    key: 'gallery3Url',
+    label: 'Gallery Photo 3 — Coaching Sessions',
+    recommendedPx: '1200 × 800 px',
+    minPx: '800 × 533 px',
+    aspectRatio: '3:2 (Landscape)',
+    maxSize: '2.5 MB',
+    whereUsed: 'Public Gallery Page (#3)',
+  },
+  {
+    key: 'gallery4Url',
+    label: 'Gallery Photo 4 — Trophy & Gold Edition',
+    recommendedPx: '1200 × 800 px',
+    minPx: '800 × 533 px',
+    aspectRatio: '3:2 (Landscape)',
+    maxSize: '2.5 MB',
+    whereUsed: 'Public Gallery Page (#4)',
+  },
+  {
+    key: 'gallery5Url',
+    label: 'Gallery Photo 5 — Strategic Endgames',
+    recommendedPx: '1200 × 800 px',
+    minPx: '800 × 533 px',
+    aspectRatio: '3:2 (Landscape)',
+    maxSize: '2.5 MB',
+    whereUsed: 'Public Gallery Page (#5)',
+  },
+  {
+    key: 'gallery6Url',
+    label: 'Gallery Photo 6 — Editorial Showcase',
+    recommendedPx: '1200 × 800 px',
+    minPx: '800 × 533 px',
+    aspectRatio: '3:2 (Landscape)',
+    maxSize: '2.5 MB',
+    whereUsed: 'Public Gallery Page (#6)',
+  },
+];
 
 function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -40,6 +199,7 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
   const [heroBannerDataUrl, setHeroBannerDataUrl] = useState('');
   const [subTab, setSubTab] = useState<CmsSubTab>('hero');
   const [busy, setBusy] = useState(false);
+  const [uploadingSlot, setUploadingSlot] = useState<string | null>(null);
 
   const [newFaqQuestion, setNewFaqQuestion] = useState('');
   const [newFaqAnswer, setNewFaqAnswer] = useState('');
@@ -199,6 +359,7 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
         {(
           [
             { id: 'hero', label: 'Hero, Banner & Marquee' },
+            { id: 'images', label: `Website Images & Posters (${WEBSITE_IMAGE_SLOTS.length})` },
             { id: 'about', label: 'About & Section Visibility' },
             { id: 'faqs_sponsors', label: `FAQs (${draft.faqs.length}) & Sponsors (${draft.sponsors.length})` },
             { id: 'navigation_footer', label: 'Navigation, Branding & Footer' },
@@ -804,6 +965,139 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
                 className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
               />
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* WEBSITE IMAGES & POSTERS */}
+      {subTab === 'images' && (
+        <div className="space-y-4">
+          <div className="liquid-glass rounded-2xl p-5 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h4 className="font-display text-base font-bold text-white flex items-center gap-2">
+                  <ImageIcon className="h-4 w-4" /> Website Images &amp; Posters Manager
+                </h4>
+                <p className="mt-1 text-zinc-300">
+                  Edit or upload any image across Chess Knight Club in full color. Each slot displays the exact required
+                  dimensions in <span className="font-semibold text-white">px</span>, aspect ratio, and max file size
+                  (JPG, PNG, or WebP). Click <span className="font-semibold text-white">Publish Live</span> above when finished.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {WEBSITE_IMAGE_SLOTS.map((slot) => {
+              const imagesMap: SiteCmsImagesConfig = {
+                ...DEFAULT_SITE_IMAGES,
+                ...(draft.images ?? {}),
+              };
+              const currentUrl =
+                slot.key === 'heroBannerUrl'
+                  ? draft.hero.bannerImageUrl || imagesMap.heroBannerUrl
+                  : imagesMap[slot.key];
+              const isUploading = uploadingSlot === slot.key;
+
+              const updateSlotUrl = (nextUrl: string) => {
+                setDraft((prev) => {
+                  if (!prev) return prev;
+                  const nextImages: SiteCmsImagesConfig = {
+                    ...DEFAULT_SITE_IMAGES,
+                    ...(prev.images ?? {}),
+                    [slot.key]: nextUrl,
+                  };
+                  return {
+                    ...prev,
+                    images: nextImages,
+                    ...(slot.key === 'heroBannerUrl'
+                      ? { hero: { ...prev.hero, bannerImageUrl: nextUrl } }
+                      : {}),
+                  };
+                });
+              };
+
+              return (
+                <div key={slot.key} className="liquid-glass rounded-2xl p-4 space-y-3 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h5 className="font-display text-sm font-bold text-white">{slot.label}</h5>
+                      <p className="text-[11px] text-zinc-400">{slot.whereUsed}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => updateSlotUrl(DEFAULT_SITE_IMAGES[slot.key])}
+                      className="rounded-full border border-white/15 px-2.5 py-1 text-[10px] font-semibold text-zinc-300 hover:border-white/40 hover:text-white"
+                    >
+                      Reset Default
+                    </button>
+                  </div>
+
+                  {/* Exact px & size spec pills */}
+                  <div className="flex flex-wrap gap-1.5 font-mono-id text-[10px]">
+                    <span className="rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 text-emerald-200">
+                      Recommended: {slot.recommendedPx}
+                    </span>
+                    <span className="rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-zinc-200">
+                      Min: {slot.minPx}
+                    </span>
+                    <span className="rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-zinc-200">
+                      Ratio: {slot.aspectRatio}
+                    </span>
+                    <span className="rounded-full border border-amber-500/35 bg-amber-500/10 px-2.5 py-0.5 text-amber-200">
+                      Max: {slot.maxSize}
+                    </span>
+                  </div>
+
+                  {/* Full-color live preview */}
+                  <div className="overflow-hidden rounded-xl border border-white/10 bg-black/50">
+                    <img
+                      src={currentUrl || DEFAULT_SITE_IMAGES[slot.key]}
+                      alt={slot.label}
+                      className="h-40 w-full object-cover"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="block text-[11px] font-semibold text-zinc-300">Image URL</label>
+                    <input
+                      value={currentUrl}
+                      onChange={(e) => updateSlotUrl(e.target.value)}
+                      placeholder={DEFAULT_SITE_IMAGES[slot.key]}
+                      className="w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 font-mono-id text-[11px] text-white"
+                    />
+                  </div>
+
+                  <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-white/25 bg-black/45 px-4 py-2.5 font-semibold text-zinc-200 hover:border-white/50 hover:text-white">
+                    <Upload className="h-3.5 w-3.5" />
+                    <span>{isUploading ? 'Uploading image...' : 'Upload New Image (JPG / PNG / WebP)'}</span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      disabled={isUploading}
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!file) return;
+                        setUploadingSlot(slot.key);
+                        onError('');
+                        try {
+                          const dataUrl = await readFileAsDataUrl(file);
+                          const res = await ckcService.adminApi.uploadCmsImage(slot.key, dataUrl);
+                          updateSlotUrl(res.url);
+                          onToast(`Uploaded "${slot.label}". Click Save Draft or Publish Live to apply.`);
+                        } catch (err) {
+                          onError(err instanceof Error ? err.message : 'Failed to upload image.');
+                        } finally {
+                          setUploadingSlot(null);
+                        }
+                      }}
+                    />
+                  </label>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}

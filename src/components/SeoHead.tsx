@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useSiteConfig } from '../contexts/SiteConfigContext';
 
 export interface BreadcrumbItem {
   name: string;
@@ -43,11 +44,15 @@ export function SeoHead({
   description,
   canonicalUrl,
   ogType = 'website',
-  ogImage = DEFAULT_OG_IMAGE,
+  ogImage,
   noindex = false,
   breadcrumbs,
   jsonLd,
 }: SeoHeadProps) {
+  const { siteConfig } = useSiteConfig();
+  const resolvedOgImage = ogImage || siteConfig.images?.ogImageUrl || DEFAULT_OG_IMAGE;
+  const resolvedLogo = siteConfig.images?.logoUrl || 'https://www.chessknightclub.in/images/ckc-logo.jpg';
+
   useEffect(() => {
     document.title = title;
     upsertMeta('name', 'description', description);
@@ -60,13 +65,13 @@ export function SeoHead({
     upsertMeta('property', 'og:title', title);
     upsertMeta('property', 'og:description', description);
     upsertMeta('property', 'og:url', canonicalUrl);
-    upsertMeta('property', 'og:image', ogImage);
+    upsertMeta('property', 'og:image', resolvedOgImage);
 
     // Twitter / X
     upsertMeta('name', 'twitter:card', 'summary_large_image');
     upsertMeta('name', 'twitter:title', title);
     upsertMeta('name', 'twitter:description', description);
-    upsertMeta('name', 'twitter:image', ogImage);
+    upsertMeta('name', 'twitter:image', resolvedOgImage);
 
     // Structured Data (Organization + WebSite + BreadcrumbList + Page JSON-LD)
     const schemas: Array<Record<string, unknown>> = [
@@ -76,7 +81,7 @@ export function SeoHead({
         name: 'Chess Knight Club',
         alternateName: 'CKC',
         url: 'https://www.chessknightclub.in',
-        logo: 'https://www.chessknightclub.in/images/ckc-logo.jpg',
+        logo: resolvedLogo,
         email: 'business@chessknightclub.in',
         address: {
           '@type': 'PostalAddress',
@@ -123,7 +128,7 @@ export function SeoHead({
       document.head.appendChild(scriptEl);
     }
     scriptEl.textContent = JSON.stringify(schemas);
-  }, [title, description, canonicalUrl, ogType, ogImage, noindex, breadcrumbs, jsonLd]);
+  }, [title, description, canonicalUrl, ogType, resolvedOgImage, resolvedLogo, noindex, breadcrumbs, jsonLd]);
 
   return null;
 }

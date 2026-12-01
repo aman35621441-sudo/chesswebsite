@@ -10,6 +10,7 @@ import {
   ShieldAlert,
   Trophy,
 } from 'lucide-react';
+import { useSiteConfig } from '../contexts/SiteConfigContext';
 import { ckcService } from '../services/ckcService';
 import { MIND_MASTERS_SEASON_2 } from '../data/clubData';
 import {
@@ -72,10 +73,12 @@ export const TournamentsSection: React.FC<TournamentsSectionProps> = ({
       ? tournament.categories
       : tournament.categories.filter((c) => c.id === selectedFilter);
 
+  const { siteConfig } = useSiteConfig();
+  const defaultPoster = siteConfig.images?.defaultTournamentPosterUrl || DEFAULT_POSTER;
   const openCategory =
     tournament.categories.find((c) => c.id === 'open') ?? tournament.categories[0];
   const openFirstPrize = openCategory?.top3Prizes[0]?.cashInr ?? 4000;
-  const posterImage = featuredMeta?.posterUrl || DEFAULT_POSTER;
+  const posterImage = featuredMeta?.posterUrl || defaultPoster;
   const eventStatusLabel = (featuredMeta?.status ?? 'registration_open').replaceAll('_', ' ');
   const regClosedOverall =
     featuredMeta &&
@@ -110,11 +113,11 @@ export const TournamentsSection: React.FC<TournamentsSectionProps> = ({
                   alt={`${tournament.title} showcase`}
                   loading="lazy"
                   onError={(e) => {
-                    if (e.currentTarget.getAttribute('src') !== DEFAULT_POSTER) {
-                      e.currentTarget.src = DEFAULT_POSTER;
+                    if (e.currentTarget.getAttribute('src') !== defaultPoster) {
+                      e.currentTarget.src = defaultPoster;
                     }
                   }}
-                  className="aspect-[16/10] w-full rounded-lg object-cover grayscale contrast-125"
+                  className="aspect-[16/10] w-full rounded-lg object-cover"
                 />
               </div>
             </div>

@@ -13,10 +13,12 @@ import {
   Users,
 } from 'lucide-react';
 import { CkcLogo } from '../components/Logo';
+import { useSiteConfig } from '../contexts/SiteConfigContext';
 import { CLUB_INFO, MIND_MASTERS_SEASON_2 } from '../data/clubData';
 import { getAccountsUrl, getPublicUrl } from '../lib/domains';
 
 export function LandingPage() {
+  const { siteConfig } = useSiteConfig();
   const publicHome = getPublicUrl('/');
   const publicTournaments = getPublicUrl('/tournaments');
   const publicAcademy = getPublicUrl('/academy');
@@ -139,7 +141,7 @@ export function LandingPage() {
             <div className="lg:col-span-5">
               <div className="overflow-hidden rounded-3xl border border-white/15 bg-zinc-950/90 p-3 shadow-2xl">
                 <img
-                  src="/images/hero-chessboard.jpg"
+                  src={siteConfig.images?.heroBannerUrl || '/images/hero-chessboard.jpg'}
                   alt="Chess Knight Club luxury tournament board"
                   width={800}
                   height={600}

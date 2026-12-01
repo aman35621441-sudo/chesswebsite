@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { ckcService } from '../services/ckcService';
 import { SiteCmsConfig } from '../types/ckc';
-import { DEFAULT_SITE_CMS_CONFIG } from '../data/cmsDefaults';
+import { DEFAULT_SITE_CMS_CONFIG, DEFAULT_SITE_IMAGES } from '../data/cmsDefaults';
 
 interface SiteConfigContextValue {
   siteConfig: SiteCmsConfig;
@@ -18,7 +18,19 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
-    void ckcService.getPublicSiteConfig().then(setSiteConfig).catch(() => {});
+    void ckcService
+      .getPublicSiteConfig()
+      .then((cfg) => {
+        setSiteConfig({
+          ...DEFAULT_SITE_CMS_CONFIG,
+          ...cfg,
+          images: {
+            ...DEFAULT_SITE_IMAGES,
+            ...(cfg.images ?? {}),
+          },
+        });
+      })
+      .catch(() => {});
   }, [refreshKey]);
 
   return (

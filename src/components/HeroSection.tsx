@@ -90,9 +90,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             <div className="liquid-glass overflow-hidden rounded-3xl p-5">
               <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-black/50">
                 <img
-                  src={siteConfig.hero.bannerImageUrl || '/images/hero-chessboard.jpg'}
-                  alt="Monochrome luxury wooden chessboard in studio light"
-                  className="aspect-[16/9] w-full object-cover grayscale contrast-125 brightness-90"
+                  src={siteConfig.images?.heroBannerUrl || siteConfig.hero.bannerImageUrl || '/images/hero-chessboard.jpg'}
+                  alt="Chess Knight Club featured chessboard in studio light"
+                  className="aspect-[16/9] w-full object-cover"
                 />
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
                 <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-xs">

@@ -10,6 +10,7 @@ import {
   Video,
 } from 'lucide-react';
 import { CKC_ACADEMY_PROGRAM } from '../data/clubData';
+import { useSiteConfig } from '../contexts/SiteConfigContext';
 import { InquiryCategory } from '../types/ckc';
 
 interface AcademySectionProps {
@@ -19,6 +20,7 @@ interface AcademySectionProps {
 export const AcademySection: React.FC<AcademySectionProps> = ({
   onSelectInquiryShortcut,
 }) => {
+  const { siteConfig } = useSiteConfig();
   const [activeWeek, setActiveWeek] = useState<number>(1);
   const selectedModule =
     CKC_ACADEMY_PROGRAM.modules.find((m) => m.week === activeWeek) ??
@@ -44,14 +46,14 @@ export const AcademySection: React.FC<AcademySectionProps> = ({
           <div className="lg:col-span-5">
             <div className="liquid-glass-subtle overflow-hidden rounded-xl p-1.5">
               <img
-                src="/images/academy-bg.jpg"
-                alt="Chess clock and pieces on monochrome study table"
+                src={siteConfig.images?.academyBannerUrl || '/images/academy-bg.jpg'}
+                alt="Chess clock and pieces on study table"
                 loading="lazy"
                 onError={(e) => {
                   (e.currentTarget as HTMLImageElement).src =
                     '/images/academy-bright-board.jpg';
                 }}
-                className="aspect-[16/10] w-full rounded-lg object-cover grayscale contrast-125"
+                className="aspect-[16/10] w-full rounded-lg object-cover"
               />
             </div>
           </div>

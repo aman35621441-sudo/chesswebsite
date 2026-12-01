@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Mail, ShieldCheck, X } from 'lucide-react';
 import { CLUB_INFO } from '../data/clubData';
+import { useSiteConfig } from '../contexts/SiteConfigContext';
 import { ckcService } from '../services/ckcService';
 import {
   ContactInquiryPayload,
@@ -29,6 +30,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
   presetCategory,
   presetMessage,
 }) => {
+  const { siteConfig } = useSiteConfig();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -117,10 +119,10 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
           <div className="lg:col-span-5">
             <div className="liquid-glass-subtle overflow-hidden rounded-2xl p-2 shadow-2xl">
               <img
-                src="/images/playerid-bg.jpg"
-                alt="Monochrome metallic chess knight silhouette"
+                src={siteConfig.images?.contactBannerUrl || '/images/playerid-bg.jpg'}
+                alt="Chess Knight Club player showcase"
                 loading="lazy"
-                className="aspect-[16/10] w-full rounded-xl object-cover grayscale contrast-125"
+                className="aspect-[16/10] w-full rounded-xl object-cover"
               />
             </div>
 

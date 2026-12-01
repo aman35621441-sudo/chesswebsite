@@ -14,6 +14,7 @@ import {
   Users,
 } from 'lucide-react';
 import { ckcService } from '../services/ckcService';
+import { useSiteConfig } from '../contexts/SiteConfigContext';
 import { CLUB_INFO } from '../data/clubData';
 import { getAccountsUrl } from '../lib/domains';
 import { ManagedTournament } from '../types/ckc';
@@ -248,13 +249,14 @@ export function NewsPage() {
 }
 
 export function GalleryPage() {
+  const { siteConfig } = useSiteConfig();
   const photos = [
-    { src: '/images/hero-chessboard.jpg', title: 'Mind Masters Main Arena' },
-    { src: '/images/tournament-showcase.jpg', title: 'Championship Match Play' },
-    { src: '/images/academy-bright-board.jpg', title: 'Academy Coaching Sessions' },
-    { src: '/images/white-studio-gold-chess.jpg', title: 'CKC Trophy & Gold Edition' },
-    { src: '/images/about-bg.jpg', title: 'Strategic Endgames' },
-    { src: '/images/hero-editorial-daylight.jpg', title: 'Editorial Chess Showcase' },
+    { src: siteConfig.images?.gallery1Url || '/images/hero-chessboard.jpg', title: 'Mind Masters Main Arena' },
+    { src: siteConfig.images?.gallery2Url || '/images/tournament-showcase.jpg', title: 'Championship Match Play' },
+    { src: siteConfig.images?.gallery3Url || '/images/academy-bright-board.jpg', title: 'Academy Coaching Sessions' },
+    { src: siteConfig.images?.gallery4Url || '/images/white-studio-gold-chess.jpg', title: 'CKC Trophy & Gold Edition' },
+    { src: siteConfig.images?.gallery5Url || '/images/about-bg.jpg', title: 'Strategic Endgames' },
+    { src: siteConfig.images?.gallery6Url || '/images/hero-editorial-daylight.jpg', title: 'Editorial Chess Showcase' },
   ];
 
   return (

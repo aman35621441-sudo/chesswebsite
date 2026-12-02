@@ -11,6 +11,7 @@ import {
   Trophy,
 } from 'lucide-react';
 import { ckcService } from '../../services/ckcService';
+import { buildOfficialCertificateHtml } from '../../lib/certificateTemplate';
 import { AdminPairingsPanel } from './AdminPairingsPanel';
 import {
   AdminRegistrationRow,
@@ -23,15 +24,6 @@ interface AdminResultsAwardsViewProps {
   registrations: AdminRegistrationRow[];
   onToast: (message: string) => void;
   onError: (message: string) => void;
-}
-
-function escapeHtml(raw: string): string {
-  return raw
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
 }
 
 export const AdminResultsAwardsView: React.FC<AdminResultsAwardsViewProps> = ({
@@ -218,71 +210,30 @@ export const AdminResultsAwardsView: React.FC<AdminResultsAwardsViewProps> = ({
   };
 
   const openCertificateWindow = (row: TournamentResultRecord) => {
-    const win = window.open('', '_blank', 'width=940,height=700');
+    const win = window.open('', '_blank', 'width=1180,height=840');
     if (!win) {
       onError('Popup blocked. Please allow popups to print or save official certificates.');
       return;
     }
-    const tournamentTitle = activeTournament?.title ?? 'Mind Masters Open Chess Tournament';
+    const tournamentTitle = activeTournament?.title
+      ? `${activeTournament.title}${activeTournament.seasonLabel ? ` — ${activeTournament.seasonLabel}` : ''}`
+      : 'Mind Masters Open Chess Tournament';
     const catName = currentCatMeta?.name ?? row.category_key.toUpperCase();
-    const html = `<!doctype html>
-<html>
-<head>
-  <meta charset="utf-8" />
-  <title>CKC Certificate - ${escapeHtml(row.certificate_code)}</title>
-  <style>
-    body { margin: 0; padding: 28px; background: #111; font-family: Georgia, 'Times New Roman', serif; color: #111; }
-    .sheet { max-width: 820px; margin: 0 auto; background: #fff; padding: 48px; border: 12px solid #09090b; outline: 2px solid #71717a; outline-offset: -22px; text-align: center; }
-    .eyebrow { font-family: system-ui, sans-serif; font-size: 11px; letter-spacing: 0.28em; text-transform: uppercase; color: #52525b; }
-    h1 { margin: 12px 0 4px; font-size: 38px; letter-spacing: 0.06em; text-transform: uppercase; }
-    .sub { font-family: system-ui, sans-serif; font-size: 13px; color: #3f3f46; }
-    .recipient { margin: 30px 0 12px; font-size: 34px; font-weight: 700; border-bottom: 2px solid #18181b; display: inline-block; padding: 0 28px 6px; }
-    .body-text { max-width: 620px; margin: 16px auto; font-size: 16px; line-height: 1.7; color: #27272a; font-family: system-ui, sans-serif; }
-    .award-box { margin: 24px auto; display: inline-block; border: 2px solid #09090b; padding: 12px 26px; border-radius: 999px; font-family: system-ui, sans-serif; font-weight: 700; font-size: 14px; letter-spacing: 0.05em; }
-    .footer { margin-top: 44px; display: flex; justify-content: space-between; align-items: flex-end; font-family: system-ui, sans-serif; font-size: 12px; color: #52525b; }
-    .sig { border-top: 1px solid #18181b; padding-top: 6px; width: 210px; text-align: center; color: #09090b; }
-    @media print { body { background: #fff; padding: 0; } button.no-print { display: none; } }
-  </style>
-</head>
-<body>
-  <div class="sheet">
-    <div class="eyebrow">Chess Knight Club &bull; chessknightclub.in</div>
-    <h1>Certificate of Achievement</h1>
-    <div class="sub">${escapeHtml(tournamentTitle)} &mdash; ${escapeHtml(catName)}</div>
-
-    <div class="recipient">${escapeHtml(row.player_name)}</div>
-    <p class="sub" style="font-family:monospace;">
-      CKC Player ID: ${escapeHtml(row.ckc_player_id || 'Official Participant')} &bull; Certificate No: ${escapeHtml(row.certificate_code)}
-    </p>
-
-    <p class="body-text">
-      In recognition of outstanding competitive sportsmanship and strategic excellence in the
-      <strong>${escapeHtml(catName)}</strong> section of <strong>${escapeHtml(tournamentTitle)}</strong>,
-      securing official <strong>Rank #${row.rank_position}</strong>${row.score_points ? ` with a score of <strong>${escapeHtml(row.score_points)}</strong>` : ''}.
-    </p>
-
-    <div class="award-box">
-      ${escapeHtml(row.award_title)}${row.cash_prize_inr > 0 ? ` (&nbsp;₹${row.cash_prize_inr.toLocaleString('en-IN')}&nbsp;)` : ''}
-    </div>
-
-    <div class="footer">
-      <div class="sig">
-        <strong>Official Seal</strong><br />
-        ${escapeHtml(activeTournament?.startDateLabel || new Date().toLocaleDateString('en-IN'))}
-      </div>
-      <div>
-        <button class="no-print" onclick="window.print()" style="padding:10px 20px;background:#09090b;color:#fff;border:none;border-radius:999px;cursor:pointer;font-weight:700;">
-          Print / Save Certificate PDF
-        </button>
-      </div>
-      <div class="sig">
-        <strong>Tournament Director</strong><br />
-        Chess Knight Club
-      </div>
-    </div>
-  </div>
-</body>
-</html>`;
+    const html = buildOfficialCertificateHtml({
+      certificateCode: row.certificate_code,
+      playerName: row.player_name,
+      ckcPlayerId: row.ckc_player_id,
+      tournamentTitle,
+      categoryName: catName,
+      tournamentDate: activeTournament?.startDateLabel || undefined,
+      rankPosition: row.rank_position,
+      awardTitle: row.award_title,
+      scorePoints: row.score_points,
+      cashPrizeInr: row.cash_prize_inr,
+      variant: row.rank_position && row.rank_position <= 3 ? 'winner' : 'achievement',
+      origin: typeof window !== 'undefined' ? window.location.origin : undefined,
+    });
+    win.document.open();
     win.document.write(html);
     win.document.close();
   };

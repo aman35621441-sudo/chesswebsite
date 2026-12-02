@@ -42,6 +42,7 @@ import { ckcService } from '../services/ckcService';
 import { InteractiveChessboard } from './InteractiveChessboard';
 import { PasswordInput } from './PasswordInput';
 import { ThemeToggle } from './ThemeToggle';
+import { buildOfficialCertificateHtml } from '../lib/certificateTemplate';
 import {
   AuthSession,
   PlayerPortalResponse,
@@ -199,21 +200,24 @@ function downloadTextReceipt(reg: PlayerPortalResponse['registrations'][number],
 
 function downloadCertificateHtml(
   res: PlayerPortalResponse['results'][number],
-  playerName: string
+  playerName: string,
+  tournamentTitle?: string,
+  tournamentDate?: string
 ) {
-  const html = `<!doctype html><html><head><meta charset="utf-8"><title>CKC Certificate ${res.certificate_code}</title>
-  <style>body{font-family:Georgia,serif;background:#09090b;color:#fff;padding:40px;text-align:center}
-  .cert{max-width:760px;margin:auto;border:2px solid #fff;padding:48px;background:#111;border-radius:16px}
-  h1{font-size:32px;letter-spacing:2px;margin:12px 0}.code{font-family:monospace;font-size:12px;color:#aaa;margin-top:24px}
-  </style></head><body><div class="cert">
-  <p style="letter-spacing:4px;font-size:12px;text-transform:uppercase;color:#ccc">Chess Knight Club • Official Merit Certificate</p>
-  <h1>Certificate of Achievement</h1>
-  <p>Presented to</p>
-  <h2 style="font-size:28px;margin:8px 0">${playerName}</h2>
-  <p style="font-size:13px;color:#bbb">CKC Player ID: ${res.ckc_player_id || 'Registered Member'}</p>
-  <p style="margin-top:20px;font-size:16px">For achieving <strong>Rank #${res.rank_position}</strong> (${res.award_title}) in <strong>${res.tournament_id}</strong> — ${res.category_key.toUpperCase()}</p>
-  <p class="code">Certificate Code: ${res.certificate_code}</p>
-  </div></body></html>`;
+  const html = buildOfficialCertificateHtml({
+    certificateCode: res.certificate_code,
+    playerName,
+    ckcPlayerId: res.ckc_player_id,
+    tournamentTitle: tournamentTitle || res.tournament_id,
+    categoryName: res.category_key.toUpperCase(),
+    tournamentDate: tournamentDate || undefined,
+    rankPosition: res.rank_position,
+    awardTitle: res.award_title,
+    scorePoints: res.score_points,
+    cashPrizeInr: res.cash_prize_inr,
+    variant: res.rank_position && res.rank_position <= 3 ? 'winner' : 'achievement',
+    origin: typeof window !== 'undefined' ? window.location.origin : undefined,
+  });
   const blob = new Blob([html], { type: 'text/html' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -1050,21 +1054,24 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
                 ) : (
                   portal!.results
                     .filter((r) => Boolean(r.certificate_code))
-                    .map((res) => (
+                    .map((res) => {
+                      const matchedTour = (portal?.tournaments ?? []).find((t) => t.id === res.tournament_id);
+                      return (
                       <div key={res.id} className="liquid-glass-subtle flex items-center justify-between rounded-2xl border border-white/12 p-4 text-xs">
                         <div>
-                          <p className="font-semibold text-white">{res.award_title} — {res.tournament_id}</p>
+                          <p className="font-semibold text-white">{res.award_title} — {matchedTour?.title || res.tournament_id}</p>
                           <p className="font-mono-id text-zinc-400">Code: {res.certificate_code}</p>
                         </div>
                         <button
                           type="button"
-                          onClick={() => downloadCertificateHtml(res, profile.fullName)}
+                          onClick={() => downloadCertificateHtml(res, profile.fullName, matchedTour?.title, matchedTour?.startDateLabel)}
                           className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 font-bold text-black hover:bg-zinc-200"
                         >
                           <Download className="h-3.5 w-3.5" /> Download
                         </button>
                       </div>
-                    ))
+                      );
+                    })
                 )}
               </div>
             )}

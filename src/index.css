@@ -235,14 +235,80 @@
    LIGHT THEME OVERRIDES (All Public, Visitor, Player, Staff & Admin Panels)
    ============================================================================ */
 html[data-theme="light"] {
-  background-color: #f4f6f9;
+  background-color: #f6f9fc;
   color: #0f172a;
   color-scheme: light;
 }
 
 html[data-theme="light"] body {
-  background-color: #f4f6f9;
+  background-color: #f6f9fc;
   color: #0f172a;
+}
+
+/* Reference Hero Navy Card & Sky-Blue CTA Utilities (preserved across Light & Dark themes) */
+.ckc-hero-card {
+  background: radial-gradient(circle at 18% 25%, rgba(14, 165, 233, 0.22) 0%, transparent 48%),
+    radial-gradient(circle at 82% 72%, rgba(37, 99, 235, 0.22) 0%, transparent 50%),
+    linear-gradient(135deg, #061322 0%, #0a1d34 52%, #071424 100%);
+  border: 1px solid rgba(56, 189, 248, 0.18);
+  box-shadow: 0 24px 60px rgba(7, 20, 36, 0.28);
+  color: #ffffff !important;
+}
+
+html[data-theme="light"] .ckc-hero-card,
+html[data-theme="light"] .ckc-hero-card * {
+  color: inherit;
+}
+
+html[data-theme="light"] .ckc-hero-card .text-white {
+  color: #ffffff !important;
+}
+
+html[data-theme="light"] .ckc-hero-card .text-zinc-200,
+html[data-theme="light"] .ckc-hero-card .text-zinc-300,
+html[data-theme="light"] .ckc-hero-card .text-slate-300 {
+  color: #cbd5e1 !important;
+}
+
+html[data-theme="light"] .ckc-hero-card .text-zinc-400 {
+  color: #94a3b8 !important;
+}
+
+html[data-theme="light"] .ckc-hero-card .bg-black\/60,
+html[data-theme="light"] .ckc-hero-card .bg-black\/50 {
+  background-color: rgba(6, 19, 34, 0.72) !important;
+}
+
+html[data-theme="light"] .ckc-hero-card .bg-white\/10,
+html[data-theme="light"] .ckc-hero-card .bg-white\/\[0\.04\] {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+html[data-theme="light"] .ckc-hero-card .border-white\/12,
+html[data-theme="light"] .ckc-hero-card .border-white\/15,
+html[data-theme="light"] .ckc-hero-card .border-white\/20 {
+  border-color: rgba(255, 255, 255, 0.16) !important;
+}
+
+.ckc-sky-gradient-text {
+  background: linear-gradient(90deg, #38bdf8 0%, #3b82f6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+}
+
+.ckc-btn-sky {
+  background: linear-gradient(90deg, #06b6d4 0%, #2563eb 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 10px 26px rgba(14, 165, 233, 0.28);
+}
+
+.ckc-btn-sky:hover {
+  filter: brightness(1.06);
+}
+
+.ckc-btn-sky * {
+  color: #ffffff !important;
 }
 
 html[data-theme="light"] .bg-chess-motion-grid {

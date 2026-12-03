@@ -94,11 +94,11 @@ export const AboutSection: React.FC<AboutSectionProps> = ({
 
               {/* Right Editorial Story & Architecture */}
               <div className="text-white lg:col-span-7">
-                <p className="font-mono-id text-[11px] font-semibold uppercase tracking-[0.22em] text-zinc-400">
+                <p className="font-mono-id text-[11px] font-bold uppercase tracking-[0.22em] text-[#0284c7]">
                   {siteConfig.about.eyebrow}
                 </p>
-                <h2 className="mt-1 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
-                  {siteConfig.about.title}
+                <h2 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+                  We Are <span className="ckc-sky-gradient-text">{siteConfig.about.title}</span>
                 </h2>
                 <p className="mt-4 text-sm leading-relaxed text-zinc-200 sm:text-base">
                   {siteConfig.about.leadParagraph}

@@ -135,7 +135,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenAuth('register')}
-                className="rounded-lg bg-white px-5 py-2.5 text-xs font-bold text-black transition-opacity hover:opacity-90"
+                className="ckc-btn-sky rounded-lg px-5 py-2 text-xs font-bold transition-all"
               >
                 Register
               </button>

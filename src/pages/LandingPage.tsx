@@ -3,7 +3,6 @@ import {
   Award,
   Calendar,
   Compass,
-  Crown,
   GraduationCap,
   Handshake,
   Mail,
@@ -69,13 +68,13 @@ export function LandingPage() {
             <ThemeToggle compact />
             <a
               href={accountsLogin}
-              className="rounded-full border border-white/20 px-4 py-1.5 text-xs font-semibold text-zinc-200 transition hover:border-white/50 hover:text-white"
+              className="rounded-lg border border-white/20 px-4 py-1.5 text-xs font-semibold text-zinc-200 transition hover:border-white/50 hover:text-white"
             >
               Player Login
             </a>
             <a
               href={publicHome}
-              className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-xs font-bold text-black transition hover:bg-zinc-200"
+              className="ckc-btn-sky inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-xs font-bold transition"
             >
               Main Website
               <ArrowRight className="h-3.5 w-3.5" />
@@ -86,77 +85,79 @@ export function LandingPage() {
 
       <main id="top" className="relative z-10">
         {/* Hero */}
-        <section className="mx-auto max-w-7xl px-4 pb-16 pt-14 sm:px-6 lg:px-8 lg:pt-20">
-          <div className="grid items-center gap-10 lg:grid-cols-12">
-            <div className="lg:col-span-7">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#d4af37]/30 bg-[#d4af37]/10 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#d4af37]">
-                <Crown className="h-3.5 w-3.5" />
-                Chess Knight Club • Est. India
-              </div>
-              <h1 className="mt-5 font-display text-4xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl">
-                Precision Competitive Chess,{' '}
-                <span className="bg-gradient-to-r from-white via-[#f3d98b] to-[#d4af37] bg-clip-text text-transparent">
-                  Built for Champions.
-                </span>
-              </h1>
-              <p className="mt-5 max-w-2xl text-base leading-relaxed text-zinc-300 sm:text-lg">
-                {CLUB_INFO.name} (CKC) unites transparent tournament operations, structured
-                coaching programs, and permanent digital CKC Player IDs into one disciplined
-                chess ecosystem.
-              </p>
-
-              <div className="mt-8 flex flex-wrap items-center gap-3">
-                <a
-                  href={publicHome}
-                  className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold text-black shadow-lg transition hover:bg-zinc-200"
-                >
-                  Visit Main Website
-                  <ArrowRight className="h-4 w-4" />
-                </a>
-                <a
-                  href={accountsRegister}
-                  className="inline-flex items-center gap-2 rounded-full border border-[#d4af37]/50 bg-[#d4af37]/15 px-6 py-3 text-sm font-bold text-[#f5dc8c] transition hover:bg-[#d4af37]/25"
-                >
-                  <ShieldCheck className="h-4 w-4" />
-                  Join CKC &amp; Get Player ID
-                </a>
-              </div>
-
-              <div className="mt-10 grid grid-cols-3 gap-4 border-t border-white/10 pt-6">
-                <div>
-                  <p className="font-mono-id text-xl font-bold text-white sm:text-2xl">
-                    ₹{MIND_MASTERS_SEASON_2.publishedTotalPrizeSummaryInr.toLocaleString('en-IN')}+
-                  </p>
-                  <p className="mt-0.5 text-xs text-zinc-400">Flagship Prize Pool</p>
+        <section className="mx-auto max-w-7xl px-4 pb-12 pt-6 sm:px-6 lg:px-8">
+          <div className="ckc-hero-card rounded-[28px] px-6 py-10 sm:px-10 sm:py-14 lg:px-12">
+            <div className="grid items-center gap-10 lg:grid-cols-12">
+              <div className="lg:col-span-7">
+                <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-zinc-200">
+                  <span className="h-2 w-2 rounded-full bg-sky-400" />
+                  Chess Knight Club • Est. India
                 </div>
-                <div>
-                  <p className="font-mono-id text-xl font-bold text-white sm:text-2xl">CKC-2026</p>
-                  <p className="mt-0.5 text-xs text-zinc-400">Official Player IDs</p>
-                </div>
-                <div>
-                  <p className="font-mono-id text-xl font-bold text-white sm:text-2xl">4 Pillars</p>
-                  <p className="mt-0.5 text-xs text-zinc-400">Events • Academy • ID • Community</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="lg:col-span-5">
-              <div className="overflow-hidden rounded-3xl border border-white/15 bg-zinc-950/90 p-3 shadow-2xl">
-                <img
-                  src={siteConfig.images?.heroBannerUrl || '/images/hero-chessboard.jpg'}
-                  alt="Chess Knight Club luxury tournament board"
-                  width={800}
-                  height={600}
-                  fetchPriority="high"
-                  className="aspect-[4/3] w-full rounded-2xl object-cover"
-                />
-                <div className="flex items-center justify-between px-3 py-3 text-xs text-zinc-300">
-                  <span className="font-mono-id uppercase tracking-wider text-[#d4af37]">
-                    {MIND_MASTERS_SEASON_2.title}
+                <h1 className="mt-5 font-display text-4xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl">
+                  Precision Competitive Chess,{' '}
+                  <span className="ckc-sky-gradient-text">
+                    Built for Champions.
                   </span>
-                  <a href={publicTournaments} className="font-semibold text-white hover:underline">
-                    View Details →
+                </h1>
+                <p className="mt-5 max-w-2xl text-base leading-relaxed text-zinc-300 sm:text-lg">
+                  {CLUB_INFO.name} (CKC) unites transparent tournament operations, structured
+                  coaching programs, and permanent digital CKC Player IDs into one disciplined
+                  chess ecosystem.
+                </p>
+
+                <div className="mt-8 flex flex-wrap items-center gap-3">
+                  <a
+                    href={publicHome}
+                    className="ckc-btn-sky inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-bold transition"
+                  >
+                    Visit Main Website
+                    <ArrowRight className="h-4 w-4" />
                   </a>
+                  <a
+                    href={accountsRegister}
+                    className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-6 py-3 text-sm font-bold text-white transition hover:bg-white/20"
+                  >
+                    <ShieldCheck className="h-4 w-4 text-sky-400" />
+                    Join CKC &amp; Get Player ID
+                  </a>
+                </div>
+
+                <div className="mt-10 grid grid-cols-3 gap-4 border-t border-white/12 pt-6">
+                  <div>
+                    <p className="font-mono-id text-xl font-bold text-white sm:text-2xl">
+                      ₹{MIND_MASTERS_SEASON_2.publishedTotalPrizeSummaryInr.toLocaleString('en-IN')}+
+                    </p>
+                    <p className="mt-0.5 text-xs text-zinc-400">Flagship Prize Pool</p>
+                  </div>
+                  <div>
+                    <p className="font-mono-id text-xl font-bold text-white sm:text-2xl">CKC-2026</p>
+                    <p className="mt-0.5 text-xs text-zinc-400">Official Player IDs</p>
+                  </div>
+                  <div>
+                    <p className="font-mono-id text-xl font-bold text-white sm:text-2xl">4 Pillars</p>
+                    <p className="mt-0.5 text-xs text-zinc-400">Events • Academy • ID • Community</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="lg:col-span-5">
+                <div className="overflow-hidden rounded-3xl border border-sky-400/20 bg-[#0b1f38]/90 p-3 shadow-2xl">
+                  <img
+                    src={siteConfig.images?.heroBannerUrl || '/images/hero-chessboard.jpg'}
+                    alt="Chess Knight Club luxury tournament board"
+                    width={800}
+                    height={600}
+                    fetchPriority="high"
+                    className="aspect-[4/3] w-full rounded-2xl object-cover"
+                  />
+                  <div className="flex items-center justify-between px-3 py-3 text-xs text-zinc-300">
+                    <span className="font-mono-id uppercase tracking-wider text-sky-300">
+                      {MIND_MASTERS_SEASON_2.title}
+                    </span>
+                    <a href={publicTournaments} className="font-semibold text-white hover:underline">
+                      View Details →
+                    </a>
+                  </div>
                 </div>
               </div>
             </div>

@@ -27,7 +27,7 @@ function getInitialTheme(): CkcTheme {
   }
   const fromCookie = readCookieTheme();
   if (fromCookie) return fromCookie;
-  return 'dark';
+  return 'light';
 }
 
 function applyThemeToDocument(theme: CkcTheme) {

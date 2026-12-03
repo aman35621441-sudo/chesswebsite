@@ -47,97 +47,101 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 
   return (
     <section id="home" className="relative bg-transparent">
-      {/* Transparent Hero Banner with Monochrome Chess Focal Glass */}
-      <div className="relative border-b border-white/10">
-        <div className="mx-auto flex max-w-7xl flex-col justify-between gap-10 px-4 pb-16 pt-12 sm:px-6 sm:pb-24 sm:pt-16 lg:flex-row lg:items-center lg:px-8">
-          {/* Left Hero Copy */}
-          <div className="max-w-xl">
-            <div className="liquid-glass-subtle inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 font-mono-id text-[11px] font-semibold uppercase tracking-[0.2em] text-zinc-200">
-              <span>{siteConfig.hero.badgeText}</span>
-            </div>
-
-            <h1 className="mt-5 font-display text-3xl font-bold leading-[1.12] tracking-tight text-white sm:text-5xl lg:text-[3.4rem]">
-              {siteConfig.hero.headlinePrefix}{' '}
-              <span className="bg-gradient-to-r from-white via-zinc-300 to-zinc-500 bg-clip-text text-transparent">
-                {siteConfig.hero.headlineHighlight}
-              </span>{' '}
-              {siteConfig.hero.headlineSuffix}
-            </h1>
-            <p className="mt-4 max-w-lg text-sm leading-relaxed text-zinc-300 sm:text-base">
-              {siteConfig.hero.subtitle}
-            </p>
-
-            <div className="mt-7 flex flex-wrap items-center gap-3.5">
-              <button
-                type="button"
-                onClick={() => onOpenTournamentRegister('open')}
-                className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3.5 text-xs font-bold uppercase tracking-wider text-black shadow-[0_10px_34px_rgba(255,255,255,0.18)] transition-opacity hover:opacity-90"
-              >
-                {siteConfig.hero.primaryCtaLabel}
-                <ArrowRight className="h-3.5 w-3.5" />
-              </button>
-              <a
-                href="#tournaments"
-                className="liquid-glass-subtle inline-flex items-center gap-2 rounded-xl px-5 py-3.5 text-xs font-semibold uppercase tracking-wider text-white transition-colors hover:border-white/40 hover:bg-white/10"
-              >
-                {siteConfig.hero.secondaryCtaLabel}
-              </a>
-            </div>
+      <div className="mx-auto max-w-7xl px-4 pb-10 pt-5 sm:px-6 lg:px-8">
+        <div className="ckc-hero-card relative overflow-hidden rounded-[28px] px-6 py-10 sm:px-10 sm:py-14 lg:px-12">
+          <div className="pointer-events-none absolute right-8 top-8 hidden select-none text-[120px] leading-none text-white/[0.04] lg:block">
+            ♛
           </div>
+          <div className="flex flex-col justify-between gap-10 lg:flex-row lg:items-center">
+            {/* Left Hero Copy */}
+            <div className="max-w-xl">
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 font-mono-id text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-200">
+                <span className="h-2 w-2 rounded-full bg-sky-400" />
+                <span>{siteConfig.hero.badgeText}</span>
+              </div>
 
-          {/* Right Transparent Frosted Glass Chessboard & Player ID Focal Card */}
-          <div className="w-full max-w-md shrink-0">
-            <div className="liquid-glass overflow-hidden rounded-3xl p-5">
-              <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-black/50">
-                <img
-                  src={siteConfig.images?.heroBannerUrl || siteConfig.hero.bannerImageUrl || '/images/hero-chessboard.jpg'}
-                  alt="Chess Knight Club featured chessboard in studio light"
-                  className="aspect-[16/9] w-full object-cover"
-                />
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
-                <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-xs">
-                  <span className="font-display font-bold text-white">
-                    {featuredTournament.title}
-                    {featuredTournament.seasonLabel
-                      ? ` • ${featuredTournament.seasonLabel}`
-                      : ''}
+              <h1 className="mt-5 font-display text-3xl font-extrabold leading-[1.08] tracking-tight text-white sm:text-5xl lg:text-[3.4rem]">
+                {siteConfig.hero.headlinePrefix}{' '}
+                <span className="ckc-sky-gradient-text">
+                  {siteConfig.hero.headlineHighlight}
+                </span>{' '}
+                {siteConfig.hero.headlineSuffix}
+              </h1>
+              <p className="mt-4 max-w-lg text-sm leading-relaxed text-zinc-300 sm:text-base">
+                {siteConfig.hero.subtitle}
+              </p>
+
+              <div className="mt-7 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => onOpenTournamentRegister('open')}
+                  className="ckc-btn-sky inline-flex items-center gap-2 rounded-xl px-6 py-3.5 text-xs font-bold uppercase tracking-wider transition-all"
+                >
+                  {siteConfig.hero.primaryCtaLabel}
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+                <a
+                  href="#tournaments"
+                  className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-5 py-3.5 text-xs font-semibold uppercase tracking-wider text-white transition-colors hover:bg-white/20"
+                >
+                  {siteConfig.hero.secondaryCtaLabel}
+                </a>
+              </div>
+            </div>
+
+            {/* Right Interactive / Showcase Chessboard Card */}
+            <div className="w-full max-w-md shrink-0">
+              <div className="overflow-hidden rounded-3xl border border-sky-400/20 bg-[#0b1f38]/90 p-4 shadow-2xl">
+                <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-black/50">
+                  <img
+                    src={siteConfig.images?.heroBannerUrl || siteConfig.hero.bannerImageUrl || '/images/hero-chessboard.jpg'}
+                    alt="Chess Knight Club featured chessboard in studio light"
+                    className="aspect-[16/9] w-full object-cover"
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
+                  <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-xs">
+                    <span className="font-display font-bold text-white">
+                      {featuredTournament.title}
+                      {featuredTournament.seasonLabel
+                        ? ` • ${featuredTournament.seasonLabel}`
+                        : ''}
+                    </span>
+                    {siteConfig.hero.showCountdown && (
+                      <span className="font-mono-id rounded-md border border-white/20 bg-black/60 px-2.5 py-1 text-[11px] text-white backdrop-blur-md">
+                        {countdown.days}d {countdown.hours}h {countdown.mins}m
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="mt-4 flex items-center justify-between border-b border-white/12 pb-3.5">
+                  <div className="flex items-center gap-3">
+                    <CkcLogo size="md" />
+                    <div>
+                      <p className="font-display text-sm font-bold text-white">
+                        {siteConfig.branding.clubName}
+                      </p>
+                      <p className="font-mono-id text-[10px] uppercase tracking-wider text-zinc-400">
+                        {siteConfig.branding.tagline}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="rounded-full border border-sky-400/30 bg-sky-500/15 px-2.5 py-0.5 font-mono-id text-[10px] text-sky-300">
+                    {session ? 'Verified' : 'Format'}
                   </span>
-                  {siteConfig.hero.showCountdown && (
-                    <span className="font-mono-id rounded-md border border-white/20 bg-black/60 px-2.5 py-1 text-[11px] text-white backdrop-blur-md">
-                      {countdown.days}d {countdown.hours}h {countdown.mins}m
-                    </span>
-                  )}
                 </div>
-              </div>
 
-              <div className="mt-4 flex items-center justify-between border-b border-white/12 pb-3.5">
-                <div className="flex items-center gap-3">
-                  <CkcLogo size="md" />
-                  <div>
-                    <p className="font-display text-sm font-bold text-white">
-                      {siteConfig.branding.clubName}
-                    </p>
-                    <p className="font-mono-id text-[10px] uppercase tracking-wider text-zinc-400">
-                      {siteConfig.branding.tagline}
-                    </p>
-                  </div>
-                </div>
-                <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 font-mono-id text-[10px] text-white">
-                  {session ? 'Verified' : 'Format'}
-                </span>
-              </div>
-
-              <div className="mt-3.5 space-y-2.5 text-xs">
-                <div className="rounded-xl border border-white/12 bg-white/[0.04] p-3">
-                  <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
-                    <span className="inline-flex items-center gap-1">
-                      <BadgeCheck className="h-3.5 w-3.5 text-white" />
-                      CKC Player ID
-                    </span>
-                    <span className="text-zinc-200">
-                      {session ? 'Active' : 'Specimen'}
-                    </span>
-                  </div>
+                <div className="mt-3.5 space-y-2.5 text-xs">
+                  <div className="rounded-xl border border-white/12 bg-white/[0.04] p-3">
+                    <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                      <span className="inline-flex items-center gap-1">
+                        <BadgeCheck className="h-3.5 w-3.5 text-sky-400" />
+                        CKC Player ID
+                      </span>
+                      <span className="text-zinc-200">
+                        {session ? 'Active' : 'Specimen'}
+                      </span>
+                    </div>
                   <p className="font-mono-id mt-1 text-sm font-bold text-white">
                     {session ? session.user.ckcPlayerId : CLUB_INFO.playerIdExample}
                   </p>
@@ -161,12 +165,18 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                   )}
                 </div>
               </div>
+              <div className="mt-3 flex justify-center">
+                <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-1 text-[11px] font-medium text-zinc-200">
+                  <span className="font-bold text-white">Play</span> • Compete • Learn • Conquer
+                </span>
+              </div>
             </div>
           </div>
         </div>
       </div>
+    </div>
 
-      {/* 3 Floating Transparent Blur Glass Tabs */}
+      {/* 3 Floating Glass Info Tabs */}
       <div className="relative z-10 mx-auto -mt-8 max-w-6xl px-4 pb-10 sm:px-6 lg:px-8">
         <div className="grid gap-4 md:grid-cols-3">
           <a

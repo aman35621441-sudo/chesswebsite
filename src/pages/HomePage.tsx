@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { useOutletContext } from 'react-router-dom';
+import { Link, useOutletContext } from 'react-router-dom';
+import { ChevronRight, Handshake, MapPin, Trophy, Users } from 'lucide-react';
 import { HeroSection } from '../components/HeroSection';
 import { MarqueeStrip } from '../components/MarqueeStrip';
 import { AboutSection } from '../components/AboutSection';
@@ -119,6 +120,155 @@ export function HomePage() {
       />
 
       <MarqueeStrip items={siteConfig.marquee.items} />
+
+      {/* UPCOMING — Find your next game (Reference Screenshot 1 UI) */}
+      <section className="py-12 sm:py-16">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="font-mono-id text-[11px] font-bold uppercase tracking-[0.2em] text-[#0284c7]">
+                UPCOMING
+              </p>
+              <h2 className="mt-1 font-display text-2xl font-extrabold tracking-tight text-white sm:text-4xl">
+                Find your next game
+              </h2>
+              <p className="mt-1.5 text-sm text-zinc-400">
+                Register now for our upcoming chess tournaments and club events
+              </p>
+            </div>
+            <Link
+              to="/tournaments"
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#0284c7] hover:underline"
+            >
+              View all events
+              <ChevronRight className="h-4 w-4" />
+            </Link>
+          </div>
+
+          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {(publicTournaments.length > 0
+              ? publicTournaments.slice(0, 6).map((t) => ({
+                  id: t.id,
+                  title: t.title,
+                  badge: t.rounds ? `Tournament • ${t.rounds}` : 'Tournament',
+                  dateLabel: t.startDateLabel,
+                  venue: t.venue,
+                  format: t.timeControl || t.formatSummary,
+                  minFee: Math.min(
+                    ...((t.categories ?? []).filter((c) => c.isEnabled).map((c) => c.entryFeeInr).length > 0
+                      ? (t.categories ?? []).filter((c) => c.isEnabled).map((c) => c.entryFeeInr)
+                      : [t.defaultFeeInr || 300])
+                  ),
+                  tag: t.categories.length > 1 ? 'Open & Youth' : 'Beginner friendly',
+                }))
+              : [
+                  {
+                    id: featuredTournament.id,
+                    title: `${featuredTournament.title}${featuredTournament.seasonLabel ? ` — ${featuredTournament.seasonLabel}` : ''}`,
+                    badge: `Tournament • ${featuredTournament.roundsStatus}`,
+                    dateLabel: featuredTournament.startDateLabel,
+                    venue: featuredTournament.venueStatus,
+                    format: featuredTournament.timeControlStatus,
+                    minFee: Math.min(...featuredTournament.categories.map((c) => c.entryFeeInr)),
+                    tag: 'Open & Youth',
+                  },
+                ]
+            ).map((ev, idx) => {
+              const dateTokens = (ev.dateLabel || 'TBA').split(/\s+/);
+              const dayNum = dateTokens[0] || 'TBA';
+              const monthShort = (dateTokens[1] || '').slice(0, 3).toUpperCase();
+              return (
+                <div
+                  key={ev.id}
+                  onClick={() => onOpenTournamentRegister('open', ev.id)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onOpenTournamentRegister('open', ev.id);
+                    }
+                  }}
+                  className="liquid-glass group relative cursor-pointer overflow-hidden rounded-2xl p-5 transition-all hover:-translate-y-1"
+                >
+                  <div className="pointer-events-none absolute -bottom-3 right-3 select-none text-6xl text-zinc-400/10">
+                    {idx % 2 === 0 ? '♛' : '♞'}
+                  </div>
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="rounded-full bg-sky-500/10 px-3 py-1 text-[11px] font-semibold text-[#0284c7]">
+                      {ev.badge}
+                    </span>
+                    <div className="flex flex-col items-center rounded-xl border border-white/15 bg-white/5 px-2.5 py-1 text-center leading-tight">
+                      <span className="font-display text-sm font-extrabold text-white">{dayNum}</span>
+                      {monthShort && (
+                        <span className="font-mono-id text-[9px] font-bold uppercase text-zinc-400">
+                          {monthShort}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <h3 className="mt-4 font-display text-lg font-bold text-white group-hover:text-[#0284c7] transition-colors">
+                    {ev.title}
+                  </h3>
+                  <div className="mt-2 space-y-1 text-xs text-zinc-400">
+                    <p className="flex items-center gap-1.5">
+                      <MapPin className="h-3.5 w-3.5 shrink-0 text-rose-500" />
+                      <span className="truncate">{ev.venue}</span>
+                    </p>
+                    <p className="truncate pl-5">{ev.format}</p>
+                  </div>
+
+                  <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-3.5">
+                    <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-[11px] font-semibold text-emerald-500">
+                      {ev.tag}
+                    </span>
+                    <span className="font-display text-base font-extrabold text-white">
+                      From ₹{ev.minFee}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* BY THE NUMBERS — A growing community (Reference Screenshot 2 UI) */}
+      <section className="py-8 sm:py-12">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+          <div className="text-center">
+            <p className="font-mono-id text-[11px] font-bold uppercase tracking-[0.2em] text-[#0284c7]">
+              BY THE NUMBERS
+            </p>
+            <h2 className="mt-1 font-display text-2xl font-extrabold tracking-tight text-white sm:text-4xl">
+              A <span className="ckc-sky-gradient-text">growing</span> community
+            </h2>
+          </div>
+
+          <div className="liquid-glass mt-8 grid divide-y divide-white/10 rounded-3xl p-2 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+            {[
+              { icon: Users, value: '500', label: 'Registered & Active Players' },
+              { icon: Trophy, value: String(Math.max(10, publicTournaments.length || 10)), label: 'Events & Academy Batches' },
+              { icon: Handshake, value: '15', label: 'Schools & Collaborations' },
+            ].map((stat) => {
+              const Icon = stat.icon;
+              return (
+                <div key={stat.label} className="flex flex-col items-center px-6 py-8 text-center">
+                  <div className="ckc-btn-sky flex h-12 w-12 items-center justify-center rounded-2xl">
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <p className="mt-4 font-display text-4xl font-extrabold tracking-tight text-white">
+                    {stat.value}
+                    <span className="text-[#0ea5e9]">+</span>
+                  </p>
+                  <p className="mt-1 text-xs font-medium text-zinc-400">{stat.label}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
 
       {siteConfig.sections.showAbout && <AboutSection siteConfig={siteConfig} />}
 

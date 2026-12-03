@@ -1830,23 +1830,69 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
   // Public Inquiries & Academy Waitlist
   if (path === '/api/inquiries' && method === 'POST') {
     const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const name = String(b.name ?? '').trim();
+    const email = String(b.email ?? '').trim().toLowerCase();
+    const phone = String(b.phone ?? '').trim();
+    const organization = String(b.organization ?? '').trim();
+    const category = String(b.category ?? 'General Inquiry').trim() || 'General Inquiry';
+    const targetMailbox = String(b.targetMailbox ?? 'business@chessknightclub.in').trim() || 'business@chessknightclub.in';
+    const message = String(b.message ?? '').trim();
+
+    if (name.length < 2) return json({ error: 'Please enter your full name (at least 2 characters).' }, 400);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: 'Please enter a valid email address.' }, 400);
+    if (message.length < 5) return json({ error: 'Please enter a message describing your inquiry.' }, 400);
+
     const id = `inq_${crypto.randomUUID()}`;
     const nowIso = new Date().toISOString();
+    const smtp = getSmtpConfig(env);
+    let mailStatus: 'sent_zoho_smtp' | 'stored_smtp_unconfigured' | 'smtp_error' = 'stored_smtp_unconfigured';
+    let mailError: string | null = null;
+
+    if (smtp.user && smtp.pass) {
+      const mailRes = await sendZohoSmtpWorker(smtp, {
+        to: targetMailbox,
+        subject: `[CKC Inquiry: ${category}] from ${name}`,
+        text: `Inquiry ID: ${id}\nName: ${name}\nEmail: ${email}\nPhone: ${phone || 'N/A'}\nOrganization: ${organization || 'N/A'}\nCategory: ${category}\n\nMessage:\n${message}`,
+      }).catch((e) => ({ sent: false, reason: e instanceof Error ? e.message : 'SMTP error' }));
+      if (mailRes.sent) {
+        mailStatus = 'sent_zoho_smtp';
+      } else {
+        mailStatus = 'smtp_error';
+        mailError = mailRes.reason || 'SMTP delivery failed';
+      }
+    }
+
     const { error } = await sb.from('inquiries').insert({
       id,
-      name: String(b.name ?? '').trim(),
-      email: String(b.email ?? '').trim().toLowerCase(),
-      phone: String(b.phone ?? '').trim(),
-      organization: String(b.organization ?? '').trim(),
-      category: String(b.category ?? 'General Inquiry'),
-      target_mailbox: String(b.targetMailbox ?? 'business@chessknightclub.in'),
-      message: String(b.message ?? '').trim(),
-      status: 'open',
-      mail_status: 'pending',
+      name,
+      email,
+      phone: phone || null,
+      organization: organization || null,
+      category,
+      target_mailbox: targetMailbox,
+      message,
+      status: 'new',
+      mail_status: mailStatus,
+      mail_error: mailError,
       created_at: nowIso,
     });
     if (error) return json({ error: error.message }, 400);
-    return json({ id, submittedAtIso: nowIso, deliveryMode: 'live_backend' }, 201);
+    return json(
+      {
+        id,
+        name,
+        email,
+        phone,
+        organization,
+        category,
+        targetMailbox,
+        message,
+        submittedAtIso: nowIso,
+        deliveryMode: 'live_backend',
+        mailStatus,
+      },
+      201
+    );
   }
 
   // Admin Panel API

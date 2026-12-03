@@ -73,9 +73,9 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
     if (phone.trim() && !/^[+\d\s()-]{7,18}$/.test(phone.trim())) {
       nextErrors.phone = 'Please enter a valid phone number or leave it blank.';
     }
-    if (message.trim().length < 15) {
+    if (message.trim().length < 5) {
       nextErrors.message =
-        'Please include at least 15 characters describing your inquiry.';
+        'Please include at least 5 characters describing your inquiry.';
     }
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
@@ -371,7 +371,9 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                     </div>
 
                     {submitError && (
-                      <p className="text-xs font-medium text-rose-400">{submitError}</p>
+                      <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2.5 text-xs font-medium text-rose-400">
+                        {submitError}
+                      </div>
                     )}
 
                     <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">

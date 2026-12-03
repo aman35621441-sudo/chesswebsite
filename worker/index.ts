@@ -460,6 +460,82 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
     return json({ tournaments });
   }
 
+  // Account-linked Tournament Registration Draft (owner-only, safe fields, 24h TTL)
+  if (path.startsWith('/api/tournaments/') && path.endsWith('/draft')) {
+    const auth = await getAuthUser(request, env);
+    if (!auth) return json({ error: 'Authentication required.' }, 401);
+    const tid = decodeURIComponent(path.replace('/api/tournaments/', '').replace('/draft', '')).trim();
+    if (!tid) return json({ error: 'Tournament ID is required.' }, 400);
+    const draftKey = `reg_draft:${auth.sub}:${tid}`;
+
+    if (method === 'GET') {
+      const { data } = await sb
+        .from('site_settings')
+        .select('published_config, draft_config')
+        .eq('id', draftKey)
+        .maybeSingle();
+      const row = data as { published_config?: unknown; draft_config?: unknown } | null;
+      const raw = row?.draft_config ?? row?.published_config;
+      if (!raw) return json({ draft: null });
+      const parsed =
+        typeof raw === 'string'
+          ? (() => {
+              try {
+                return JSON.parse(raw) as Record<string, unknown>;
+              } catch {
+                return null;
+              }
+            })()
+          : (raw as Record<string, unknown>);
+      if (!parsed || parsed.userId !== auth.sub || parsed.tournamentId !== tid) {
+        return json({ draft: null });
+      }
+      const expiresAtMs = Number(parsed.expiresAtMs ?? 0);
+      if (!Number.isFinite(expiresAtMs) || Date.now() >= expiresAtMs) {
+        await sb.from('site_settings').delete().eq('id', draftKey).then(() => undefined, () => undefined);
+        return json({ draft: null });
+      }
+      return json({ draft: parsed });
+    }
+
+    if (method === 'PUT') {
+      const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+      const nowMs = Date.now();
+      const ttlMs = 24 * 60 * 60 * 1000;
+      const safeDraft = {
+        userId: auth.sub,
+        tournamentId: tid,
+        categoryId: String(b.categoryId ?? 'open').slice(0, 64),
+        step: String(b.step ?? 'details').slice(0, 32),
+        playerName: String(b.playerName ?? '').slice(0, 120),
+        email: String(b.email ?? '').slice(0, 160),
+        phone: String(b.phone ?? '').slice(0, 40),
+        city: String(b.city ?? '').slice(0, 80),
+        preferredGateway: String(b.preferredGateway ?? 'razorpay').slice(0, 32),
+        couponCode: String(b.couponCode ?? '').slice(0, 40),
+        updatedAtMs: nowMs,
+        expiresAtMs: nowMs + ttlMs,
+      };
+      const nowIso = new Date(nowMs).toISOString();
+      const { error } = await sb.from('site_settings').upsert(
+        {
+          id: draftKey,
+          published_config: safeDraft,
+          draft_config: safeDraft,
+          updated_at: nowIso,
+        },
+        { onConflict: 'id' }
+      );
+      if (error) return json({ error: error.message }, 400);
+      return json({ draft: safeDraft });
+    }
+
+    if (method === 'DELETE') {
+      await sb.from('site_settings').delete().eq('id', draftKey).then(() => undefined, () => undefined);
+      return json({ ok: true });
+    }
+  }
+
   // Public Tournament Results
   if (path.startsWith('/api/tournaments/') && path.endsWith('/results') && method === 'GET') {
     const tid = decodeURIComponent(path.replace('/api/tournaments/', '').replace('/results', ''));

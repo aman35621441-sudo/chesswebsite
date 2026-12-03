@@ -1,11 +1,16 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
 import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
 import { useAuth } from '../contexts/AuthContext';
 import { useSiteConfig } from '../contexts/SiteConfigContext';
 import { getAccountsUrl, getAdminUrl, isProductionHost } from '../lib/domains';
-import { PolicyDocument, TournamentDetails } from '../types/ckc';
+import {
+  getDraftOwnerScope,
+  readActiveRegistrationModal,
+} from '../lib/registrationDraftStorage';
+import { ckcService } from '../services/ckcService';
+import { ManagedTournament, PolicyDocument, TournamentDetails } from '../types/ckc';
 
 const AuthModal = lazy(() =>
   import('../components/AuthModal').then((m) => ({ default: m.AuthModal }))
@@ -52,8 +57,54 @@ interface RegModalState {
   tournament?: TournamentDetails;
 }
 
+function managedToDetails(m: ManagedTournament): TournamentDetails {
+  const categorySum = m.categories.reduce((sum, c) => sum + c.categoryPrizePoolInr, 0);
+  return {
+    id: m.id,
+    title: m.title,
+    seasonLabel: m.seasonLabel || '',
+    organizer: m.organizer,
+    startDateLabel: m.startDateLabel,
+    startDateIso: m.startDateIso,
+    formatSummary: m.formatSummary,
+    publishedTotalPrizeSummaryInr: m.prizePoolInr,
+    categorySumNote:
+      m.prizeSummaryNote ||
+      `Published total prize pool summary is ₹${m.prizePoolInr.toLocaleString('en-IN')} (individual category breakdowns sum to ₹${categorySum.toLocaleString('en-IN')}).`,
+    venueStatus: m.venue,
+    timeControlStatus: m.timeControl,
+    roundsStatus: m.rounds,
+    registrationPhaseStatus: m.status,
+    top10RuleSummary: m.rulesText || 'Top 10 recognition in every category.',
+    categories: m.categories
+      .filter((c) => c.isEnabled)
+      .map((c) => ({
+        id: c.categoryKey,
+        dayLabel: c.dayLabel,
+        name: c.name,
+        eligibilityNote: c.eligibilityNote,
+        entryFeeInr: c.entryFeeInr,
+        categoryPrizePoolInr: c.categoryPrizePoolInr,
+        eventDate: c.eventDate,
+        scheduleText: c.scheduleText,
+        registrationDeadline: c.registrationDeadline,
+        maxSeats: c.maxSeats,
+        minAge: c.minAge,
+        maxAge: c.maxAge,
+        registrationOpen: c.registrationOpen,
+        registeredCount: c.stats?.totalCount,
+        top3Prizes: [
+          { rankLabel: '1st Place', cashInr: c.firstPrizeInr, extras: ['Medal', 'Certificate'], highlighted: c.categoryKey === 'open' },
+          { rankLabel: '2nd Place', cashInr: c.secondPrizeInr, extras: ['Medal', 'Certificate'] },
+          { rankLabel: '3rd Place', cashInr: c.thirdPrizeInr, extras: ['Medal', 'Certificate'] },
+        ],
+        meritRecognition: c.meritRecognition,
+      })),
+  };
+}
+
 export function MainLayout() {
-  const { session, setSession, signOut } = useAuth();
+  const { session, authReady, setSession, signOut } = useAuth();
   const { siteConfig, refreshConfig } = useSiteConfig();
   const navigate = useNavigate();
 
@@ -68,6 +119,41 @@ export function MainLayout() {
     isOpen: false,
     categoryId: 'open',
   });
+  const restoredModalRef = useRef(false);
+
+  // Restore an open registration modal after Android Chrome reload / tab discard / reopen
+  useEffect(() => {
+    if (!authReady || restoredModalRef.current) return;
+    restoredModalRef.current = true;
+    const ownerScope = getDraftOwnerScope(session?.user.id);
+    const active = readActiveRegistrationModal(ownerScope);
+    if (active) {
+      setRegModalState({
+        isOpen: true,
+        tournamentId: active.tournamentId,
+        categoryId: active.categoryId,
+      });
+    }
+  }, [authReady, session?.user.id]);
+
+  // Resolve full tournament details when regModalState has tournamentId without tournament object
+  useEffect(() => {
+    if (!regModalState.isOpen || !regModalState.tournamentId || regModalState.tournament) return;
+    const targetId = regModalState.tournamentId;
+    void ckcService
+      .getPublicTournaments()
+      .then((list) => {
+        const match = list.find((t) => t.id === targetId);
+        if (match) {
+          setRegModalState((prev) =>
+            prev.isOpen && prev.tournamentId === targetId
+              ? { ...prev, tournament: managedToDetails(match) }
+              : prev
+          );
+        }
+      })
+      .catch(() => undefined);
+  }, [regModalState.isOpen, regModalState.tournamentId, regModalState.tournament]);
 
   const handleOpenAuth = (mode: 'signin' | 'register') =>
     setAuthModalState({ isOpen: true, mode });

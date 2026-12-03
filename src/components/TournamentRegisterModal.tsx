@@ -1,8 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
   ExternalLink,
   Lock,
+  RotateCcw,
+  Trash2,
   Trophy,
   X,
 } from 'lucide-react';
@@ -11,13 +13,24 @@ import {
   MIND_MASTERS_SEASON_2,
   SUPPORTED_PAYMENT_GATEWAYS,
 } from '../data/clubData';
+import {
+  clearActiveRegistrationModal,
+  clearLocalRegistrationDraft,
+  getDraftOwnerScope,
+  hasDraftContent,
+  readLocalRegistrationDraft,
+  writeActiveRegistrationModal,
+  writeLocalRegistrationDraft,
+} from '../lib/registrationDraftStorage';
 import { ckcService } from '../services/ckcService';
 import {
   AuthSession,
   PaymentGatewayId,
+  RegistrationDraftStep,
   TournamentCategory,
   TournamentDetails,
   TournamentInterestDraft,
+  TournamentRegistrationDraft,
 } from '../types/ckc';
 
 interface TournamentRegisterModalProps {
@@ -36,6 +49,7 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
   onClose,
 }) => {
   const [categoryId, setCategoryId] = useState<string>(initialCategoryId);
+  const [step, setStep] = useState<RegistrationDraftStep>('category');
   const [playerName, setPlayerName] = useState(session?.user.fullName ?? '');
   const [email, setEmail] = useState(session?.user.email ?? '');
   const [phone, setPhone] = useState(session?.user.phone ?? '');
@@ -51,24 +65,225 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
   const [savedDraft, setSavedDraft] = useState<TournamentInterestDraft | null>(
     null
   );
+  const [pendingResumeDraft, setPendingResumeDraft] =
+    useState<TournamentRegistrationDraft | null>(null);
+  const [resumedBannerText, setResumedBannerText] = useState('');
 
+  const ownerScope = getDraftOwnerScope(session?.user.id);
+  const hasDirtyEditsRef = useRef(false);
+  const loadedScopeKeyRef = useRef<string>('');
+  const detailsSectionRef = useRef<HTMLDivElement | null>(null);
+  const paymentSectionRef = useRef<HTMLDivElement | null>(null);
+  const latestStateRef = useRef({
+    tournamentId: tournament.id,
+    categoryId: initialCategoryId,
+    step: 'category' as RegistrationDraftStep,
+    playerName: session?.user.fullName ?? '',
+    email: session?.user.email ?? '',
+    phone: session?.user.phone ?? '',
+    city: session?.user.city ?? '',
+    preferredGateway: 'razorpay' as PaymentGatewayId,
+    couponCode: '',
+    saved: false,
+  });
+
+  latestStateRef.current = {
+    tournamentId: tournament.id,
+    categoryId,
+    step,
+    playerName,
+    email,
+    phone,
+    city,
+    preferredGateway,
+    couponCode,
+    saved: Boolean(savedDraft),
+  };
+
+  // Reset only when modal opens for a different tournament/user scope; preserve active edits on refetches
   useEffect(() => {
+    if (!isOpen) {
+      loadedScopeKeyRef.current = '';
+      hasDirtyEditsRef.current = false;
+      return;
+    }
+    const scopeKey = `${ownerScope}:${tournament.id}`;
+    if (loadedScopeKeyRef.current === scopeKey) {
+      return;
+    }
+    loadedScopeKeyRef.current = scopeKey;
+    hasDirtyEditsRef.current = false;
     setCategoryId(initialCategoryId);
+    setStep('category');
     setSavedDraft(null);
     setError('');
     setCouponCode('');
     setCouponDiscount(0);
     setCouponMessage('');
-  }, [initialCategoryId, isOpen]);
+    setResumedBannerText('');
+    setPlayerName(session?.user.fullName ?? '');
+    setEmail(session?.user.email ?? '');
+    setPhone(session?.user.phone ?? '');
+    setCity(session?.user.city ?? '');
+    writeActiveRegistrationModal(ownerScope, tournament.id, initialCategoryId);
 
-  useEffect(() => {
-    if (session) {
-      setPlayerName((prev) => prev || session.user.fullName);
-      setEmail((prev) => prev || session.user.email);
-      setCity((prev) => prev || session.user.city || '');
-      setPhone((prev) => prev || session.user.phone || '');
+    let cancelled = false;
+    const localDraft = readLocalRegistrationDraft(ownerScope, tournament.id);
+    if (hasDraftContent(localDraft)) {
+      setPendingResumeDraft(localDraft);
+    } else {
+      setPendingResumeDraft(null);
     }
+
+    if (session?.user.id) {
+      void ckcService.getRegistrationDraft(tournament.id).then((remoteDraft) => {
+        if (cancelled || hasDirtyEditsRef.current) return;
+        const best =
+          remoteDraft &&
+          hasDraftContent(remoteDraft) &&
+          (!localDraft || remoteDraft.updatedAtMs >= localDraft.updatedAtMs)
+            ? remoteDraft
+            : localDraft;
+        if (hasDraftContent(best)) {
+          setPendingResumeDraft(best);
+        }
+      });
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, ownerScope, tournament.id, initialCategoryId, session?.user.id]);
+
+  // Hydrate empty profile defaults when auth finishes without overwriting active user edits
+  useEffect(() => {
+    if (!session || hasDirtyEditsRef.current) return;
+    setPlayerName((prev) => prev || session.user.fullName);
+    setEmail((prev) => prev || session.user.email);
+    setCity((prev) => prev || session.user.city || '');
+    setPhone((prev) => prev || session.user.phone || '');
   }, [session]);
+
+  const flushDraft = useCallback(
+    (keepalive = false) => {
+      if (!isOpen || latestStateRef.current.saved || !hasDirtyEditsRef.current) return;
+      const snapshot = latestStateRef.current;
+      const savedLocal = writeLocalRegistrationDraft(ownerScope, {
+        tournamentId: snapshot.tournamentId,
+        categoryId: snapshot.categoryId,
+        step: snapshot.step,
+        playerName: snapshot.playerName,
+        email: snapshot.email,
+        phone: snapshot.phone,
+        city: snapshot.city,
+        preferredGateway: snapshot.preferredGateway,
+        couponCode: snapshot.couponCode,
+      });
+      writeActiveRegistrationModal(ownerScope, snapshot.tournamentId, snapshot.categoryId);
+      if (session?.user.id && savedLocal) {
+        void ckcService.saveRegistrationDraft(snapshot.tournamentId, savedLocal, keepalive);
+      }
+    },
+    [isOpen, ownerScope, session?.user.id]
+  );
+
+  // Debounced autosave while user edits
+  useEffect(() => {
+    if (!isOpen || savedDraft || !hasDirtyEditsRef.current) return;
+    const timer = window.setTimeout(() => {
+      flushDraft(false);
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [
+    isOpen,
+    savedDraft,
+    categoryId,
+    step,
+    playerName,
+    email,
+    phone,
+    city,
+    preferredGateway,
+    couponCode,
+    flushDraft,
+  ]);
+
+  // Flush pending safe changes immediately when Android Chrome / browser hides or unloads the page
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        flushDraft(true);
+      }
+    };
+    const handlePageHide = () => {
+      flushDraft(true);
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('pagehide', handlePageHide);
+    window.addEventListener('beforeunload', handlePageHide);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('pagehide', handlePageHide);
+      window.removeEventListener('beforeunload', handlePageHide);
+    };
+  }, [isOpen, flushDraft]);
+
+  const handleResumeDraft = () => {
+    if (!pendingResumeDraft) return;
+    hasDirtyEditsRef.current = true;
+    setCategoryId(pendingResumeDraft.categoryId || initialCategoryId);
+    setStep(pendingResumeDraft.step || 'details');
+    setPlayerName(pendingResumeDraft.playerName || session?.user.fullName || '');
+    setEmail(pendingResumeDraft.email || session?.user.email || '');
+    setPhone(pendingResumeDraft.phone || session?.user.phone || '');
+    setCity(pendingResumeDraft.city || session?.user.city || '');
+    setPreferredGateway(pendingResumeDraft.preferredGateway || 'razorpay');
+    setCouponCode(pendingResumeDraft.couponCode || '');
+    setCouponDiscount(0);
+    setCouponMessage('');
+    setError('');
+    setResumedBannerText(
+      `Resumed saved draft (${pendingResumeDraft.step === 'payment' ? 'Payment & Coupon' : pendingResumeDraft.step === 'details' ? 'Player Details' : 'Category'} step). Review and submit when ready.`
+    );
+    setPendingResumeDraft(null);
+    window.setTimeout(() => {
+      if (pendingResumeDraft.step === 'payment') {
+        paymentSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else if (pendingResumeDraft.step === 'details') {
+        detailsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 60);
+  };
+
+  const handleDiscardDraft = () => {
+    clearLocalRegistrationDraft(ownerScope, tournament.id);
+    if (session?.user.id) {
+      void ckcService.deleteRegistrationDraft(tournament.id);
+    }
+    hasDirtyEditsRef.current = false;
+    setPendingResumeDraft(null);
+    setResumedBannerText('');
+    setCategoryId(initialCategoryId);
+    setStep('category');
+    setPlayerName(session?.user.fullName ?? '');
+    setEmail(session?.user.email ?? '');
+    setPhone(session?.user.phone ?? '');
+    setCity(session?.user.city ?? '');
+    setPreferredGateway('razorpay');
+    setCouponCode('');
+    setCouponDiscount(0);
+    setCouponMessage('');
+    setError('');
+  };
+
+  const handleCloseModal = () => {
+    if (!savedDraft && hasDirtyEditsRef.current) {
+      flushDraft(true);
+    }
+    clearActiveRegistrationModal();
+    onClose();
+  };
 
   if (!isOpen) return null;
 
@@ -107,6 +322,13 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
         couponCode: couponDiscount > 0 ? couponCode.trim().toUpperCase() : undefined,
       });
       setSavedDraft(registration);
+      clearLocalRegistrationDraft(ownerScope, tournament.id);
+      clearActiveRegistrationModal();
+      setPendingResumeDraft(null);
+      setResumedBannerText('');
+      if (session?.user.id) {
+        void ckcService.deleteRegistrationDraft(tournament.id);
+      }
     } catch (err) {
       setError(
         err instanceof Error
@@ -151,7 +373,7 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
       <div className="liquid-glass-modal relative my-8 w-full max-w-lg rounded-3xl p-6 text-white shadow-2xl">
         <button
           type="button"
-          onClick={onClose}
+          onClick={handleCloseModal}
           className="absolute right-4 top-4 rounded-lg p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white"
           aria-label="Close registration modal"
         >
@@ -225,7 +447,7 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
               </a>
               <button
                 type="button"
-                onClick={onClose}
+                onClick={handleCloseModal}
                 className="rounded-full border border-white/25 bg-white/[0.06] px-4 py-2.5 text-xs font-semibold text-white hover:border-white/50 hover:bg-white/15"
               >
                 Done
@@ -234,6 +456,49 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
+            {pendingResumeDraft && (
+              <div className="rounded-2xl border border-amber-400/40 bg-amber-500/10 p-3.5 text-xs">
+                <p className="font-semibold text-amber-200">
+                  Saved registration draft found ({pendingResumeDraft.categoryId.toUpperCase()} •{' '}
+                  {pendingResumeDraft.step === 'payment'
+                    ? 'Payment step'
+                    : pendingResumeDraft.step === 'details'
+                      ? 'Details step'
+                      : 'Category step'})
+                </p>
+                <p className="mt-0.5 text-[11px] text-zinc-300">
+                  {pendingResumeDraft.playerName
+                    ? `Player: ${pendingResumeDraft.playerName} • `
+                    : ''}
+                  Saved {new Date(pendingResumeDraft.updatedAtMs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. Restoring never submits or starts payment.
+                </p>
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={handleResumeDraft}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-[11px] font-bold text-black hover:bg-zinc-200"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                    Resume registration
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDiscardDraft}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/35 bg-rose-500/10 px-3 py-1.5 text-[11px] font-semibold text-rose-200 hover:bg-rose-500/20"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                    Discard draft
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {resumedBannerText && (
+              <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3 py-2 text-[11px] text-emerald-200">
+                {resumedBannerText}
+              </div>
+            )}
+
             <div className="liquid-glass-subtle flex items-start gap-2.5 rounded-xl p-3 text-xs leading-relaxed text-zinc-200">
               <Lock className="mt-0.5 h-4 w-4 shrink-0 text-white" />
               <span>
@@ -256,7 +521,11 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
                       key={cat.id}
                       type="button"
                       disabled={closed}
-                      onClick={() => setCategoryId(cat.id)}
+                      onClick={() => {
+                        hasDirtyEditsRef.current = true;
+                        setCategoryId(cat.id);
+                        setStep('category');
+                      }}
                       className={`rounded-xl border p-2.5 text-left text-xs transition-all disabled:opacity-45 ${
                         active
                           ? 'border-white/60 bg-white/15 text-white'
@@ -274,7 +543,7 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
               </div>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div ref={detailsSectionRef} className="grid gap-3 sm:grid-cols-2">
               <div>
                 <label className="block text-xs font-semibold text-zinc-200">
                   Player Full Name *
@@ -282,7 +551,11 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
                 <input
                   type="text"
                   value={playerName}
-                  onChange={(e) => setPlayerName(e.target.value)}
+                  onChange={(e) => {
+                    hasDirtyEditsRef.current = true;
+                    setStep('details');
+                    setPlayerName(e.target.value);
+                  }}
                   placeholder="Full name"
                   className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2 text-sm"
                 />
@@ -294,7 +567,11 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
                 <input
                   type="email"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    hasDirtyEditsRef.current = true;
+                    setStep('details');
+                    setEmail(e.target.value);
+                  }}
                   placeholder="player@example.com"
                   className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2 text-sm"
                 />
@@ -309,7 +586,11 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
                 <input
                   type="tel"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onChange={(e) => {
+                    hasDirtyEditsRef.current = true;
+                    setStep('details');
+                    setPhone(e.target.value);
+                  }}
                   placeholder="+91 98XXXXXXXX"
                   className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2 text-sm"
                 />
@@ -321,22 +602,28 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
                 <input
                   type="text"
                   value={city}
-                  onChange={(e) => setCity(e.target.value)}
+                  onChange={(e) => {
+                    hasDirtyEditsRef.current = true;
+                    setStep('details');
+                    setCity(e.target.value);
+                  }}
                   placeholder="City"
                   className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2 text-sm"
                 />
               </div>
             </div>
 
-            <div>
+            <div ref={paymentSectionRef}>
               <label className="block text-xs font-semibold text-zinc-200">
                 Preferred Server-Verified Payment Gateway
               </label>
               <select
                 value={preferredGateway}
-                onChange={(e) =>
-                  setPreferredGateway(e.target.value as PaymentGatewayId)
-                }
+                onChange={(e) => {
+                  hasDirtyEditsRef.current = true;
+                  setStep('payment');
+                  setPreferredGateway(e.target.value as PaymentGatewayId);
+                }}
                 className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2 text-xs"
               >
                 {SUPPORTED_PAYMENT_GATEWAYS.map((gw) => (
@@ -360,6 +647,8 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
                   type="text"
                   value={couponCode}
                   onChange={(e) => {
+                    hasDirtyEditsRef.current = true;
+                    setStep('payment');
                     setCouponCode(e.target.value.toUpperCase());
                     setCouponDiscount(0);
                     setCouponMessage('');

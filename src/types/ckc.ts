@@ -278,6 +278,24 @@ export interface TournamentInterestDraft {
   createdAtIso: string;
 }
 
+export type RegistrationDraftStep = 'category' | 'details' | 'payment';
+
+export interface TournamentRegistrationDraft {
+  ownerScope?: string;
+  userId?: string;
+  tournamentId: string;
+  categoryId: string;
+  step: RegistrationDraftStep;
+  playerName: string;
+  email: string;
+  phone: string;
+  city: string;
+  preferredGateway: PaymentGatewayId;
+  couponCode: string;
+  updatedAtMs: number;
+  expiresAtMs: number;
+}
+
 export interface PlayerVerificationResponse {
   ckcPlayerId: string;
   formatValid: boolean;

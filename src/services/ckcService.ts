@@ -50,6 +50,7 @@ import {
   RegistrationStatus,
   SiteCmsConfig,
   TournamentInterestDraft,
+  TournamentRegistrationDraft,
   TournamentResultRecord,
   TournamentSponsorItem,
   TournamentStatus,
@@ -315,6 +316,54 @@ export const ckcService = {
       }
     );
     return data.registration;
+  },
+
+  async getRegistrationDraft(tournamentId: string): Promise<TournamentRegistrationDraft | null> {
+    if (!ckcService.getSession()) return null;
+    try {
+      const data = await apiRequest<{ draft: TournamentRegistrationDraft | null }>(
+        `/api/tournaments/${encodeURIComponent(tournamentId)}/draft`
+      );
+      return data.draft ?? null;
+    } catch {
+      return null;
+    }
+  },
+
+  async saveRegistrationDraft(
+    tournamentId: string,
+    draft: Partial<TournamentRegistrationDraft>,
+    keepalive = false
+  ): Promise<TournamentRegistrationDraft | null> {
+    const session = ckcService.getSession();
+    if (!session) return null;
+    try {
+      const res = await fetch(
+        `${API_BASE}/api/tournaments/${encodeURIComponent(tournamentId)}/draft`,
+        {
+          method: 'PUT',
+          credentials: 'include',
+          keepalive,
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${session.token}`,
+          },
+          body: JSON.stringify(draft),
+        }
+      );
+      if (!res.ok) return null;
+      const data = (await res.json()) as { draft?: TournamentRegistrationDraft | null };
+      return data.draft ?? null;
+    } catch {
+      return null;
+    }
+  },
+
+  async deleteRegistrationDraft(tournamentId: string): Promise<void> {
+    if (!ckcService.getSession()) return;
+    await apiRequest(`/api/tournaments/${encodeURIComponent(tournamentId)}/draft`, {
+      method: 'DELETE',
+    }).catch(() => undefined);
   },
 
   async getPublicTournaments(): Promise<ManagedTournament[]> {

@@ -531,7 +531,7 @@ async function handleApi(request: Request, env: Env, ctx?: ExecutionContext): Pr
       async () => {
         const { data } = await sb
           .from('announcements')
-          .select('id, category, title, date_label, status_tag, summary, details_json, is_published, scheduled_for, image_url, target_group, created_at')
+          .select('*')
           .order('created_at', { ascending: false })
           .limit(50);
         const list = (data ?? []).map((a: Record<string, unknown>) => ({
@@ -541,7 +541,7 @@ async function handleApi(request: Request, env: Env, ctx?: ExecutionContext): Pr
           dateLabel: a.date_label,
           statusTag: a.status_tag,
           summary: a.summary,
-          details: parseJsonArray(a.details_json as string | null),
+          details: parseJsonArray((a.details ?? a.details_json) as string | null),
           isPublished: a.is_published !== false && a.is_published !== 0,
           scheduledFor: a.scheduled_for ?? null,
           imageUrl: toCloudflareMediaProxyUrl(a.image_url as string | null, url.origin),
@@ -594,12 +594,12 @@ async function handleApi(request: Request, env: Env, ctx?: ExecutionContext): Pr
       async () => {
         const { data: tours } = await sb
           .from('tournaments')
-          .select('id, slug, title, season_label, description, venue, format_summary, time_control, rounds, start_date_label, start_date_iso, registration_open_at, registration_opens_at, registration_close_at, registration_closes_at, capacity, prize_pool_inr, prize_summary_note, rules_text, eligibility_summary, organizer, contact_email, contact_phone, poster_url, gallery_urls, gallery_urls_json, sponsors, sponsors_json, status, is_featured, is_archived, updated_at')
+          .select('*')
           .neq('status', 'draft')
           .order('start_date_iso', { ascending: true });
         const { data: cats } = await sb
           .from('tournament_categories')
-          .select('id, tournament_id, category_key, name, day_label, event_date, schedule_text, registration_deadline, entry_fee_inr, max_seats, min_age, max_age, eligibility_note, category_prize_pool_inr, first_prize_inr, second_prize_inr, third_prize_inr, merit_recognition, is_enabled, registration_open, sort_order')
+          .select('*')
           .order('sort_order', { ascending: true });
         const tournaments = (tours ?? []).map((t: Record<string, unknown>) => {
           const media = tournamentMediaFields(t);
@@ -1916,7 +1916,7 @@ async function handleApi(request: Request, env: Env, ctx?: ExecutionContext): Pr
       .filter(Boolean);
 
     const [regsRes, resultsRes, toursRes, catsRes, annRes, waitRes, inqRes, batRes, crsRes, attRes, modRes, lesRes, lpRes, asgRes, subRes, puzRes, paRes, libRes, qzRes, qaRes, certRes] = await Promise.all([
-      sb.from('tournament_registrations').select('id, user_id, ckc_player_id, tournament_id, category_id, category_name, entry_fee_inr, player_name, email, phone, city, preferred_gateway, order_id, payment_id, payment_status, registration_status, attendance_status, is_waitlisted, verification_mode, created_at').or(`user_id.eq.${profile.id},email.eq.${profile.email}`).order('created_at', { ascending: false }),
+      sb.from('tournament_registrations').select('id, user_id, ckc_player_id, tournament_id, category_id, category_name, entry_fee_inr, player_name, email, phone, city, preferred_gateway, order_id, payment_id, payment_status, registration_status, attendance_status, is_waitlisted, created_at').or(`user_id.eq.${profile.id},email.eq.${profile.email}`).order('created_at', { ascending: false }),
       sb.from('tournament_results').select('id, tournament_id, category_id, registration_id, ckc_player_id, player_name, rank, points, tiebreak_score, prize_label, certificate_code, is_published, created_at').eq('is_published', true),
       sb.from('tournaments').select('id, slug, title, season_label, venue, start_date_label, start_date_iso, status, poster_url, updated_at').neq('status', 'draft'),
       sb.from('tournament_categories').select('id, tournament_id, category_key, name, entry_fee_inr, sort_order').order('sort_order', { ascending: true }),

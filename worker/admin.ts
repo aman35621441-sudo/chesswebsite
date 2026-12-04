@@ -927,12 +927,23 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     const offset = Math.max(Number(url.searchParams.get('offset') ?? 0), 0);
     let q = sb
       .from('tournament_registrations')
-      .select('id, user_id, ckc_player_id, tournament_id, category_id, category_name, entry_fee_inr, player_name, email, phone, city, preferred_gateway, order_id, payment_id, payment_status, registration_status, attendance_status, is_waitlisted, verification_mode, offline_payment_method, offline_payment_ref, offline_payment_date, offline_receipt_note, admin_notes, created_at')
+      .select('id, user_id, ckc_player_id, tournament_id, category_id, category_name, entry_fee_inr, player_name, email, phone, city, preferred_gateway, order_id, payment_id, payment_status, registration_status, attendance_status, is_waitlisted, admin_notes, created_at')
       .order('created_at', { ascending: false })
       .range(offset, offset + limit - 1);
     if (tid) q = q.eq('tournament_id', tid);
-    const { data } = await q;
-    const mapped = ((data ?? []) as Array<Record<string, unknown>>).map((r) => ({
+    const { data, error: regErr } = await q;
+    let regRows = data;
+    if (regErr) {
+      let fb = sb
+        .from('tournament_registrations')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .range(offset, offset + limit - 1);
+      if (tid) fb = fb.eq('tournament_id', tid);
+      const fbRes = await fb;
+      regRows = fbRes.data;
+    }
+    const mapped = ((regRows ?? []) as Array<Record<string, unknown>>).map((r) => ({
       ...r,
       tournamentId: String(r.tournament_id ?? 'mind-masters-open-s2'),
       categoryId: String(r.category_id ?? 'open'),

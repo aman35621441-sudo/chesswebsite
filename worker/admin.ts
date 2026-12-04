@@ -186,14 +186,14 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
   if (path === '/api/admin/overview' && method === 'GET') {
     const [usersRes, regsRes, toursRes, expRes, incRes, inqRes, waitRes, logsRes] =
       await Promise.all([
-        sb.from('users').select('*').order('created_at', { ascending: false }),
-        sb.from('tournament_registrations').select('*').order('created_at', { ascending: false }),
-        sb.from('tournaments').select('*').eq('is_archived', false),
-        sb.from('expenses').select('*'),
-        sb.from('finance_income').select('*'),
-        sb.from('inquiries').select('*').order('created_at', { ascending: false }),
-        sb.from('academy_waitlist').select('*').order('created_at', { ascending: false }),
-        sb.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(20),
+        sb.from('users').select('id, full_name, username, email, phone, ckc_player_id, role, district, state, player_id_status, is_active, created_at').order('created_at', { ascending: false }),
+        sb.from('tournament_registrations').select('id, tournament_id, category_id, category_name, player_name, email, ckc_player_id, entry_fee_inr, preferred_gateway, order_id, payment_id, payment_status, registration_status, attendance_status, refund_status, created_at').order('created_at', { ascending: false }),
+        sb.from('tournaments').select('id, title, status, is_archived').eq('is_archived', false),
+        sb.from('expenses').select('id, amount_inr'),
+        sb.from('finance_income').select('id, amount_inr'),
+        sb.from('inquiries').select('id, name, email, subject, status, created_at').order('created_at', { ascending: false }).limit(50),
+        sb.from('academy_waitlist').select('id').order('created_at', { ascending: false }),
+        sb.from('audit_logs').select('id, actor_user_id, actor_email, actor_name, action, entity_type, entity_id, summary, created_at').order('created_at', { ascending: false }).limit(20),
       ]);
 
     const users = (usersRes.data ?? []) as Array<Record<string, unknown>>;
@@ -359,7 +359,11 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     const notRegTid = url.searchParams.get('notRegisteredInTournamentId')?.trim() ?? '';
 
     const [{ data }, { data: regData }] = await Promise.all([
-      sb.from('users').select('*').eq('role', 'player').order('created_at', { ascending: false }),
+      sb
+        .from('users')
+        .select('id, ckc_player_id, full_name, username, email, phone, date_of_birth, gender, city, district, state, address, fide_id, rating_label, role, panel_permissions, designation, department, player_id_status, is_active, show_on_website, photo_url, lichess_username, email_verified, admin_notes, created_at')
+        .eq('role', 'player')
+        .order('created_at', { ascending: false }),
       sb
         .from('tournament_registrations')
         .select('user_id, email, tournament_id, payment_status, registration_status'),
@@ -919,7 +923,13 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
   if (path === '/api/admin/registrations' && method === 'GET') {
     if (!hasPanelAccess(auth, 'registrations')) return json({ error: 'Permission denied.' }, 403);
     const tid = url.searchParams.get('tournamentId')?.trim();
-    let q = sb.from('tournament_registrations').select('*').order('created_at', { ascending: false });
+    const limit = Math.min(Math.max(Number(url.searchParams.get('limit') ?? 500), 1), 1000);
+    const offset = Math.max(Number(url.searchParams.get('offset') ?? 0), 0);
+    let q = sb
+      .from('tournament_registrations')
+      .select('id, user_id, ckc_player_id, tournament_id, category_id, category_name, entry_fee_inr, player_name, email, phone, city, preferred_gateway, order_id, payment_id, payment_status, registration_status, attendance_status, is_waitlisted, verification_mode, offline_payment_method, offline_payment_ref, offline_payment_date, offline_receipt_note, admin_notes, created_at')
+      .order('created_at', { ascending: false })
+      .range(offset, offset + limit - 1);
     if (tid) q = q.eq('tournament_id', tid);
     const { data } = await q;
     const mapped = ((data ?? []) as Array<Record<string, unknown>>).map((r) => ({
@@ -2779,8 +2789,12 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
   // 10. AUDIT LOGS
   if (path === '/api/admin/audit-logs' && method === 'GET') {
     if (!hasPanelAccess(auth, 'audit_logs')) return json({ error: 'Permission denied.' }, 403);
-    const limit = Number(url.searchParams.get('limit') ?? 100);
-    const { data } = await sb.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(limit);
+    const limit = Math.min(Math.max(Number(url.searchParams.get('limit') ?? 100), 1), 200);
+    const { data } = await sb
+      .from('audit_logs')
+      .select('id, actor_user_id, actor_email, actor_name, action, entity_type, entity_id, summary, ip_address, created_at')
+      .order('created_at', { ascending: false })
+      .limit(limit);
     const logs = ((data ?? []) as Array<Record<string, unknown>>).map((l) => ({
       ...l,
       actorName: l.actor_name ? String(l.actor_name) : undefined,

@@ -19,6 +19,11 @@ import {
 import { handleTeamConnectApi } from './teamConnect';
 import { sendZohoSmtpWorker, type WorkerSmtpConfig } from './smtp';
 import { lichessJson, lichessNdjson, lichessFetch } from './lichess';
+import {
+  cachedPublicJson,
+  invalidatePublicCaches,
+  toCloudflareMediaProxyUrl,
+} from './edgeCache';
 
 export interface Env {
   ASSETS: {
@@ -325,13 +330,66 @@ async function allocateCkcId(sb: SupabaseClient, year = 2026): Promise<string> {
   return data;
 }
 
-async function handleApi(request: Request, env: Env): Promise<Response> {
+async function handleApi(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname;
   const method = request.method.toUpperCase();
   const sb = getSupabase(env);
   const smtp = getSmtpConfig(env);
   const jwtSecret = getJwtSecret(env);
+
+  // Edge-cached Public Media Proxy (offloads public Supabase Storage posters/APKs to Cloudflare CDN)
+  if (path === '/api/media/public' && method === 'GET') {
+    const targetRaw = url.searchParams.get('u')?.trim() ?? '';
+    let parsedTarget: URL;
+    try {
+      parsedTarget = new URL(targetRaw);
+    } catch {
+      return json({ error: 'Invalid media URL.' }, 400);
+    }
+    if (
+      parsedTarget.protocol !== 'https:' ||
+      !parsedTarget.hostname.endsWith('.supabase.co') ||
+      !parsedTarget.pathname.startsWith('/storage/v1/object/public/')
+    ) {
+      return json({ error: 'Only public club media URLs are permitted.' }, 403);
+    }
+
+    const edgeCache =
+      typeof caches !== 'undefined' && 'default' in caches
+        ? (caches as unknown as { default: Cache }).default
+        : null;
+    const cacheKey = new Request(url.toString(), { method: 'GET' });
+    if (edgeCache) {
+      const cached = await edgeCache.match(cacheKey);
+      if (cached) {
+        const headers = new Headers(cached.headers);
+        headers.set('X-CKC-Cache', 'HIT-EDGE');
+        return new Response(cached.body, { status: cached.status, headers });
+      }
+    }
+
+    const upstream = await fetch(parsedTarget.toString());
+    if (!upstream.ok) {
+      return new Response(upstream.body, { status: upstream.status });
+    }
+    const headers = new Headers();
+    headers.set('Content-Type', upstream.headers.get('Content-Type') || 'application/octet-stream');
+    const len = upstream.headers.get('Content-Length');
+    if (len) headers.set('Content-Length', len);
+    headers.set('Cache-Control', 'public, max-age=604800, s-maxage=2592000, immutable');
+    headers.set('X-CKC-Cache', 'MISS');
+    const res = new Response(upstream.body, { status: 200, headers });
+    if (edgeCache) {
+      const putPromise = edgeCache.put(cacheKey, res.clone()).catch(() => undefined);
+      if (ctx && typeof ctx.waitUntil === 'function') {
+        ctx.waitUntil(putPromise);
+      } else {
+        await putPromise;
+      }
+    }
+    return res;
+  }
 
   // Health
   if (path === '/api/health' && method === 'GET') {
@@ -345,19 +403,65 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
     });
   }
 
-  // Site Config
+  // Site Config (Edge cached 5m, purged on admin CMS save)
   if (path === '/api/site-config' && method === 'GET') {
-    const cfg = await readSiteSetting(sb, 'cms_published_config', DEFAULT_SITE_CMS_CONFIG);
-    return json({ config: cfg });
+    return cachedPublicJson(
+      request,
+      url.origin,
+      '/api/site-config',
+      300,
+      async () => {
+        const cfg = await readSiteSetting(sb, 'cms_published_config', DEFAULT_SITE_CMS_CONFIG);
+        return { config: cfg };
+      },
+      ctx
+    );
   }
 
-  // Public Downtime Status
+  // Public Downtime Status (Edge cached 60s, purged on admin downtime update)
   if (path === '/api/downtime' && method === 'GET') {
-    const { active, downtime } = await getActiveDowntime(sb);
-    return json({ downtime: { ...downtime, active } });
+    return cachedPublicJson(
+      request,
+      url.origin,
+      '/api/downtime',
+      60,
+      async () => {
+        const { active, downtime } = await getActiveDowntime(sb);
+        return { downtime: { ...downtime, active } };
+      },
+      ctx
+    );
   }
 
   // Mobile App Hybrid Release & Update Management (Public)
+  if (path === '/api/app/releases/latest' && method === 'GET') {
+    return cachedPublicJson(
+      request,
+      url.origin,
+      `${path}${url.search}`,
+      120,
+      async () => {
+        const res = await handlePublicAppReleaseApi({
+          request,
+          path,
+          method,
+          url,
+          sb,
+          r2Bucket: env.CKC_RELEASES_BUCKET,
+        });
+        const data = (await res?.json().catch(() => ({ release: null }))) as Record<string, unknown>;
+        if (data?.release && typeof data.release === 'object') {
+          const rel = data.release as Record<string, unknown>;
+          if (typeof rel.apkDownloadUrl === 'string') {
+            rel.apkDownloadUrl = toCloudflareMediaProxyUrl(rel.apkDownloadUrl, url.origin);
+          }
+        }
+        return data;
+      },
+      ctx
+    );
+  }
+
   const appReleaseRes = await handlePublicAppReleaseApi({
     request,
     path,
@@ -368,6 +472,20 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
   });
   if (appReleaseRes) return appReleaseRes;
 
+  if (path === '/api/app/control' && method === 'GET') {
+    return cachedPublicJson(
+      request,
+      url.origin,
+      '/api/app/control',
+      120,
+      async () => {
+        const res = await handlePublicAppControlApi({ path, method, sb });
+        return res ? res.json().catch(() => ({})) : {};
+      },
+      ctx
+    );
+  }
+
   const appControlRes = await handlePublicAppControlApi({ path, method, sb });
   if (appControlRes) return appControlRes;
 
@@ -377,13 +495,22 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
     if (pushRes) return pushRes;
   }
 
-  // Public Blog Articles
+  // Public Blog Articles (Edge cached 5m)
   if (path === '/api/blog' && method === 'GET') {
-    const articles = await readSiteSetting<BlogArticle[]>(sb, 'blog_articles_v1', DEFAULT_BLOG_ARTICLES);
-    const published = articles
-      .filter((a) => a.status === 'published')
-      .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
-    return json({ articles: published });
+    return cachedPublicJson(
+      request,
+      url.origin,
+      '/api/blog',
+      300,
+      async () => {
+        const articles = await readSiteSetting<BlogArticle[]>(sb, 'blog_articles_v1', DEFAULT_BLOG_ARTICLES);
+        const published = articles
+          .filter((a) => a.status === 'published')
+          .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
+        return { articles: published };
+      },
+      ctx
+    );
   }
 
   if (path.startsWith('/api/blog/') && method === 'GET') {
@@ -394,94 +521,135 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
     return json({ article });
   }
 
-  // Public Announcements
+  // Public Announcements (Edge cached 2m)
   if (path === '/api/announcements' && method === 'GET') {
-    const { data } = await sb.from('announcements').select('*').order('created_at', { ascending: false });
-    const list = (data ?? []).map((a: Record<string, unknown>) => ({
-      id: a.id,
-      category: a.category,
-      title: a.title,
-      dateLabel: a.date_label,
-      statusTag: a.status_tag,
-      summary: a.summary,
-      details: parseJsonArray(a.details_json as string | null),
-      isPublished: a.is_published !== false && a.is_published !== 0,
-      scheduledFor: a.scheduled_for ?? null,
-      imageUrl: a.image_url ?? null,
-      targetGroup: a.target_group ?? 'all_players',
-    }));
-    return json({ announcements: list });
+    return cachedPublicJson(
+      request,
+      url.origin,
+      '/api/announcements',
+      120,
+      async () => {
+        const { data } = await sb
+          .from('announcements')
+          .select('id, category, title, date_label, status_tag, summary, details_json, is_published, scheduled_for, image_url, target_group, created_at')
+          .order('created_at', { ascending: false })
+          .limit(50);
+        const list = (data ?? []).map((a: Record<string, unknown>) => ({
+          id: a.id,
+          category: a.category,
+          title: a.title,
+          dateLabel: a.date_label,
+          statusTag: a.status_tag,
+          summary: a.summary,
+          details: parseJsonArray(a.details_json as string | null),
+          isPublished: a.is_published !== false && a.is_published !== 0,
+          scheduledFor: a.scheduled_for ?? null,
+          imageUrl: toCloudflareMediaProxyUrl(a.image_url as string | null, url.origin),
+          targetGroup: a.target_group ?? 'all_players',
+        }));
+        return { announcements: list };
+      },
+      ctx
+    );
   }
 
-  // Public CKC Team Members
+  // Public CKC Team Members (Edge cached 5m)
   if (path === '/api/team' && method === 'GET') {
-    const { data } = await sb
-      .from('users')
-      .select('id, full_name, role, designation, department, email, photo_url, is_active, show_on_website, created_at')
-      .neq('role', 'player')
-      .eq('is_active', true)
-      .order('created_at', { ascending: true });
-    const members = ((data ?? []) as Array<Record<string, unknown>>)
-      .filter((m) => m.show_on_website !== false && m.show_on_website !== 0)
-      .map((m) => ({
-        id: String(m.id),
-        fullName: String(m.full_name ?? ''),
-        role: String(m.role ?? 'staff'),
-        designation: (m.designation as string | null) ?? null,
-        department: (m.department as string | null) ?? null,
-        email: String(m.email ?? ''),
-        photoUrl: (m.photo_url as string | null) ?? null,
-      }));
-    return json({ members });
+    return cachedPublicJson(
+      request,
+      url.origin,
+      '/api/team',
+      300,
+      async () => {
+        const { data } = await sb
+          .from('users')
+          .select('id, full_name, role, designation, department, email, photo_url, is_active, show_on_website, created_at')
+          .neq('role', 'player')
+          .eq('is_active', true)
+          .order('created_at', { ascending: true });
+        const members = ((data ?? []) as Array<Record<string, unknown>>)
+          .filter((m) => m.show_on_website !== false && m.show_on_website !== 0)
+          .map((m) => ({
+            id: String(m.id),
+            fullName: String(m.full_name ?? ''),
+            role: String(m.role ?? 'staff'),
+            designation: (m.designation as string | null) ?? null,
+            department: (m.department as string | null) ?? null,
+            email: String(m.email ?? ''),
+            photoUrl: toCloudflareMediaProxyUrl(m.photo_url as string | null, url.origin),
+          }));
+        return { members };
+      },
+      ctx
+    );
   }
 
-  // Public Tournaments
+  // Public Tournaments (Edge cached 2m, media URLs routed through Cloudflare CDN proxy)
   if (path === '/api/tournaments' && method === 'GET') {
-    const { data: tours } = await sb.from('tournaments').select('*').neq('status', 'draft').order('start_date_iso', { ascending: true });
-    const { data: cats } = await sb.from('tournament_categories').select('*').order('sort_order', { ascending: true });
-    const tournaments = (tours ?? []).map((t: Record<string, unknown>) => ({
-      id: t.id,
-      slug: t.slug,
-      title: t.title,
-      seasonLabel: t.season_label,
-      description: t.description,
-      venue: t.venue,
-      formatSummary: t.format_summary,
-      timeControl: t.time_control,
-      rounds: t.rounds,
-      startDateLabel: t.start_date_label,
-      startDateIso: t.start_date_iso,
-      registrationOpenAt: t.registration_open_at ?? t.registration_opens_at ?? null,
-      registrationCloseAt: t.registration_close_at ?? t.registration_closes_at ?? null,
-      registrationOpensAt: t.registration_open_at ?? t.registration_opens_at ?? null,
-      registrationClosesAt: t.registration_close_at ?? t.registration_closes_at ?? null,
-      capacity: t.capacity,
-      prizePoolInr: Number(t.prize_pool_inr ?? 0),
-      prizeSummaryNote: t.prize_summary_note,
-      rulesText: t.rules_text,
-      eligibilitySummary: t.eligibility_summary,
-      organizer: t.organizer,
-      contactEmail: t.contact_email,
-      contactPhone: t.contact_phone,
-      ...tournamentMediaFields(t),
-      sponsors: parseJsonArray(t.sponsors ?? t.sponsors_json),
-      status: t.status,
-      isFeatured: Boolean(t.is_featured),
-      isArchived: Boolean(t.is_archived),
-      updatedAt: t.updated_at,
-      categories: (cats ?? [])
-        .filter((c: Record<string, unknown>) => c.tournament_id === t.id)
-        .map((c: Record<string, unknown>) => ({
-          id: c.id,
-          tournamentId: c.tournament_id,
-          categoryKey: c.category_key,
-          name: c.name,
-          dayLabel: c.day_label,
-          eventDate: c.event_date,
-          scheduleText: c.schedule_text,
-          registrationDeadline: c.registration_deadline,
-          entryFeeInr: Number(c.entry_fee_inr ?? 0),
-          maxSeats: c.max_seats,
+    return cachedPublicJson(
+      request,
+      url.origin,
+      '/api/tournaments',
+      120,
+      async () => {
+        const { data: tours } = await sb
+          .from('tournaments')
+          .select('id, slug, title, season_label, description, venue, format_summary, time_control, rounds, start_date_label, start_date_iso, registration_open_at, registration_opens_at, registration_close_at, registration_closes_at, capacity, prize_pool_inr, prize_summary_note, rules_text, eligibility_summary, organizer, contact_email, contact_phone, poster_url, gallery_urls, gallery_urls_json, sponsors, sponsors_json, status, is_featured, is_archived, updated_at')
+          .neq('status', 'draft')
+          .order('start_date_iso', { ascending: true });
+        const { data: cats } = await sb
+          .from('tournament_categories')
+          .select('id, tournament_id, category_key, name, day_label, event_date, schedule_text, registration_deadline, entry_fee_inr, max_seats, min_age, max_age, eligibility_note, category_prize_pool_inr, first_prize_inr, second_prize_inr, third_prize_inr, merit_recognition, is_enabled, registration_open, sort_order')
+          .order('sort_order', { ascending: true });
+        const tournaments = (tours ?? []).map((t: Record<string, unknown>) => {
+          const media = tournamentMediaFields(t);
+          return {
+            id: t.id,
+            slug: t.slug,
+            title: t.title,
+            seasonLabel: t.season_label,
+            description: t.description,
+            venue: t.venue,
+            formatSummary: t.format_summary,
+            timeControl: t.time_control,
+            rounds: t.rounds,
+            startDateLabel: t.start_date_label,
+            startDateIso: t.start_date_iso,
+            registrationOpenAt: t.registration_open_at ?? t.registration_opens_at ?? null,
+            registrationCloseAt: t.registration_close_at ?? t.registration_closes_at ?? null,
+            registrationOpensAt: t.registration_open_at ?? t.registration_opens_at ?? null,
+            registrationClosesAt: t.registration_close_at ?? t.registration_closes_at ?? null,
+            capacity: t.capacity,
+            prizePoolInr: Number(t.prize_pool_inr ?? 0),
+            prizeSummaryNote: t.prize_summary_note,
+            rulesText: t.rules_text,
+            eligibilitySummary: t.eligibility_summary,
+            organizer: t.organizer,
+            contactEmail: t.contact_email,
+            contactPhone: t.contact_phone,
+            ...media,
+            posterUrl: toCloudflareMediaProxyUrl(media.posterUrl, url.origin),
+            galleryUrls: Array.isArray(media.galleryUrls)
+              ? media.galleryUrls.map((g) => toCloudflareMediaProxyUrl(g, url.origin) || g)
+              : [],
+            sponsors: parseJsonArray(t.sponsors ?? t.sponsors_json),
+            status: t.status,
+            isFeatured: Boolean(t.is_featured),
+            isArchived: Boolean(t.is_archived),
+            updatedAt: t.updated_at,
+            categories: (cats ?? [])
+              .filter((c: Record<string, unknown>) => c.tournament_id === t.id)
+              .map((c: Record<string, unknown>) => ({
+                id: c.id,
+                tournamentId: c.tournament_id,
+                categoryKey: c.category_key,
+                name: c.name,
+                dayLabel: c.day_label,
+                eventDate: c.event_date,
+                scheduleText: c.schedule_text,
+                registrationDeadline: c.registration_deadline,
+                entryFeeInr: Number(c.entry_fee_inr ?? 0),
+                maxSeats: c.max_seats,
           minAge: c.min_age,
           maxAge: c.max_age,
           eligibilityNote: c.eligibility_note,
@@ -494,8 +662,12 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
           registrationOpen: c.registration_open !== false && c.registration_open !== 0,
           sortOrder: Number(c.sort_order ?? 0),
         })),
-    }));
-    return json({ tournaments });
+          };
+        });
+        return { tournaments };
+      },
+      ctx
+    );
   }
 
   // Account-linked Tournament Registration Draft (owner-only, safe fields, 24h TTL)
@@ -1723,37 +1895,54 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
     return json({ submission: data }, 201);
   }
 
-  // Player Portal
+  // Player Portal (scoped queries + explicit non-secret columns — never publicly cached)
   if (path === '/api/player/portal' && method === 'GET') {
     const auth = await getAuthUser(request, env);
     if (!auth) return json({ error: 'Authentication required.' }, 401);
-    const { data: userRow } = await sb.from('users').select('*').eq('id', auth.sub).maybeSingle();
+    const { data: userRow } = await sb
+      .from('users')
+      .select('id, ckc_player_id, full_name, username, email, phone, date_of_birth, gender, city, district, state, address, fide_id, rating_label, role, panel_permissions, designation, department, player_id_status, is_active, show_on_website, photo_url, lichess_username, email_verified, created_at')
+      .eq('id', auth.sub)
+      .maybeSingle();
     if (!userRow) return json({ error: 'Player not found.' }, 404);
     const profile = sanitizeUser(userRow as Record<string, unknown>);
-    const [regsRes, resultsRes, toursRes, catsRes, annRes, waitRes, inqRes, enrRes, batRes, crsRes, attRes, modRes, lesRes, lpRes, asgRes, subRes, puzRes, paRes, libRes, qzRes, qaRes, certRes] = await Promise.all([
-      sb.from('tournament_registrations').select('*').or(`user_id.eq.${profile.id},email.eq.${profile.email}`),
-      sb.from('tournament_results').select('*').eq('is_published', true),
-      sb.from('tournaments').select('*').neq('status', 'draft'),
-      sb.from('tournament_categories').select('*').order('sort_order', { ascending: true }),
-      sb.from('announcements').select('*').order('created_at', { ascending: false }),
-      sb.from('academy_waitlist').select('*').eq('email', profile.email),
-      sb.from('inquiries').select('*').eq('email', profile.email),
-      sb.from('academy_enrollments').select('*').or(`user_id.eq.${profile.id},student_email.eq.${profile.email}`).then((r) => r, () => ({ data: [] })),
+    const { data: myEnrollmentsRaw } = await sb
+      .from('academy_enrollments')
+      .select('*')
+      .or(`user_id.eq.${profile.id},student_email.eq.${profile.email}`)
+      .then((r) => r, () => ({ data: [] }));
+    const myEnrollmentIds = ((myEnrollmentsRaw ?? []) as Array<Record<string, unknown>>)
+      .map((e) => String(e.id ?? ''))
+      .filter(Boolean);
+
+    const [regsRes, resultsRes, toursRes, catsRes, annRes, waitRes, inqRes, batRes, crsRes, attRes, modRes, lesRes, lpRes, asgRes, subRes, puzRes, paRes, libRes, qzRes, qaRes, certRes] = await Promise.all([
+      sb.from('tournament_registrations').select('id, user_id, ckc_player_id, tournament_id, category_id, category_name, entry_fee_inr, player_name, email, phone, city, preferred_gateway, order_id, payment_id, payment_status, registration_status, attendance_status, is_waitlisted, verification_mode, created_at').or(`user_id.eq.${profile.id},email.eq.${profile.email}`).order('created_at', { ascending: false }),
+      sb.from('tournament_results').select('id, tournament_id, category_id, registration_id, ckc_player_id, player_name, rank, points, tiebreak_score, prize_label, certificate_code, is_published, created_at').eq('is_published', true),
+      sb.from('tournaments').select('id, slug, title, season_label, venue, start_date_label, start_date_iso, status, poster_url, updated_at').neq('status', 'draft'),
+      sb.from('tournament_categories').select('id, tournament_id, category_key, name, entry_fee_inr, sort_order').order('sort_order', { ascending: true }),
+      sb.from('announcements').select('id, category, title, date_label, status_tag, summary, is_published, created_at').order('created_at', { ascending: false }).limit(25),
+      sb.from('academy_waitlist').select('id, student_name, email, phone, course_id, status, created_at').eq('email', profile.email),
+      sb.from('inquiries').select('id, name, email, subject, status, created_at').eq('email', profile.email).order('created_at', { ascending: false }).limit(20),
       sb.from('academy_batches').select('id, course_id, name, coach_name, coach_email, schedule_text, max_seats, status, playback_url, live_status, live_topic, live_notes, live_started_at').then((r) => r, () => ({ data: [] })),
-      sb.from('academy_courses').select('*').then((r) => r, () => ({ data: [] })),
-      sb.from('academy_attendance').select('*').order('session_date', { ascending: false }).then((r) => r, () => ({ data: [] })),
-      sb.from('academy_modules').select('*').order('sort_order', { ascending: true }).then((r) => r, () => ({ data: [] })),
-      sb.from('academy_lessons').select('*').order('sort_order', { ascending: true }).then((r) => r, () => ({ data: [] })),
-      sb.from('academy_lesson_progress').select('*').then((r) => r, () => ({ data: [] })),
-      sb.from('academy_assignments').select('*').order('created_at', { ascending: false }).then((r) => r, () => ({ data: [] })),
-      sb.from('academy_submissions').select('*').eq('student_email', profile.email).then((r) => r, () => ({ data: [] })),
-      sb.from('academy_puzzles').select('*').order('created_at', { ascending: false }).then((r) => r, () => ({ data: [] })),
-      sb.from('academy_puzzle_attempts').select('*').then((r) => r, () => ({ data: [] })),
-      sb.from('academy_library').select('*').order('created_at', { ascending: false }).then((r) => r, () => ({ data: [] })),
-      sb.from('academy_quizzes').select('*').order('created_at', { ascending: false }).then((r) => r, () => ({ data: [] })),
-      sb.from('academy_quiz_attempts').select('*').eq('user_id', profile.id).then((r) => r, () => ({ data: [] })),
-      sb.from('academy_certificates').select('*').eq('user_id', profile.id).eq('revoked', false).then((r) => r, () => ({ data: [] })),
+      sb.from('academy_courses').select('id, title, slug, level, summary, fee_inr, sessions_count, is_published').then((r) => r, () => ({ data: [] })),
+      myEnrollmentIds.length > 0
+        ? sb.from('academy_attendance').select('id, enrollment_id, session_date, status, notes').in('enrollment_id', myEnrollmentIds).order('session_date', { ascending: false }).then((r) => r, () => ({ data: [] }))
+        : Promise.resolve({ data: [] }),
+      sb.from('academy_modules').select('id, course_id, title, sort_order').order('sort_order', { ascending: true }).then((r) => r, () => ({ data: [] })),
+      sb.from('academy_lessons').select('id, course_id, module_id, title, content_type, duration_min, sort_order, is_published').order('sort_order', { ascending: true }).then((r) => r, () => ({ data: [] })),
+      myEnrollmentIds.length > 0
+        ? sb.from('academy_lesson_progress').select('id, enrollment_id, lesson_id, status, updated_at').in('enrollment_id', myEnrollmentIds).then((r) => r, () => ({ data: [] }))
+        : Promise.resolve({ data: [] }),
+      sb.from('academy_assignments').select('id, course_id, title, due_date, max_score, created_at').order('created_at', { ascending: false }).limit(30).then((r) => r, () => ({ data: [] })),
+      sb.from('academy_submissions').select('id, assignment_id, student_email, score, status, created_at').eq('student_email', profile.email).then((r) => r, () => ({ data: [] })),
+      sb.from('academy_puzzles').select('id, title, fen, rating, theme, created_at').order('created_at', { ascending: false }).limit(30).then((r) => r, () => ({ data: [] })),
+      sb.from('academy_puzzle_attempts').select('id, puzzle_id, user_id, solved, created_at').eq('user_id', profile.id).then((r) => r, () => ({ data: [] })),
+      sb.from('academy_library').select('id, title, category, url, created_at').order('created_at', { ascending: false }).limit(30).then((r) => r, () => ({ data: [] })),
+      sb.from('academy_quizzes').select('id, course_id, title, created_at').order('created_at', { ascending: false }).limit(30).then((r) => r, () => ({ data: [] })),
+      sb.from('academy_quiz_attempts').select('id, quiz_id, user_id, score, max_score, created_at').eq('user_id', profile.id).then((r) => r, () => ({ data: [] })),
+      sb.from('academy_certificates').select('id, user_id, course_id, certificate_code, issued_at, revoked').eq('user_id', profile.id).eq('revoked', false).then((r) => r, () => ({ data: [] })),
     ]);
+    const enrRes = { data: myEnrollmentsRaw ?? [] };
     const regs = (regsRes.data ?? []) as Array<Record<string, unknown>>;
     const allResults = (resultsRes.data ?? []) as Array<Record<string, unknown>>;
     const cats = (catsRes.data ?? []) as Array<Record<string, unknown>>;
@@ -2273,7 +2462,7 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
       if (fu.role) auth.role = fu.role;
       auth.panelPermissions = parseJsonArray<string>(fu.panel_permissions);
     }
-    return handleAdminApi({
+    const adminRes = await handleAdminApi({
       request,
       path,
       method,
@@ -2290,6 +2479,15 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
       sanitizeUser,
       allocateCkcId,
     });
+    if (method !== 'GET' && adminRes.ok) {
+      const purge = invalidatePublicCaches(url.origin);
+      if (ctx && typeof ctx.waitUntil === 'function') {
+        ctx.waitUntil(purge);
+      } else {
+        await purge;
+      }
+    }
+    return adminRes;
   }
 
   // Public & Player Lichess Integration Endpoints
@@ -2421,7 +2619,7 @@ function resolveAppType(url: URL): 'landing' | 'public' | 'accounts' | 'admin' {
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
 
     if (request.method === 'OPTIONS' && url.pathname.startsWith('/api/')) {
@@ -2461,7 +2659,7 @@ export default {
       }
 
       try {
-        return applyCors(await handleApi(request, env), request);
+        return applyCors(await handleApi(request, env, ctx), request);
       } catch (err) {
         return applyCors(
           json(
@@ -2568,8 +2766,20 @@ export default {
       url.pathname === '/reset-password';
     if (appType !== 'admin' && !isAuthLoginPath) {
       try {
-        const sb = getSupabase(env);
-        const { active, downtime: dt } = await getActiveDowntime(sb);
+        const downtimeData = await cachedPublicJson(
+          request,
+          url.origin,
+          '/api/downtime',
+          60,
+          async () => {
+            const sb = getSupabase(env);
+            const { active: isDown, downtime: dtRow } = await getActiveDowntime(sb);
+            return { downtime: { ...dtRow, active: isDown } };
+          },
+          ctx
+        ).then((r) => r.json() as Promise<{ downtime: { active: boolean; title?: string; message?: string; startsAt?: string | null; endsAt?: string | null } }>);
+        const active = Boolean(downtimeData?.downtime?.active);
+        const dt = downtimeData?.downtime ?? {};
         if (active) {
           const startMs = parseIstMs(dt.startsAt);
           const endMs = parseIstMs(dt.endsAt);

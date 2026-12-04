@@ -918,8 +918,31 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
   // 4. REGISTRATIONS
   if (path === '/api/admin/registrations' && method === 'GET') {
     if (!hasPanelAccess(auth, 'registrations')) return json({ error: 'Permission denied.' }, 403);
-    const { data } = await sb.from('tournament_registrations').select('*').order('created_at', { ascending: false });
-    return json({ registrations: data ?? [] });
+    const tid = url.searchParams.get('tournamentId')?.trim();
+    let q = sb.from('tournament_registrations').select('*').order('created_at', { ascending: false });
+    if (tid) q = q.eq('tournament_id', tid);
+    const { data } = await q;
+    const mapped = ((data ?? []) as Array<Record<string, unknown>>).map((r) => ({
+      ...r,
+      tournamentId: String(r.tournament_id ?? 'mind-masters-open-s2'),
+      categoryId: String(r.category_id ?? 'open'),
+      categoryName: String(r.category_name ?? r.category_id ?? 'Open'),
+      playerName: String(r.player_name ?? 'Player'),
+      email: String(r.email ?? ''),
+      phone: String(r.phone ?? ''),
+      city: String(r.city ?? ''),
+      ckcPlayerId: r.ckc_player_id ? String(r.ckc_player_id) : null,
+      preferredPaymentGateway: String(r.preferred_gateway ?? 'offline'),
+      preferredGateway: String(r.preferred_gateway ?? 'offline'),
+      orderId: r.order_id ? String(r.order_id) : undefined,
+      paymentStatus: String(r.payment_status ?? 'pending_payment'),
+      registrationStatus: String(r.registration_status ?? 'pending'),
+      attendanceStatus: String(r.attendance_status ?? 'pending'),
+      entryFeeInr: Number(r.entry_fee_inr ?? 0),
+      isWaitlisted: Boolean(r.is_waitlisted),
+      createdAtIso: String(r.created_at ?? ''),
+    }));
+    return json({ registrations: mapped });
   }
 
   if (path === '/api/admin/registrations' && method === 'POST') {
@@ -1962,6 +1985,7 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
         dateLabel: a.date_label,
         statusTag: a.status_tag,
         summary: a.summary,
+        message: String(a.summary ?? a.message ?? ''),
         details: parseJsonArray(a.details ?? a.details_json),
         isPublished: true,
       })),
@@ -2757,7 +2781,13 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     if (!hasPanelAccess(auth, 'audit_logs')) return json({ error: 'Permission denied.' }, 403);
     const limit = Number(url.searchParams.get('limit') ?? 100);
     const { data } = await sb.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(limit);
-    return json({ logs: data ?? [] });
+    const logs = ((data ?? []) as Array<Record<string, unknown>>).map((l) => ({
+      ...l,
+      actorName: l.actor_name ? String(l.actor_name) : undefined,
+      actorEmail: l.actor_email ? String(l.actor_email) : undefined,
+      createdAtIso: String(l.created_at ?? ''),
+    }));
+    return json({ logs });
   }
 
   // 11. CMS & MARKETING

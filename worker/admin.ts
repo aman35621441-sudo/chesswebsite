@@ -277,8 +277,25 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
         totalWaitlist: waitlist.length,
         totalPlayers: playersOnly.length,
         totalRegistrations: regs.length,
+        checkedInCount: regs.filter((r) => r.attendance_status === 'present').length,
+        totalRevenueInr: canFinance ? verifiedRevenueInr : 0,
+        activeTournaments: tours.filter((t) =>
+          ['upcoming', 'registration_open', 'ongoing'].includes(String(t.status))
+        ).length,
       },
-      recentRegistrations: canRegs ? regs.slice(0, 10) : [],
+      recentRegistrations: canRegs
+        ? regs.slice(0, 10).map((r) => ({
+            ...r,
+            playerName: String(r.player_name ?? 'Player'),
+            categoryId: String(r.category_id ?? 'open'),
+            categoryName: String(r.category_name ?? r.category_id ?? 'Open'),
+            registrationStatus: String(r.registration_status ?? 'pending'),
+            paymentStatus: String(r.payment_status ?? 'pending_payment'),
+            entryFeeInr: Number(r.entry_fee_inr ?? 0),
+            orderId: r.order_id ? String(r.order_id) : undefined,
+            createdAtIso: String(r.created_at ?? ''),
+          }))
+        : [],
       recentInquiries: canInquiries ? inquiries.slice(0, 10) : [],
       recentlyRegisteredPlayers: canPlayers ? playersOnly.slice(0, 8).map(ctx.sanitizeUser) : [],
       recentTransactions: canFinance

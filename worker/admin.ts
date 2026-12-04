@@ -216,20 +216,36 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
 
     const catMap = new Map<
       string,
-      { categoryId: string; categoryName: string; count: number; verifiedInr: number; pendingInr: number }
+      {
+        categoryId: string;
+        categoryName: string;
+        total: number;
+        confirmed: number;
+        pending: number;
+        collectedInr: number;
+        expectedInr: number;
+      }
     >();
     for (const r of regs) {
       const cid = String(r.category_id ?? 'open');
       const cur = catMap.get(cid) ?? {
         categoryId: cid,
         categoryName: String(r.category_name ?? cid),
-        count: 0,
-        verifiedInr: 0,
-        pendingInr: 0,
+        total: 0,
+        confirmed: 0,
+        pending: 0,
+        collectedInr: 0,
+        expectedInr: 0,
       };
-      cur.count += 1;
-      if (r.payment_status === 'paid_verified') cur.verifiedInr += Number(r.entry_fee_inr ?? 0);
-      if (r.payment_status === 'pending_payment') cur.pendingInr += Number(r.entry_fee_inr ?? 0);
+      const fee = Number(r.entry_fee_inr ?? 0);
+      cur.total += 1;
+      cur.expectedInr += fee;
+      if (r.payment_status === 'paid_verified') {
+        cur.confirmed += 1;
+        cur.collectedInr += fee;
+      } else if (r.payment_status === 'pending_payment') {
+        cur.pending += 1;
+      }
       catMap.set(cid, cur);
     }
 
@@ -267,17 +283,20 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
       recentlyRegisteredPlayers: canPlayers ? playersOnly.slice(0, 8).map(ctx.sanitizeUser) : [],
       recentTransactions: canFinance
         ? regs.slice(0, 10).map((r) => ({
-            id: r.id,
-            orderId: r.order_id,
-            playerName: r.player_name,
-            ckcPlayerId: r.ckc_player_id,
-            tournamentId: r.tournament_id,
-            categoryName: r.category_name,
-            amountInr: Number(r.entry_fee_inr ?? 0),
-            provider: r.preferred_gateway ?? 'razorpay',
-            paymentStatus: r.payment_status,
-            refundStatus: 'none',
-            createdAt: r.created_at,
+            id: String(r.id ?? ''),
+            registration_id: String(r.id ?? ''),
+            tournament_id: r.tournament_id ? String(r.tournament_id) : undefined,
+            player_name: String(r.player_name ?? 'Player'),
+            player_email: r.email ? String(r.email) : undefined,
+            category_name: String(r.category_name ?? r.category_id ?? 'Open'),
+            gateway: String(r.preferred_gateway ?? 'offline'),
+            order_id: String(r.order_id ?? ''),
+            payment_id: r.payment_id ? String(r.payment_id) : null,
+            amount_inr: Number(r.entry_fee_inr ?? 0),
+            status: String(r.payment_status ?? 'pending_payment'),
+            refund_status: r.refund_status ? String(r.refund_status) : 'none',
+            verified_by_server: r.payment_status === 'paid_verified',
+            created_at: String(r.created_at ?? ''),
           }))
         : [],
       recentAdminActivity: canAudit ? logs : [],

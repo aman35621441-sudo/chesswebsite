@@ -305,8 +305,8 @@ export const AdminDashboardOverview: React.FC<AdminDashboardOverviewProps> = ({
                 Revenue Trend (Collected vs Pending)
               </h3>
               <p className="text-[11px] text-zinc-400">
-                Server-verified ₹{metrics.verifiedRevenueInr.toLocaleString('en-IN')} /
-                Pending ₹{metrics.pendingRevenueInr.toLocaleString('en-IN')}
+                Server-verified ₹{Number(metrics.verifiedRevenueInr ?? 0).toLocaleString('en-IN')} /
+                Pending ₹{Number(metrics.pendingRevenueInr ?? 0).toLocaleString('en-IN')}
               </p>
             </div>
             <IndianRupee className="h-4 w-4 text-zinc-300" />
@@ -377,7 +377,7 @@ export const AdminDashboardOverview: React.FC<AdminDashboardOverviewProps> = ({
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-semibold text-white">{cat.categoryName}</span>
                     <span className="font-mono-id text-[11px] text-zinc-300">
-                      {cat.total} entries • ₹{cat.collectedInr.toLocaleString('en-IN')}
+                      {cat.total ?? 0} entries • ₹{Number(cat.collectedInr ?? 0).toLocaleString('en-IN')}
                     </span>
                   </div>
                   <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-white/10">
@@ -465,12 +465,12 @@ export const AdminDashboardOverview: React.FC<AdminDashboardOverviewProps> = ({
                       {tx.player_name}
                     </p>
                     <p className="truncate font-mono-id text-[10px] text-zinc-400">
-                      {tx.category_name} • {tx.gateway.toUpperCase()}
+                      {tx.category_name} • {String(tx.gateway ?? 'offline').toUpperCase()}
                     </p>
                   </div>
                   <div className="shrink-0 text-right">
                     <p className="font-mono-id font-bold text-white">
-                      ₹{tx.amount_inr.toLocaleString('en-IN')}
+                      ₹{Number(tx.amount_inr ?? 0).toLocaleString('en-IN')}
                     </p>
                     <span
                       className={`font-mono-id text-[10px] ${

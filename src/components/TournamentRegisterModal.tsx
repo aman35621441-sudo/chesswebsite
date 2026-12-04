@@ -19,6 +19,7 @@ import {
   getDraftOwnerScope,
   hasDraftContent,
   readLocalRegistrationDraft,
+  sanitizeSafeDraft,
   writeActiveRegistrationModal,
   writeLocalRegistrationDraft,
 } from '../lib/registrationDraftStorage';
@@ -136,18 +137,27 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
     }
 
     if (session?.user.id) {
-      void ckcService.getRegistrationDraft(tournament.id).then((remoteDraft) => {
-        if (cancelled || hasDirtyEditsRef.current) return;
-        const best =
-          remoteDraft &&
-          hasDraftContent(remoteDraft) &&
-          (!localDraft || remoteDraft.updatedAtMs >= localDraft.updatedAtMs)
-            ? remoteDraft
-            : localDraft;
-        if (hasDraftContent(best)) {
-          setPendingResumeDraft(best);
-        }
-      });
+      void ckcService
+        .getRegistrationDraft(tournament.id)
+        .then((remoteDraftRaw) => {
+          if (cancelled || hasDirtyEditsRef.current) return;
+          const remoteDraft = remoteDraftRaw
+            ? sanitizeSafeDraft(
+                { ...remoteDraftRaw, tournamentId: tournament.id },
+                ownerScope
+              )
+            : null;
+          const best =
+            remoteDraft &&
+            hasDraftContent(remoteDraft) &&
+            (!localDraft || remoteDraft.updatedAtMs >= localDraft.updatedAtMs)
+              ? remoteDraft
+              : localDraft;
+          if (hasDraftContent(best)) {
+            setPendingResumeDraft(best);
+          }
+        })
+        .catch(() => undefined);
     }
 
     return () => {
@@ -461,7 +471,7 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
             {pendingResumeDraft && (
               <div className="rounded-2xl border border-amber-400/40 bg-amber-500/10 p-3.5 text-xs">
                 <p className="font-semibold text-amber-200">
-                  Saved registration draft found ({pendingResumeDraft.categoryId.toUpperCase()} •{' '}
+                  Saved registration draft found ({String(pendingResumeDraft.categoryId || 'open').toUpperCase()} •{' '}
                   {pendingResumeDraft.step === 'payment'
                     ? 'Payment step'
                     : pendingResumeDraft.step === 'details'

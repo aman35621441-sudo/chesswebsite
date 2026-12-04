@@ -18,25 +18,34 @@ function getDraftStorageKey(ownerScope: string, tournamentId: string): string {
 }
 
 export function sanitizeSafeDraft(
-  input: Partial<TournamentRegistrationDraft> & { tournamentId: string },
+  input: Omit<Partial<TournamentRegistrationDraft>, 'step'> & {
+    tournamentId: string;
+    preferredPaymentGateway?: PaymentGatewayId;
+    step?: RegistrationDraftStep | number;
+  },
   ownerScope: string
 ): TournamentRegistrationDraft {
   const nowMs = Date.now();
+  const rawGw = input.preferredGateway ?? input.preferredPaymentGateway;
   const validGateway: PaymentGatewayId =
-    input.preferredGateway === 'offline' ||
-    input.preferredGateway === 'cashfree' ||
-    input.preferredGateway === 'phonepe' ||
-    input.preferredGateway === 'payu' ||
-    input.preferredGateway === 'razorpay'
-      ? input.preferredGateway
+    rawGw === 'offline' ||
+    rawGw === 'cashfree' ||
+    rawGw === 'phonepe' ||
+    rawGw === 'payu' ||
+    rawGw === 'razorpay'
+      ? rawGw
       : 'offline';
   const validStep: RegistrationDraftStep =
-    input.step === 'category' || input.step === 'payment' ? input.step : 'details';
+    input.step === 'category' || input.step === 1
+      ? 'category'
+      : input.step === 'payment' || input.step === 2
+        ? 'payment'
+        : 'details';
 
   return {
     ownerScope,
     tournamentId: String(input.tournamentId).slice(0, 80),
-    categoryId: String(input.categoryId ?? 'open').slice(0, 64),
+    categoryId: String(input.categoryId || 'open').slice(0, 64),
     step: validStep,
     playerName: String(input.playerName ?? '').slice(0, 120),
     email: String(input.email ?? '').slice(0, 160),
@@ -52,12 +61,12 @@ export function sanitizeSafeDraft(
 export function hasDraftContent(draft: TournamentRegistrationDraft | null | undefined): boolean {
   if (!draft) return false;
   return Boolean(
-    draft.playerName.trim() ||
-      draft.email.trim() ||
-      draft.phone.trim() ||
-      draft.city.trim() ||
-      draft.couponCode.trim() ||
-      draft.step !== 'category'
+    String(draft.playerName ?? '').trim() ||
+      String(draft.email ?? '').trim() ||
+      String(draft.phone ?? '').trim() ||
+      String(draft.city ?? '').trim() ||
+      String(draft.couponCode ?? '').trim() ||
+      (draft.step && draft.step !== 'category')
   );
 }
 

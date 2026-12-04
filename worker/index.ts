@@ -915,25 +915,40 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
     if (
       error &&
       (error.code === '23514' ||
-        /check constraint|preferred_gateway|entry_fee_inr/i.test(error.message ?? ''))
+        error.code === 'PGRST204' ||
+        /check constraint|preferred_gateway|entry_fee_inr|verification_mode/i.test(
+          error.message ?? ''
+        ))
     ) {
       const legacyGateway = ['razorpay', 'cashfree', 'phonepe', 'payu'].includes(requestedGateway)
         ? requestedGateway
         : 'razorpay';
-      const legacyPayload = {
+      const legacyPayload: Record<string, unknown> = {
         ...insertPayload,
         preferred_gateway: legacyGateway,
         entry_fee_inr: fee > 0 ? fee : 1,
         admin_notes: [
           insertPayload.admin_notes,
-          `[OFFLINE_MODE:${requestedGateway}]`,
+          isOfflineMode ? `[OFFLINE_MODE:${requestedGateway}]` : null,
           fee === 0 ? '[WAIVED_FEE_INR:0]' : null,
         ]
           .filter(Boolean)
-          .join(' '),
+          .join(' ') || null,
       };
+      if (/verification_mode/i.test(error.message ?? '') || error.code === 'PGRST204') {
+        delete legacyPayload.verification_mode;
+      }
       const retry = await sb.from('tournament_registrations').insert(legacyPayload);
-      error = retry.error;
+      if (
+        retry.error &&
+        (retry.error.code === 'PGRST204' || /verification_mode/i.test(retry.error.message ?? ''))
+      ) {
+        delete legacyPayload.verification_mode;
+        const retry2 = await sb.from('tournament_registrations').insert(legacyPayload);
+        error = retry2.error;
+      } else {
+        error = retry.error;
+      }
     }
     if (error) return json({ error: error.message }, 400);
 

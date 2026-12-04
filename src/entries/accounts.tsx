@@ -5,6 +5,7 @@ import '../index.css';
 import { AuthProvider, useAuth } from '../contexts/AuthContext';
 import { ThemeProvider } from '../contexts/ThemeContext';
 import { PageLoader } from '../components/PageLoader';
+import { ErrorBoundary } from '../components/ErrorBoundary';
 
 const LoginPage = lazy(() => import('../pages/AuthPages').then((m) => ({ default: m.LoginPage })));
 const RegisterPage = lazy(() => import('../pages/AuthPages').then((m) => ({ default: m.RegisterPage })));
@@ -24,6 +25,7 @@ createRoot(document.getElementById('root')!).render(
     <BrowserRouter>
       <ThemeProvider>
         <AuthProvider>
+        <ErrorBoundary>
         <div className="min-h-screen bg-black text-white">
           <Suspense fallback={<PageLoader />}>
             <Routes>
@@ -43,6 +45,7 @@ createRoot(document.getElementById('root')!).render(
             </Routes>
           </Suspense>
         </div>
+        </ErrorBoundary>
         </AuthProvider>
       </ThemeProvider>
     </BrowserRouter>

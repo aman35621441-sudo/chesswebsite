@@ -860,8 +860,8 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
                   portal!.registrations.map((r) => (
                     <div key={r.id} className="liquid-glass-subtle flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/12 p-4 text-xs">
                       <div>
-                        <p className="font-semibold text-white">₹{r.entry_fee_inr.toLocaleString('en-IN')} — {r.category_name}</p>
-                        <p className="font-mono-id text-[11px] text-zinc-400">Ref: {r.order_id} • {r.preferred_gateway.toUpperCase()} • {r.payment_status}</p>
+                        <p className="font-semibold text-white">₹{Number(r.entry_fee_inr ?? 0).toLocaleString('en-IN')} — {r.category_name}</p>
+                        <p className="font-mono-id text-[11px] text-zinc-400">Ref: {r.order_id} • {String(r.preferred_gateway ?? 'offline').toUpperCase()} • {r.payment_status}</p>
                       </div>
                       <button
                         type="button"

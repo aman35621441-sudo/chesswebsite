@@ -6,6 +6,7 @@ import { AuthProvider } from '../contexts/AuthContext';
 import { SiteConfigProvider } from '../contexts/SiteConfigContext';
 import { ThemeProvider } from '../contexts/ThemeContext';
 import { PageLoader } from '../components/PageLoader';
+import { ErrorBoundary } from '../components/ErrorBoundary';
 import { ProtectedAdminRoute } from '../components/ProtectedAdminRoute';
 
 const LoginPage = lazy(() => import('../pages/AuthPages').then((m) => ({ default: m.LoginPage })));
@@ -45,6 +46,7 @@ createRoot(document.getElementById('root')!).render(
       <ThemeProvider>
         <AuthProvider>
           <SiteConfigProvider>
+          <ErrorBoundary>
           <Suspense fallback={<PageLoader />}>
             <Routes>
               <Route path="login" element={<LoginPage />} />
@@ -83,6 +85,7 @@ createRoot(document.getElementById('root')!).render(
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </Suspense>
+          </ErrorBoundary>
         </SiteConfigProvider>
         </AuthProvider>
       </ThemeProvider>

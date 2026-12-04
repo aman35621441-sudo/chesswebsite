@@ -6,6 +6,7 @@ import { AuthProvider } from '../contexts/AuthContext';
 import { SiteConfigProvider } from '../contexts/SiteConfigContext';
 import { ThemeProvider } from '../contexts/ThemeContext';
 import { PageLoader } from '../components/PageLoader';
+import { ErrorBoundary } from '../components/ErrorBoundary';
 import { ProtectedAdminRoute } from '../components/ProtectedAdminRoute';
 import { getAccountsUrl, getAdminUrl, isProductionHost } from '../lib/domains';
 
@@ -130,6 +131,7 @@ createRoot(document.getElementById('root')!).render(
       <ThemeProvider>
         <AuthProvider>
           <SiteConfigProvider>
+          <ErrorBoundary>
           <Suspense fallback={<PageLoader />}>
             <Routes>
               <Route element={<MainLayout />}>
@@ -210,6 +212,7 @@ createRoot(document.getElementById('root')!).render(
               )}
             </Routes>
           </Suspense>
+          </ErrorBoundary>
         </SiteConfigProvider>
         </AuthProvider>
       </ThemeProvider>

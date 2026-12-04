@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { PageLoader } from './components/PageLoader';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { ProtectedAdminRoute } from './components/ProtectedAdminRoute';
 
 // ─── Lazy-loaded public pages ─────────────────────────────────────────────
@@ -108,6 +109,7 @@ const AdminAuditLogsPage = lazy(() =>
 
 export default function App() {
   return (
+    <ErrorBoundary>
     <Suspense fallback={<PageLoader />}>
       <Routes>
         {/* ── Public routes inside MainLayout ── */}
@@ -158,5 +160,6 @@ export default function App() {
         </Route>
       </Routes>
     </Suspense>
+    </ErrorBoundary>
   );
 }

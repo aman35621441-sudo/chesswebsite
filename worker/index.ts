@@ -6,6 +6,17 @@ import { DEFAULT_BLOG_ARTICLES } from '../src/data/blogDefaults';
 import type { BlogArticle } from '../src/types/ckc';
 import { computeCategoryStandings, type EnginePairingInput } from '../src/lib/tournamentEngine';
 import { handleAdminApi } from './admin';
+import {
+  handlePublicAppControlApi,
+  handlePublicAppReleaseApi,
+  type R2BucketLike,
+} from './appReleases';
+import { handleAppPushApi } from './pushNotifications';
+import {
+  getPlayerLiveSeatingCards,
+  handleArbiterAndSeatingApi,
+} from './arbiterAndSeating';
+import { handleTeamConnectApi } from './teamConnect';
 import { sendZohoSmtpWorker, type WorkerSmtpConfig } from './smtp';
 import { lichessJson, lichessNdjson, lichessFetch } from './lichess';
 
@@ -27,6 +38,11 @@ export interface Env {
   PHONEPE_SALT_KEY?: string;
   PAYU_SALT?: string;
   LICHESS_API_TOKEN?: string;
+  CKC_RELEASES_BUCKET?: R2BucketLike;
+  R2_PUBLIC_BASE_URL?: string;
+  LIVEKIT_URL?: string;
+  LIVEKIT_API_KEY?: string;
+  LIVEKIT_API_SECRET?: string;
 }
 
 function json(data: unknown, status = 200): Response {
@@ -341,6 +357,26 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
     return json({ downtime: { ...downtime, active } });
   }
 
+  // Mobile App Hybrid Release & Update Management (Public)
+  const appReleaseRes = await handlePublicAppReleaseApi({
+    request,
+    path,
+    method,
+    url,
+    sb,
+    r2Bucket: env.CKC_RELEASES_BUCKET,
+  });
+  if (appReleaseRes) return appReleaseRes;
+
+  const appControlRes = await handlePublicAppControlApi({ path, method, sb });
+  if (appControlRes) return appControlRes;
+
+  if (path.startsWith('/api/app/push/') || path.startsWith('/api/app/notifications')) {
+    const pushAuth = await getAuthUser(request, env);
+    const pushRes = await handleAppPushApi({ request, path, method, sb, auth: pushAuth });
+    if (pushRes) return pushRes;
+  }
+
   // Public Blog Articles
   if (path === '/api/blog' && method === 'GET') {
     const articles = await readSiteSetting<BlogArticle[]>(sb, 'blog_articles_v1', DEFAULT_BLOG_ARTICLES);
@@ -415,8 +451,10 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
       rounds: t.rounds,
       startDateLabel: t.start_date_label,
       startDateIso: t.start_date_iso,
-      registrationOpensAt: t.registration_opens_at,
-      registrationClosesAt: t.registration_closes_at,
+      registrationOpenAt: t.registration_open_at ?? t.registration_opens_at ?? null,
+      registrationCloseAt: t.registration_close_at ?? t.registration_closes_at ?? null,
+      registrationOpensAt: t.registration_open_at ?? t.registration_opens_at ?? null,
+      registrationClosesAt: t.registration_close_at ?? t.registration_closes_at ?? null,
       capacity: t.capacity,
       prizePoolInr: Number(t.prize_pool_inr ?? 0),
       prizeSummaryNote: t.prize_summary_note,
@@ -618,25 +656,66 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
     const email = String(b.email ?? '').trim().toLowerCase();
     const phone = String(b.phone ?? '').trim();
     const city = String(b.city ?? 'India').trim() || 'India';
-    const preferredGateway = String(
-      b.preferredPaymentGateway ?? b.preferredGateway ?? 'razorpay'
+    const rawGateway = String(
+      b.preferredPaymentGateway ?? b.preferredGateway ?? ''
     )
       .trim()
       .toLowerCase();
+    const hasLiveOnlineGateway = Boolean(
+      env.RAZORPAY_KEY_SECRET?.trim() ||
+        env.CASHFREE_CLIENT_SECRET?.trim() ||
+        env.PHONEPE_SALT_KEY?.trim() ||
+        env.PAYU_SALT?.trim()
+    );
+    const requestedGateway =
+      !rawGateway || rawGateway === 'pending'
+        ? hasLiveOnlineGateway
+          ? 'razorpay'
+          : 'offline'
+        : rawGateway;
+    const isOfflineMode =
+      ['offline', 'venue', 'cash', 'upi', 'bank_transfer', 'pending'].includes(requestedGateway) ||
+      !hasLiveOnlineGateway;
     const joinWaitlist = Boolean(b.joinWaitlist);
 
-    if (!['razorpay', 'cashfree', 'phonepe', 'payu'].includes(preferredGateway)) {
-      return json({ error: 'Unsupported payment gateway option.' }, 400);
+    if (
+      ![
+        'razorpay',
+        'cashfree',
+        'phonepe',
+        'payu',
+        'offline',
+        'venue',
+        'cash',
+        'upi',
+        'bank_transfer',
+        'pending',
+      ].includes(requestedGateway)
+    ) {
+      return json({ error: 'Unsupported payment option.' }, 400);
     }
     if (playerName.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || phone.length < 7) {
       return json({ error: 'Valid player name, email, and phone are required.' }, 400);
     }
 
-    const { data: tour } = await sb
-      .from('tournaments')
-      .select('id, title, status, is_published, is_archived, registration_closes_at')
-      .eq('id', tournamentId)
-      .maybeSingle();
+    const safeTournamentLookup = tournamentId.replace(/[,()]/g, '').trim();
+    let { data: tour } = safeTournamentLookup
+      ? await sb
+          .from('tournaments')
+          .select('*')
+          .or(`id.eq.${safeTournamentLookup},slug.eq.${safeTournamentLookup}`)
+          .maybeSingle()
+      : { data: null };
+    if (!tour && safeTournamentLookup) {
+      const { data: allTours } = await sb.from('tournaments').select('*');
+      const needle = safeTournamentLookup.toLowerCase();
+      tour =
+        ((allTours ?? []) as Array<Record<string, unknown>>).find(
+          (t) =>
+            String(t.id ?? '').toLowerCase() === needle ||
+            String(t.slug ?? '').toLowerCase() === needle
+        ) ?? null;
+    }
     if (!tour) {
       return json({ error: 'Selected tournament was not found.' }, 404);
     }
@@ -646,8 +725,12 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
       status: string;
       is_published?: boolean | number;
       is_archived?: boolean | number;
+      registration_open_at?: string | null;
+      registration_close_at?: string | null;
+      registration_opens_at?: string | null;
       registration_closes_at?: string | null;
     };
+    const resolvedTournamentId = tRow.id;
     if (
       Boolean(tRow.is_archived) ||
       tRow.is_published === false ||
@@ -661,8 +744,16 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
         400
       );
     }
-    if (tRow.registration_closes_at) {
-      const closesMs = Date.parse(tRow.registration_closes_at);
+    const openAtRaw = tRow.registration_open_at ?? tRow.registration_opens_at;
+    if (openAtRaw) {
+      const opensMs = Date.parse(openAtRaw);
+      if (!Number.isNaN(opensMs) && Date.now() < opensMs) {
+        return json({ error: `Registrations have not opened yet for ${tRow.title}.` }, 400);
+      }
+    }
+    const closeAtRaw = tRow.registration_close_at ?? tRow.registration_closes_at;
+    if (closeAtRaw) {
+      const closesMs = Date.parse(closeAtRaw);
       if (!Number.isNaN(closesMs) && Date.now() > closesMs) {
         return json({ error: `Registration deadline has passed for ${tRow.title}.` }, 400);
       }
@@ -671,19 +762,21 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
     const { data: cat } = await sb
       .from('tournament_categories')
       .select('*')
-      .eq('tournament_id', tournamentId)
-      .eq('category_key', categoryId)
+      .eq('tournament_id', resolvedTournamentId)
+      .or(`category_key.eq.${categoryId},id.eq.${categoryId}`)
       .maybeSingle();
     if (!cat) {
       return json({ error: 'Invalid tournament category selected.' }, 400);
     }
     const cRow = cat as {
+      category_key?: string;
       name: string;
       entry_fee_inr: number;
       max_seats?: number | null;
       is_enabled?: boolean | number;
       registration_open?: boolean | number;
     };
+    const resolvedCategoryKey = String(cRow.category_key ?? categoryId);
     if (
       cRow.is_enabled === false ||
       cRow.is_enabled === 0 ||
@@ -693,22 +786,33 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
       return json({ error: `Registration is currently closed for ${cRow.name}.` }, 400);
     }
 
+    const rawCkcInput = b.ckcPlayerIdInput ?? b.ckcPlayerId;
+    const requestedCkcId = rawCkcInput ? String(rawCkcInput).trim().toUpperCase() : '';
     const { data: existingRegs } = await sb
       .from('tournament_registrations')
-      .select('id, email, payment_status, registration_status, is_waitlisted')
-      .eq('tournament_id', tournamentId)
-      .eq('category_id', categoryId);
+      .select('id, email, phone, player_name, ckc_player_id, payment_status, registration_status, is_waitlisted')
+      .eq('tournament_id', resolvedTournamentId)
+      .eq('category_id', resolvedCategoryKey);
     const activeRegs = (existingRegs ?? []).filter(
       (r: Record<string, unknown>) =>
-        r.payment_status !== 'cancelled' && r.registration_status !== 'cancelled'
+        r.payment_status !== 'cancelled' &&
+        r.payment_status !== 'refunded' &&
+        r.registration_status !== 'cancelled' &&
+        r.registration_status !== 'rejected'
     );
-    const duplicate = activeRegs.find(
-      (r: Record<string, unknown>) => String(r.email ?? '').toLowerCase() === email
-    );
+    const normPhone = phone.replace(/\D/g, '').slice(-10);
+    const normName = playerName.toLowerCase().replace(/\s+/g, ' ').trim();
+    const duplicate = activeRegs.find((r: Record<string, unknown>) => {
+      if (String(r.email ?? '').toLowerCase() === email) return true;
+      if (requestedCkcId && String(r.ckc_player_id ?? '').toUpperCase() === requestedCkcId) return true;
+      const rPhone = String(r.phone ?? '').replace(/\D/g, '').slice(-10);
+      const rName = String(r.player_name ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
+      return Boolean(normPhone && rPhone === normPhone && rName === normName);
+    });
     if (duplicate) {
       return json(
         {
-          error: `An active registration already exists for ${email} in ${cRow.name}.`,
+          error: `An active registration already exists for ${playerName} (${email}) in ${cRow.name}.`,
         },
         409
       );
@@ -750,7 +854,10 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
         };
         const notExpired = !cp.expires_at || Date.parse(cp.expires_at) > Date.now();
         const underLimit = cp.max_uses == null || Number(cp.used_count ?? 0) < Number(cp.max_uses);
-        const matchesTour = !cp.tournament_id || cp.tournament_id === tournamentId;
+        const matchesTour =
+          !cp.tournament_id ||
+          cp.tournament_id === resolvedTournamentId ||
+          cp.tournament_id === tournamentId;
         if (notExpired && underLimit && matchesTour) {
           const pctDiscount = Math.round((fee * Number(cp.discount_pct ?? 0)) / 100);
           const flatDiscount = Number(cp.discount_inr ?? 0);
@@ -769,49 +876,80 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
       .eq('email', email)
       .maybeSingle();
     const regId = `reg_${crypto.randomUUID()}`;
-    const orderId = `ckc_${preferredGateway}_${Date.now()}`;
-    const rawCkcInput = b.ckcPlayerIdInput ?? b.ckcPlayerId;
-    const ckcId = rawCkcInput
-      ? String(rawCkcInput).trim().toUpperCase()
-      : ((u as { ckc_player_id?: string } | null)?.ckc_player_id ?? null);
+    const orderGatewayLabel = isOfflineMode ? 'offline' : requestedGateway;
+    const orderId = `ckc_${orderGatewayLabel}_${Date.now()}`;
+    const ckcId = requestedCkcId || ((u as { ckc_player_id?: string } | null)?.ckc_player_id ?? null);
     const nowIso = new Date().toISOString();
     const registrationStatus = isFull ? 'waitlisted' : 'pending';
-    const paymentState = isFull ? 'waitlisted' : 'pending_payment';
-
-    const { error } = await sb.from('tournament_registrations').insert({
+    const verificationMode = isOfflineMode ? 'offline_pending' : 'gateway_pending';
+    const paymentState = isFull
+      ? 'waitlisted'
+      : isOfflineMode
+        ? 'pending_offline'
+        : 'pending_payment';
+    const insertPayload = {
       id: regId,
       user_id: auth?.sub ?? (u as { id?: string } | null)?.id ?? null,
       ckc_player_id: ckcId,
-      tournament_id: tournamentId,
-      category_id: categoryId,
+      tournament_id: resolvedTournamentId,
+      category_id: resolvedCategoryKey,
       category_name: catName,
       entry_fee_inr: fee,
       player_name: playerName,
       email,
       phone,
       city,
-      preferred_gateway: preferredGateway,
+      preferred_gateway: requestedGateway,
       order_id: orderId,
       payment_status: 'pending_payment',
       registration_status: registrationStatus,
       is_waitlisted: isFull,
-      verification_mode: 'gateway_pending',
+      verification_mode: verificationMode,
+      admin_notes: isOfflineMode
+        ? `Offline/venue payment selected (${requestedGateway}). Awaiting staff/finance payment verification.`
+        : null,
       created_at: nowIso,
-    });
+    };
+
+    let { error } = await sb.from('tournament_registrations').insert(insertPayload);
+    if (
+      error &&
+      (error.code === '23514' ||
+        /check constraint|preferred_gateway|entry_fee_inr/i.test(error.message ?? ''))
+    ) {
+      const legacyGateway = ['razorpay', 'cashfree', 'phonepe', 'payu'].includes(requestedGateway)
+        ? requestedGateway
+        : 'razorpay';
+      const legacyPayload = {
+        ...insertPayload,
+        preferred_gateway: legacyGateway,
+        entry_fee_inr: fee > 0 ? fee : 1,
+        admin_notes: [
+          insertPayload.admin_notes,
+          `[OFFLINE_MODE:${requestedGateway}]`,
+          fee === 0 ? '[WAIVED_FEE_INR:0]' : null,
+        ]
+          .filter(Boolean)
+          .join(' '),
+      };
+      const retry = await sb.from('tournament_registrations').insert(legacyPayload);
+      error = retry.error;
+    }
     if (error) return json({ error: error.message }, 400);
 
     await sendZohoSmtpWorker(getSmtpConfig(env), {
       to: email,
-      subject: `[Chess Knight Club] Tournament Registration Recorded — ${tRow.title}`,
-      text: `Dear ${playerName},\n\nYour registration for ${tRow.title} (${catName}) has been recorded.\nRegistration ID: ${regId}\nOrder Ref: ${orderId}\nEntry Fee: INR ${fee}\nStatus: ${isFull ? 'Waitlisted' : 'Pending Payment'}\nCKC Player ID: ${ckcId || 'Pending / Guest'}\n\nhttps://chessknightclub.in`,
+      subject: `[Chess Knight Club] Tournament Registration Confirmed (${isOfflineMode ? 'Offline Payment' : 'Pending Payment'}) — ${tRow.title}`,
+      text: `Dear ${playerName},\n\nYour registration for ${tRow.title} (${catName}) has been recorded.\nRegistration ID: ${regId}\nOrder Ref: ${orderId}\nEntry Fee: INR ${fee}\nStatus: ${isFull ? 'Waitlisted' : isOfflineMode ? 'Pending Offline Payment / Verification' : 'Pending Payment'}\nPayment Mode: ${isOfflineMode ? 'Offline (Cash / UPI / Bank Transfer / Venue Desk)' : requestedGateway.toUpperCase()}\nCKC Player ID: ${ckcId || 'Pending / Guest'}\n\nhttps://www.chessknightclub.in`,
     }).catch(() => undefined);
 
     return json(
       {
         registration: {
           id: regId,
-          tournamentId,
-          categoryId,
+          tournamentId: resolvedTournamentId,
+          tournamentTitle: tRow.title,
+          categoryId: resolvedCategoryKey,
           categoryName: catName,
           entryFeeInr: fee,
           playerName,
@@ -819,15 +957,21 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
           phone,
           city,
           ckcPlayerId: ckcId,
-          preferredPaymentGateway: preferredGateway,
-          preferredGateway,
+          preferredPaymentGateway: requestedGateway,
+          preferredGateway: requestedGateway,
           orderId,
           paymentStatus: 'pending_payment',
+          registrationStatus,
           paymentState,
+          verificationMode,
+          isOfflinePayment: isOfflineMode,
+          gatewayConfigured: hasLiveOnlineGateway,
           isWaitlisted: isFull,
           gatewayMessage: isFull
             ? `Added to waitlist for ${catName} (${regId}). We will notify you if a seat opens.`
-            : `Order ${orderId} recorded for ${catName} (INR ${fee}).`,
+            : isOfflineMode
+              ? `Registration ${regId} confirmed for ${catName} (INR ${fee}). Online payments are currently inactive — complete payment offline (Cash / UPI / Venue Desk) referencing ${orderId}.`
+              : `Order ${orderId} recorded for ${catName} (INR ${fee}).`,
           createdAtIso: nowIso,
         },
       },
@@ -963,7 +1107,24 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
       used_count?: number;
       expires_at?: string | null;
     };
-    if (cp.tournament_id && tournamentId && cp.tournament_id !== tournamentId) {
+    let resolvedTidForCoupon = tournamentId;
+    if (tournamentId) {
+      const cleanTid = tournamentId.replace(/[,()]/g, '').trim();
+      const { data: tMatch } = await sb
+        .from('tournaments')
+        .select('id')
+        .or(`id.eq.${cleanTid},slug.eq.${cleanTid}`)
+        .maybeSingle();
+      if (tMatch && typeof (tMatch as { id?: string }).id === 'string') {
+        resolvedTidForCoupon = (tMatch as { id: string }).id;
+      }
+    }
+    if (
+      cp.tournament_id &&
+      tournamentId &&
+      cp.tournament_id !== tournamentId &&
+      cp.tournament_id !== resolvedTidForCoupon
+    ) {
       return json({ valid: false, error: 'This coupon is not valid for this tournament.' }, 400);
     }
     if (cp.expires_at && Date.parse(cp.expires_at) <= Date.now()) {
@@ -1193,7 +1354,13 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
     const { error: insErr } = await sb.from('users').insert(row);
     if (insErr) return json({ error: insErr.message }, 500);
 
-    await sendZohoSmtpWorker(smtp, { to: email, ...formatWelcomeEmail(fullName, ckcPlayerId, email) }).catch(() => undefined);
+    await Promise.race([
+      sendZohoSmtpWorker(smtp, {
+        to: email,
+        ...formatWelcomeEmail(fullName, ckcPlayerId, email),
+      }).catch(() => undefined),
+      new Promise<void>((resolve) => setTimeout(resolve, 1800)),
+    ]);
 
     const token = signJwt({ sub: userId, email, role: 'player', ckcPlayerId }, jwtSecret, 60 * 60 * 24 * 7);
     const cookie = buildSessionCookie(token, 60 * 60 * 24 * 7, request);
@@ -1713,6 +1880,7 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
         );
       }
     }
+    const liveSeatingCards = await getPlayerLiveSeatingCards(sb, myRegIds).catch(() => []);
     const tournaments = ((toursRes.data ?? []) as Array<Record<string, unknown>>).map((t) => ({
       id: t.id,
       slug: t.slug,
@@ -1764,6 +1932,7 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
       registrations: regs,
       results: myResults,
       livePairings,
+      liveSeatingCards,
       leaderboard: [],
       tournaments,
       announcements: (annRes.data ?? []).map((a: Record<string, unknown>) => ({
@@ -1792,24 +1961,146 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
     });
   }
 
-  // Player Profile Update & Change Password
+  // Player Profile Update, Verified Email Change & Change Password
   if (path === '/api/player/profile' && method === 'PATCH') {
     const auth = await getAuthUser(request, env);
     if (!auth) return json({ error: 'Authentication required.' }, 401);
     const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const updates: Record<string, unknown> = {};
+    if (b.firstName !== undefined) updates.first_name = b.firstName ? String(b.firstName).trim() : null;
+    if (b.lastName !== undefined) updates.last_name = b.lastName ? String(b.lastName).trim() : null;
+    if (b.fullName !== undefined && String(b.fullName).trim().length >= 2) {
+      updates.full_name = String(b.fullName).trim();
+    } else if (updates.first_name !== undefined || updates.last_name !== undefined) {
+      const fn = String(updates.first_name ?? '').trim();
+      const ln = String(updates.last_name ?? '').trim();
+      if (`${fn} ${ln}`.trim().length >= 2) updates.full_name = `${fn} ${ln}`.trim();
+    }
+    if (b.fatherName !== undefined) updates.father_name = b.fatherName ? String(b.fatherName).trim() : null;
+    if (b.motherName !== undefined) updates.mother_name = b.motherName ? String(b.motherName).trim() : null;
+    if (b.phone !== undefined) updates.phone = b.phone ? String(b.phone).trim() : null;
+    if (b.district !== undefined) updates.district = b.district ? String(b.district).trim() : null;
+    if (b.state !== undefined) updates.state = b.state ? String(b.state).trim() : null;
+    if (b.city !== undefined) updates.city = b.city ? String(b.city).trim() : null;
+    else if (updates.district || updates.state) {
+      updates.city = [updates.district, updates.state].filter(Boolean).join(', ') || null;
+    }
+    if (b.address !== undefined) updates.address = b.address ? String(b.address).trim() : null;
+    if (b.lichessUsername !== undefined) {
+      updates.lichess_username = b.lichessUsername ? String(b.lichessUsername).trim() : null;
+    }
+    if (b.showOnWebsite !== undefined) updates.show_on_website = Boolean(b.showOnWebsite);
+    if (typeof b.photoDataUrl === 'string' && b.photoDataUrl.startsWith('data:image/')) {
+      if (b.photoDataUrl.length > 750_000) {
+        return json({ error: 'Profile image is too large (max ~500 KB compressed JPEG/PNG).' }, 400);
+      }
+      updates.photo_url = b.photoDataUrl;
+      updates.photo_path = b.photoDataUrl;
+    }
+
+    if (Object.keys(updates).length === 0) {
+      return json({ error: 'No permitted profile fields supplied.' }, 400);
+    }
+
     const { data: updated, error } = await sb
       .from('users')
-      .update({
-        phone: b.phone ? String(b.phone).trim() : null,
-        district: b.district ? String(b.district).trim() : null,
-        state: b.state ? String(b.state).trim() : null,
-        address: b.address ? String(b.address).trim() : null,
-      })
+      .update(updates)
       .eq('id', auth.sub)
       .select('*')
       .single();
     if (error) return json({ error: error.message }, 400);
+
+    await sb
+      .from('audit_logs')
+      .insert({
+        id: `aud_${crypto.randomUUID()}`,
+        actor_user_id: auth.sub,
+        actor_name: auth.email,
+        actor_role: auth.role,
+        action: 'player.self_profile_updated',
+        entity_type: 'user',
+        entity_id: auth.sub,
+        summary: `Updated own profile fields: ${Object.keys(updates).join(', ')}`,
+        created_at: new Date().toISOString(),
+      })
+      .then(() => undefined, () => undefined);
+
     return json({ profile: sanitizeUser(updated as Record<string, unknown>) });
+  }
+
+  if (path === '/api/player/email/send-otp' && method === 'POST') {
+    const auth = await getAuthUser(request, env);
+    if (!auth) return json({ error: 'Authentication required.' }, 401);
+    const b = (await request.json().catch(() => ({}))) as { newEmail?: string };
+    const newEmail = String(b.newEmail ?? '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) {
+      return json({ error: 'Please enter a valid new email address.' }, 400);
+    }
+    const { data: taken } = await sb
+      .from('users')
+      .select('id')
+      .eq('email', newEmail)
+      .neq('id', auth.sub)
+      .maybeSingle();
+    if (taken) {
+      return json({ error: 'That email address is already registered with another CKC account.' }, 409);
+    }
+    const code = String(crypto.randomInt(100000, 1000000));
+    const now = new Date();
+    await sb.from('email_otps').insert({
+      id: `otp_${crypto.randomUUID()}`,
+      email: newEmail,
+      purpose: 'register_verify',
+      code_hash: crypto.createHash('sha256').update(code).digest('hex'),
+      expires_at: new Date(now.getTime() + 10 * 60 * 1000).toISOString(),
+      resend_available_at: new Date(now.getTime() + 60 * 1000).toISOString(),
+      attempts: 0,
+      created_at: now.toISOString(),
+    });
+    const mail = await sendZohoSmtpWorker(getSmtpConfig(env), {
+      to: newEmail,
+      subject: '[Chess Knight Club] Verify Your New Account Email Address',
+      text: `Your Chess Knight Club email change verification OTP is: ${code}\n\nThis code expires in 10 minutes.\n\nhttps://www.chessknightclub.in`,
+    });
+    if (!mail.sent) return json({ error: mail.errorMessage || 'Failed to send verification code.' }, 502);
+    return json({ ok: true });
+  }
+
+  if (path === '/api/player/email/verify-otp' && method === 'POST') {
+    const auth = await getAuthUser(request, env);
+    if (!auth) return json({ error: 'Authentication required.' }, 401);
+    const b = (await request.json().catch(() => ({}))) as { newEmail?: string; otp?: string };
+    const newEmail = String(b.newEmail ?? '').trim().toLowerCase();
+    const otp = String(b.otp ?? '').trim();
+    if (!newEmail || !otp) return json({ error: 'newEmail and otp are required.' }, 400);
+
+    const { data: otpRow } = await sb
+      .from('email_otps')
+      .select('*')
+      .eq('email', newEmail)
+      .eq('purpose', 'register_verify')
+      .is('consumed_at', null)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (!otpRow) return json({ error: 'No active verification code found for this email.' }, 400);
+    const r = otpRow as { id: string; code_hash: string; expires_at: string };
+    if (Date.now() > new Date(r.expires_at).getTime()) {
+      return json({ error: 'Verification OTP has expired.' }, 400);
+    }
+    const candidateHash = crypto.createHash('sha256').update(otp).digest('hex');
+    if (candidateHash !== r.code_hash) {
+      return json({ error: 'Incorrect verification OTP.' }, 400);
+    }
+    await sb.from('email_otps').update({ consumed_at: new Date().toISOString() }).eq('id', r.id);
+    const { data: updated, error } = await sb
+      .from('users')
+      .update({ email: newEmail })
+      .eq('id', auth.sub)
+      .select('*')
+      .single();
+    if (error) return json({ error: error.message }, 400);
+    return json({ ok: true, profile: sanitizeUser(updated as Record<string, unknown>) });
   }
 
   if (path === '/api/player/change-password' && method === 'POST') {
@@ -1895,6 +2186,61 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
     );
   }
 
+  // Player live seating card endpoint
+  if (path === '/api/player/seating' && method === 'GET') {
+    const auth = await getAuthUser(request, env);
+    if (!auth) return json({ error: 'Authentication required.' }, 401);
+    const { data: myRegs } = await sb
+      .from('tournament_registrations')
+      .select('id')
+      .eq('user_id', auth.sub);
+    const regIds = ((myRegs ?? []) as Array<{ id?: string }>)
+      .map((r) => String(r.id ?? ''))
+      .filter(Boolean);
+    const seatingCards = await getPlayerLiveSeatingCards(sb, regIds).catch(() => []);
+    return json({ seatingCards });
+  }
+
+  // Staff Table QR & Seating Operations API (Fresh RBAC validation)
+  if (path.startsWith('/api/staff/table-qr/')) {
+    const auth = await getAuthUser(request, env);
+    if (!auth) return json({ error: 'Authentication required.' }, 401);
+    const { data: freshUser } = await sb
+      .from('users')
+      .select('role, panel_permissions, is_active')
+      .eq('id', auth.sub)
+      .maybeSingle();
+    if (freshUser) {
+      const fu = freshUser as { role?: string; panel_permissions?: unknown; is_active?: boolean | number };
+      if (fu.is_active === false || fu.is_active === 0) {
+        return json({ error: 'Account is disabled.' }, 403);
+      }
+      if (fu.role) auth.role = fu.role;
+      auth.panelPermissions = parseJsonArray<string>(fu.panel_permissions);
+    }
+    const staffRes = await handleArbiterAndSeatingApi({ request, path, method, url, sb, auth });
+    if (staffRes) return staffRes;
+  }
+
+  // CKC Team Connect (Staff-Only Private Persistent Chat & Group Calling)
+  if (path.startsWith('/api/staff/connect')) {
+    const auth = await getAuthUser(request, env);
+    const connectRes = await handleTeamConnectApi({
+      request,
+      path,
+      method,
+      url,
+      sb,
+      auth,
+      r2Bucket: env.CKC_RELEASES_BUCKET,
+      jwtSecret,
+      livekitUrl: env.LIVEKIT_URL,
+      livekitApiKey: env.LIVEKIT_API_KEY,
+      livekitApiSecret: env.LIVEKIT_API_SECRET,
+    });
+    if (connectRes) return connectRes;
+  }
+
   // Admin Panel API
   if (path.startsWith('/api/admin/')) {
     const auth = await getAuthUser(request, env);
@@ -1921,6 +2267,8 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
       smtp,
       auth,
       lichessToken: env.LICHESS_API_TOKEN,
+      r2Bucket: env.CKC_RELEASES_BUCKET,
+      r2PublicBaseUrl: env.R2_PUBLIC_BASE_URL,
       hashPassword,
       verifyPassword,
       verifyToken: (token: string) => verifyJwt<{ email: string; purpose: string }>(token, jwtSecret),

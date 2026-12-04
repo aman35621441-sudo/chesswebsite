@@ -106,7 +106,52 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
 
   const [inspectReg, setInspectReg] = useState<AdminRegistrationRow | null>(null);
   const [editingReg, setEditingReg] = useState<AdminRegistrationRow | null>(null);
+  const [offlinePayReg, setOfflinePayReg] = useState<AdminRegistrationRow | null>(null);
+  const [offlineForm, setOfflineForm] = useState({
+    amountInr: 400,
+    paymentMethod: 'cash' as 'cash' | 'upi' | 'bank_transfer' | 'offline',
+    transactionReference: '',
+    paymentDate: new Date().toISOString().slice(0, 10),
+    verificationStatus: 'paid_verified' as 'paid_verified' | 'under_verification' | 'pending_payment',
+    receiptNote: '',
+    autoApproveRegistration: true,
+    allowUpdate: false,
+  });
+  const [savingOffline, setSavingOffline] = useState(false);
   const [showAddReg, setShowAddReg] = useState(false);
+
+  const openOfflinePaymentModal = (reg: AdminRegistrationRow) => {
+    setOfflinePayReg(reg);
+    setOfflineForm({
+      amountInr: Number(reg.entry_fee_inr ?? 0),
+      paymentMethod: 'cash',
+      transactionReference: `OFF-${reg.order_id ?? reg.id.slice(0, 8).toUpperCase()}`,
+      paymentDate: new Date().toISOString().slice(0, 10),
+      verificationStatus: 'paid_verified',
+      receiptNote: '',
+      autoApproveRegistration: true,
+      allowUpdate: reg.payment_status === 'paid_verified',
+    });
+  };
+
+  const handleSaveOfflinePayment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!offlinePayReg) return;
+    setSavingOffline(true);
+    onError('');
+    try {
+      await ckcService.adminApi.recordOfflinePayment(offlinePayReg.id, offlineForm);
+      onToast(
+        `Offline ${offlineForm.paymentMethod.toUpperCase()} payment recorded for ${offlinePayReg.player_name} (${offlineForm.verificationStatus}).`
+      );
+      setOfflinePayReg(null);
+      await onRefresh();
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Failed to record offline payment.');
+    } finally {
+      setSavingOffline(false);
+    }
+  };
 
   const defaultTid = tournaments[0]?.id ?? 'mind-masters-open-s2';
   const [newRegForm, setNewRegForm] = useState({
@@ -640,6 +685,14 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
                       >
                         <Edit3 className="h-3.5 w-3.5" />
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => openOfflinePaymentModal(r)}
+                        title="Record / Verify Offline Payment"
+                        className="rounded-lg border border-amber-400/40 bg-amber-500/15 px-2 py-1 text-[10px] font-bold text-amber-200 hover:bg-amber-500/25"
+                      >
+                        ₹ Pay
+                      </button>
                       {rs !== 'approved' && (
                         <button
                           type="button"
@@ -718,7 +771,157 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
               <p><strong>Attendance:</strong> {inspectReg.attendance_status ?? 'pending'} {inspectReg.is_waitlisted ? '• Waitlisted' : ''}</p>
               <p><strong>Internal Notes:</strong> {inspectReg.admin_notes || 'None'}</p>
             </div>
+            <button
+              type="button"
+              onClick={() => {
+                const target = inspectReg;
+                setInspectReg(null);
+                openOfflinePaymentModal(target);
+              }}
+              className="w-full rounded-full border border-amber-400/45 bg-amber-500/20 py-2.5 text-xs font-bold text-amber-200 hover:bg-amber-500/30"
+            >
+              Record / Verify Offline Payment
+            </button>
           </div>
+        </div>
+      )}
+
+      {/* RECORD / VERIFY OFFLINE PAYMENT MODAL */}
+      {offlinePayReg && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-md">
+          <form
+            onSubmit={handleSaveOfflinePayment}
+            className="liquid-glass-modal relative my-8 w-full max-w-lg space-y-3 rounded-3xl p-6 text-xs text-white shadow-2xl"
+          >
+            <button
+              type="button"
+              onClick={() => setOfflinePayReg(null)}
+              className="absolute right-4 top-4 rounded p-1.5 text-zinc-400 hover:text-white"
+            >
+              <X className="h-5 w-5" />
+            </button>
+            <p className="font-mono-id text-[11px] text-amber-300 uppercase">
+              Offline Payment Verification
+            </p>
+            <h4 className="font-display text-lg font-bold">
+              {offlinePayReg.player_name} • {offlinePayReg.category_name}
+            </h4>
+            <p className="text-[11px] text-zinc-400">
+              Reg ID: <span className="font-mono-id text-zinc-200">{offlinePayReg.id}</span> • Expected Fee: ₹{offlinePayReg.entry_fee_inr}
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block">
+                <span className="text-[10px] text-zinc-400">Amount Received (INR) *</span>
+                <input
+                  required
+                  type="number"
+                  min={0}
+                  value={offlineForm.amountInr}
+                  onChange={(e) =>
+                    setOfflineForm({ ...offlineForm, amountInr: Number(e.target.value) })
+                  }
+                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                />
+              </label>
+              <label className="block">
+                <span className="text-[10px] text-zinc-400">Payment Method *</span>
+                <select
+                  value={offlineForm.paymentMethod}
+                  onChange={(e) =>
+                    setOfflineForm({
+                      ...offlineForm,
+                      paymentMethod: e.target.value as 'cash' | 'upi' | 'bank_transfer' | 'offline',
+                    })
+                  }
+                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                >
+                  <option value="cash" className="bg-zinc-950 text-white">Cash at Venue</option>
+                  <option value="upi" className="bg-zinc-950 text-white">Offline UPI</option>
+                  <option value="bank_transfer" className="bg-zinc-950 text-white">Bank Transfer / NEFT / IMPS</option>
+                  <option value="offline" className="bg-zinc-950 text-white">Other Offline</option>
+                </select>
+              </label>
+              <label className="block">
+                <span className="text-[10px] text-zinc-400">Transaction / Receipt Ref *</span>
+                <input
+                  required
+                  placeholder="UTR / Cash Receipt #"
+                  value={offlineForm.transactionReference}
+                  onChange={(e) =>
+                    setOfflineForm({ ...offlineForm, transactionReference: e.target.value })
+                  }
+                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2 font-mono-id"
+                />
+              </label>
+              <label className="block">
+                <span className="text-[10px] text-zinc-400">Payment Date *</span>
+                <input
+                  required
+                  type="date"
+                  value={offlineForm.paymentDate}
+                  onChange={(e) =>
+                    setOfflineForm({ ...offlineForm, paymentDate: e.target.value })
+                  }
+                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                />
+              </label>
+              <label className="block sm:col-span-2">
+                <span className="text-[10px] text-zinc-400">Verification Status</span>
+                <select
+                  value={offlineForm.verificationStatus}
+                  onChange={(e) =>
+                    setOfflineForm({
+                      ...offlineForm,
+                      verificationStatus: e.target.value as
+                        | 'paid_verified'
+                        | 'under_verification'
+                        | 'pending_payment',
+                    })
+                  }
+                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                >
+                  <option value="paid_verified" className="bg-zinc-950 text-white">
+                    Paid &amp; Verified (Finance Confirmed)
+                  </option>
+                  <option value="under_verification" className="bg-zinc-950 text-white">
+                    Under Verification (Screenshot / Ref Submitted)
+                  </option>
+                  <option value="pending_payment" className="bg-zinc-950 text-white">
+                    Pending Payment (Recorded Intent)
+                  </option>
+                </select>
+              </label>
+            </div>
+            <label className="block">
+              <span className="text-[10px] text-zinc-400">Receipt / Desk Verification Note</span>
+              <textarea
+                rows={2}
+                placeholder="Verified UPI screenshot / Desk receipt book page..."
+                value={offlineForm.receiptNote}
+                onChange={(e) =>
+                  setOfflineForm({ ...offlineForm, receiptNote: e.target.value })
+                }
+                className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+              />
+            </label>
+            <label className="flex items-center gap-2 rounded-xl border border-white/15 px-3 py-2">
+              <input
+                type="checkbox"
+                checked={offlineForm.autoApproveRegistration}
+                onChange={(e) =>
+                  setOfflineForm({ ...offlineForm, autoApproveRegistration: e.target.checked })
+                }
+              />
+              <span>Auto-approve tournament entry upon verified payment</span>
+            </label>
+            <button
+              type="submit"
+              disabled={savingOffline}
+              className="w-full rounded-full bg-white py-2.5 text-xs font-bold text-black hover:bg-zinc-200 disabled:opacity-50"
+            >
+              {savingOffline ? 'Recording Payment...' : 'Save Offline Payment & Audit'}
+            </button>
+          </form>
         </div>
       )}
 

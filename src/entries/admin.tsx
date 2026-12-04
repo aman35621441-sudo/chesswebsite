@@ -31,6 +31,12 @@ const AdminMarketingPage = lazy(() => import('../pages/AdminPages').then((m) => 
 const AdminNotificationsPage = lazy(() => import('../pages/AdminPages').then((m) => ({ default: m.AdminNotificationsPage })));
 const AdminAnalyticsPage = lazy(() => import('../pages/AdminPages').then((m) => ({ default: m.AdminAnalyticsPage })));
 const AdminBlogPage = lazy(() => import('../pages/AdminPages').then((m) => ({ default: m.AdminBlogPage })));
+const AdminAppReleasesPage = lazy(() =>
+  import('../pages/AdminPages').then((m) => ({ default: m.AdminAppReleasesPage }))
+);
+const AdminAppControlPage = lazy(() =>
+  import('../pages/AdminPages').then((m) => ({ default: m.AdminAppControlPage }))
+);
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
 
 createRoot(document.getElementById('root')!).render(
@@ -66,6 +72,8 @@ createRoot(document.getElementById('root')!).render(
                   <Route path="notifications" element={<AdminNotificationsPage />} />
                   <Route path="analytics" element={<AdminAnalyticsPage />} />
                   <Route path="reports" element={<AdminReportsPage />} />
+                  <Route path="app-control" element={<AdminAppControlPage />} />
+                  <Route path="app-releases" element={<AdminAppReleasesPage />} />
                   <Route path="settings" element={<AdminSettingsPage />} />
                   <Route path="audit-logs" element={<AdminAuditLogsPage />} />
                 </Route>

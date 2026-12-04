@@ -17,6 +17,7 @@ import {
   AcademyReviewRecord,
   AcademySubmissionRecord,
   AdminAcademyStateResponse,
+  AdminAppReleasesResponse,
   AdminCmsStateResponse,
   AdminEmailCenterResponse,
   AdminFinanceOverviewResponse,
@@ -27,6 +28,11 @@ import {
   AdminWaitlistRow,
   AnnouncementCategory,
   AnnouncementItem,
+  AppControlConfig,
+  AppReleaseChannel,
+  AppReleasePlatform,
+  AppReleaseRecord,
+  AppReleaseUpdateType,
   AuditLogRow,
   AuthSession,
   BlogArticle,
@@ -666,6 +672,25 @@ export const ckcService = {
       return apiRequest(`/api/admin/registrations/${encodeURIComponent(id)}/status`, {
         method: 'PATCH',
         body: JSON.stringify({ paymentStatus }),
+      });
+    },
+
+    recordOfflinePayment(
+      id: string,
+      payload: {
+        amountInr: number;
+        paymentMethod: 'cash' | 'upi' | 'bank_transfer' | 'offline';
+        transactionReference?: string;
+        paymentDate?: string;
+        verificationStatus: 'paid_verified' | 'under_verification' | 'pending_payment';
+        receiptNote?: string;
+        autoApproveRegistration?: boolean;
+        allowUpdate?: boolean;
+      }
+    ): Promise<{ ok: boolean; registration: AdminRegistrationRow }> {
+      return apiRequest(`/api/admin/registrations/${encodeURIComponent(id)}/offline-payment`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
       });
     },
 
@@ -1729,6 +1754,422 @@ export const ckcService = {
 
     saveAcademySettings(settings: { minAttendanceForCertPct: number; minQuizForCertPct: number; allowSelfEnrollment: boolean }): Promise<{ ok: boolean }> {
       return apiRequest('/api/admin/academy/settings', { method: 'PATCH', body: JSON.stringify({ settings }) });
+    },
+
+    getAppReleases(): Promise<AdminAppReleasesResponse> {
+      return apiRequest('/api/admin/app-releases');
+    },
+
+    createAppRelease(payload: {
+      platform: AppReleasePlatform;
+      distributionChannel: AppReleaseChannel;
+      appVersion: string;
+      nativeVersionCode: number;
+      runtimeVersion: string;
+      otaUpdateId?: string | null;
+      updateType: AppReleaseUpdateType;
+      releaseNotes: string;
+      apkDownloadUrl?: string | null;
+      playStoreUrl?: string | null;
+      apkChecksumSha256?: string | null;
+      downloadSizeBytes?: number | null;
+      minSupportedVersion: string;
+      minSupportedVersionCode: number;
+      isMandatory: boolean;
+      rolloutPercentage: number;
+    }): Promise<{ release: AppReleaseRecord }> {
+      return apiRequest('/api/admin/app-releases', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    updateAppRelease(
+      id: string,
+      payload: Partial<AppReleaseRecord>
+    ): Promise<{ release: AppReleaseRecord }> {
+      return apiRequest(`/api/admin/app-releases/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    verifyAppRelease(id: string): Promise<{ release: AppReleaseRecord }> {
+      return apiRequest(`/api/admin/app-releases/${encodeURIComponent(id)}/verify`, {
+        method: 'POST',
+      });
+    },
+
+    publishAppRelease(
+      id: string,
+      status: 'preview' | 'published'
+    ): Promise<{ release: AppReleaseRecord }> {
+      return apiRequest(`/api/admin/app-releases/${encodeURIComponent(id)}/publish`, {
+        method: 'POST',
+        body: JSON.stringify({ status }),
+      });
+    },
+
+    withdrawAppRelease(id: string): Promise<{ release: AppReleaseRecord }> {
+      return apiRequest(`/api/admin/app-releases/${encodeURIComponent(id)}/withdraw`, {
+        method: 'POST',
+      });
+    },
+
+    rollbackAppRelease(
+      id: string,
+      targetReleaseId?: string | null
+    ): Promise<{ release: AppReleaseRecord; restored: AppReleaseRecord | null }> {
+      return apiRequest(`/api/admin/app-releases/${encodeURIComponent(id)}/rollback`, {
+        method: 'POST',
+        body: JSON.stringify({ targetReleaseId: targetReleaseId || undefined }),
+      });
+    },
+
+    uploadAppReleaseApk(file: File): Promise<{
+      apkDownloadUrl: string;
+      apkChecksumSha256: string;
+      downloadSizeBytes: number;
+      storageProvider: string;
+    }> {
+      return apiRequest(
+        `/api/admin/app-releases/upload-apk?filename=${encodeURIComponent(file.name)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/vnd.android.package-archive' },
+          body: file,
+        }
+      );
+    },
+
+    saveMobileMaintenance(payload: {
+      enabled: boolean;
+      message: string;
+    }): Promise<{ maintenance: { enabled: boolean; message: string; updatedAt: string | null } }> {
+      return apiRequest('/api/admin/app-releases/maintenance', {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    getAppControl(): Promise<{ control: AppControlConfig }> {
+      return apiRequest('/api/admin/app-control');
+    },
+
+    saveAppControl(control: AppControlConfig): Promise<{ control: AppControlConfig }> {
+      return apiRequest('/api/admin/app-control', {
+        method: 'PUT',
+        body: JSON.stringify({ control }),
+      });
+    },
+
+    getPushNotificationsCenter(): Promise<{
+      campaigns: Array<{
+        id: string;
+        title: string;
+        message: string;
+        imageUrl?: string | null;
+        category: string;
+        targetSegment: string;
+        status: string;
+        scheduledFor?: string | null;
+        sentAt?: string | null;
+        targetedCount: number;
+        deliveredCount: number;
+        failedCount: number;
+        createdAt: string;
+      }>;
+      totalActiveTokens: number;
+      activeDeviceUsersCount: number;
+      segmentCounts: Record<string, number>;
+      usersPreview: Array<{
+        id: string;
+        fullName: string;
+        email: string;
+        ckcPlayerId: string | null;
+        role: string;
+        department: string | null;
+        hasPushToken: boolean;
+      }>;
+      departments: string[];
+    }> {
+      return apiRequest('/api/admin/push-notifications');
+    },
+
+    previewPushAudience(payload: {
+      targetSegment: string;
+      targetParams?: Record<string, unknown>;
+    }): Promise<{
+      matchedCount: number;
+      withPushDeviceCount: number;
+      sampleRecipients: Array<{ id: string; fullName: string; email: string; ckcPlayerId: string | null }>;
+    }> {
+      return apiRequest('/api/admin/push-notifications/preview-audience', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    createPushCampaign(payload: {
+      mode: 'send_now' | 'send_test' | 'schedule' | 'draft';
+      title: string;
+      message: string;
+      imageUrl?: string;
+      category: string;
+      targetSegment: string;
+      targetParams?: Record<string, unknown>;
+      destinationScreen?: string;
+      deepLink?: string;
+      scheduledFor?: string;
+    }): Promise<{
+      ok: boolean;
+      campaign: {
+        id: string;
+        targetedCount: number;
+        deliveredCount: number;
+        failedCount: number;
+        status: string;
+      };
+    }> {
+      return apiRequest('/api/admin/push-notifications', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    dispatchPushCampaign(id: string): Promise<{ ok: boolean }> {
+      return apiRequest(`/api/admin/push-notifications/${encodeURIComponent(id)}/send`, {
+        method: 'POST',
+      });
+    },
+
+    cancelPushCampaign(id: string): Promise<{ ok: boolean }> {
+      return apiRequest(`/api/admin/push-notifications/${encodeURIComponent(id)}/cancel`, {
+        method: 'POST',
+      });
+    },
+
+    getArbiterCentre(
+      tournamentId: string,
+      categoryKey = 'open'
+    ): Promise<{
+      tournament: Record<string, unknown>;
+      categories: Array<Record<string, unknown>>;
+      rulesConfig: {
+        tournamentId: string;
+        pairingFormat: 'swiss' | 'round_robin' | 'knockout';
+        totalRounds: number;
+        tiebreakOrder: string[];
+        byePoints: number;
+        forfeitPoints: number;
+        lateEntryAllowed: boolean;
+        rulesLocked: boolean;
+      };
+      finalization: {
+        isFinalized: boolean;
+        certificatesUnlocked: boolean;
+        finalizedAt?: string | null;
+        finalizedBy?: string | null;
+      };
+      arbiters: Array<{
+        id: string;
+        staffEmail: string;
+        staffName: string;
+        arbiterRole: string;
+        categoryKey?: string | null;
+        boardFrom?: number | null;
+        boardTo?: number | null;
+      }>;
+      rounds: Array<Record<string, unknown>>;
+      pairings: Array<
+        Record<string, unknown> & {
+          tableId?: string | null;
+          tableCode?: string | null;
+          whitePresent?: boolean;
+          blackPresent?: boolean;
+          matchStatus?: string;
+        }
+      >;
+      standings: import('../lib/tournamentEngine').PlayerStandingRow[];
+      correctionLogs: Array<{
+        id: string;
+        previousResult?: string | null;
+        newResult: string;
+        reason: string;
+        changedByEmail?: string | null;
+        createdAt: string;
+      }>;
+      incidents: Array<Record<string, unknown>>;
+      tables: Array<{
+        id: string;
+        tournamentId: string;
+        tableNumber: number;
+        tableCode: string;
+        displayLabel: string;
+        hallZone: string;
+        boardCapacity: number;
+        status: string;
+        qrToken: string;
+        qrPayload: string;
+        isActive: boolean;
+      }>;
+      tableAssignments: Array<{
+        id: string;
+        roundId: string;
+        pairingId: string;
+        tableId: string;
+        tableCode: string;
+        whitePresent: boolean;
+        blackPresent: boolean;
+        matchStatus: string;
+      }>;
+      seatingVerifications: Array<{
+        id: string;
+        tableCode: string;
+        sideVerified: string;
+        issueReason?: string | null;
+        verifiedByEmail?: string | null;
+        createdAt: string;
+      }>;
+      participants: Array<Record<string, unknown>>;
+      liveStats: {
+        eligiblePlayers: number;
+        checkedInPlayers: number;
+        roundsGenerated: number;
+        pendingResultsCurrentRound: number;
+        completedResultsCurrentRound: number;
+        tablesConfigured: number;
+        tablesSeatedCurrentRound: number;
+        bothPresentCount: number;
+        flaggedIssuesCount: number;
+      };
+    }> {
+      return apiRequest(
+        `/api/admin/tournaments/${encodeURIComponent(tournamentId)}/arbiter-centre?categoryKey=${encodeURIComponent(categoryKey)}`
+      );
+    },
+
+    saveArbiterRulesConfig(
+      tournamentId: string,
+      payload: {
+        pairingFormat: 'swiss' | 'round_robin' | 'knockout';
+        totalRounds: number;
+        lateEntryAllowed: boolean;
+        overrideUnlock?: boolean;
+        overrideReason?: string;
+      }
+    ): Promise<{ ok: boolean }> {
+      return apiRequest(
+        `/api/admin/tournaments/${encodeURIComponent(tournamentId)}/rules-config`,
+        { method: 'PUT', body: JSON.stringify(payload) }
+      );
+    },
+
+    assignTournamentArbiter(
+      tournamentId: string,
+      payload: {
+        staffEmail: string;
+        staffName: string;
+        arbiterRole: string;
+        categoryKey?: string;
+        boardFrom?: number;
+        boardTo?: number;
+      }
+    ): Promise<{ ok: boolean }> {
+      return apiRequest(
+        `/api/admin/tournaments/${encodeURIComponent(tournamentId)}/arbiters`,
+        { method: 'POST', body: JSON.stringify(payload) }
+      );
+    },
+
+    removeTournamentArbiter(tournamentId: string, assignmentId: string): Promise<{ ok: boolean }> {
+      return apiRequest(
+        `/api/admin/tournaments/${encodeURIComponent(tournamentId)}/arbiters/${encodeURIComponent(assignmentId)}`,
+        { method: 'DELETE' }
+      );
+    },
+
+    runRoundLifecycle(
+      tournamentId: string,
+      payload: {
+        roundId: string;
+        action: 'start_round' | 'lock_pairings' | 'complete_round' | 'publish' | 'unpublish';
+        forceComplete?: boolean;
+        reason?: string;
+      }
+    ): Promise<{ ok: boolean }> {
+      return apiRequest(
+        `/api/admin/tournaments/${encodeURIComponent(tournamentId)}/lifecycle`,
+        { method: 'POST', body: JSON.stringify(payload) }
+      );
+    },
+
+    submitArbiterResult(
+      tournamentId: string,
+      payload: { pairingId: string; result: string; reason?: string; notes?: string }
+    ): Promise<{ ok: boolean }> {
+      return apiRequest(
+        `/api/admin/tournaments/${encodeURIComponent(tournamentId)}/correction`,
+        { method: 'POST', body: JSON.stringify(payload) }
+      );
+    },
+
+    finaliseTournament(
+      tournamentId: string,
+      payload: { unlockCertificates?: boolean; notes?: string; force?: boolean }
+    ): Promise<{ ok: boolean }> {
+      return apiRequest(
+        `/api/admin/tournaments/${encodeURIComponent(tournamentId)}/finalise`,
+        { method: 'POST', body: JSON.stringify(payload) }
+      );
+    },
+
+    generateTournamentTables(
+      tournamentId: string,
+      payload: { count: number; prefix?: string; hallZone?: string; startNumber?: number }
+    ): Promise<{ ok: boolean; createdCount: number }> {
+      return apiRequest(
+        `/api/admin/tournaments/${encodeURIComponent(tournamentId)}/tables/generate`,
+        { method: 'POST', body: JSON.stringify(payload) }
+      );
+    },
+
+    updatePhysicalTable(
+      tableId: string,
+      payload: {
+        status?: string;
+        isActive?: boolean;
+        regenerateQr?: boolean;
+        displayLabel?: string;
+        hallZone?: string;
+      }
+    ): Promise<{ ok: boolean }> {
+      return apiRequest(`/api/admin/tables/${encodeURIComponent(tableId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    allocateRoundTables(
+      tournamentId: string,
+      roundId: string,
+      notifyPlayers = true
+    ): Promise<{ ok: boolean; assignedCount: number }> {
+      return apiRequest(
+        `/api/admin/tournaments/${encodeURIComponent(tournamentId)}/allocate-tables`,
+        { method: 'POST', body: JSON.stringify({ roundId, notifyPlayers }) }
+      );
+    },
+
+    assignPairingTable(
+      tournamentId: string,
+      pairingId: string,
+      tableId: string
+    ): Promise<{ ok: boolean }> {
+      return apiRequest(
+        `/api/admin/tournaments/${encodeURIComponent(tournamentId)}/assign-table`,
+        { method: 'POST', body: JSON.stringify({ pairingId, tableId }) }
+      );
     },
   },
 

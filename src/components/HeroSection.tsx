@@ -74,7 +74,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               <div className="mt-7 flex flex-wrap items-center gap-3">
                 <button
                   type="button"
-                  onClick={() => onOpenTournamentRegister('open')}
+                  onClick={() => onOpenTournamentRegister('open', featuredTournament.id)}
                   className="ckc-btn-sky inline-flex items-center gap-2 rounded-xl px-6 py-3.5 text-xs font-bold uppercase tracking-wider transition-all"
                 >
                   {siteConfig.hero.primaryCtaLabel}

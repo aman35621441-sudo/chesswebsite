@@ -64,6 +64,7 @@ export const Footer: React.FC<FooterProps> = ({
               <li><Link to="/blog" className="hover:text-white">Chess Blog &amp; Guides</Link></li>
               <li><Link to="/ckc-id" className="hover:text-white">CKC Player ID</Link></li>
               <li><Link to="/results" className="hover:text-white">Results &amp; Rankings</Link></li>
+              <li><Link to="/download-app" className="font-semibold text-amber-300 hover:text-amber-200">Download Official APK</Link></li>
             </ul>
           </div>
 

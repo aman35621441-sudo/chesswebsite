@@ -9,6 +9,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { ckcService } from '../../services/ckcService';
+import { AdminPushNotificationsView } from './AdminPushNotificationsView';
 import {
   AdminInquiryRow,
   AdminOverviewResponse,
@@ -40,7 +41,11 @@ export const AdminNotificationsView: React.FC<AdminNotificationsViewProps> = ({
   canAccess,
   onNavigate,
 }) => {
+  const [viewTab, setViewTab] = useState<'push' | 'alerts'>('push');
   const [filter, setFilter] = useState<AlertCategory>('all');
+  const [tournamentsList, setTournamentsList] = useState<import('../../types/ckc').ManagedTournament[]>([]);
+  const [toastMsg, setToastMsg] = useState('');
+  const [errMsg, setErrMsg] = useState('');
   const [loading, setLoading] = useState(true);
   const [regs, setRegs] = useState<AdminRegistrationRow[]>([]);
   const [inquiries, setInquiries] = useState<AdminInquiryRow[]>([]);
@@ -67,6 +72,9 @@ export const AdminNotificationsView: React.FC<AdminNotificationsViewProps> = ({
 
   useEffect(() => {
     void loadAlerts();
+    if (canAccess('announcements') || canAccess('marketing') || canAccess('tournaments')) {
+      void ckcService.adminApi.getTournaments().then(setTournamentsList).catch(() => undefined);
+    }
   }, []);
 
   const items = useMemo<NotificationItem[]>(() => {
@@ -125,12 +133,62 @@ export const AdminNotificationsView: React.FC<AdminNotificationsViewProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-display text-2xl font-bold text-white">
-            Notifications &amp; Alert Center
+            Notifications &amp; Communication Centre
           </h2>
           <p className="text-xs text-zinc-400">
-            Unified operational feed across payments, inquiries, academy waitlist, and system events.
+            Custom mobile app push notifications, scheduled alerts, and live operational triggers.
           </p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setViewTab('push')}
+            className={`rounded-full px-4 py-2 text-xs font-bold ${
+              viewTab === 'push'
+                ? 'bg-amber-400 text-black'
+                : 'border border-white/20 text-zinc-300 hover:text-white'
+            }`}
+          >
+            Push Composer &amp; History
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewTab('alerts')}
+            className={`rounded-full px-4 py-2 text-xs font-bold ${
+              viewTab === 'alerts'
+                ? 'bg-white text-black'
+                : 'border border-white/20 text-zinc-300 hover:text-white'
+            }`}
+          >
+            Operational Feed
+          </button>
+        </div>
+      </div>
+
+      {toastMsg && (
+        <div className="rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-2.5 text-xs text-emerald-200">
+          {toastMsg}
+        </div>
+      )}
+      {errMsg && (
+        <div className="rounded-xl border border-rose-400/40 bg-rose-500/15 px-4 py-2.5 text-xs text-rose-200">
+          {errMsg}
+        </div>
+      )}
+
+      {viewTab === 'push' ? (
+        <AdminPushNotificationsView
+          tournaments={tournamentsList}
+          onToast={(m) => {
+            setErrMsg('');
+            setToastMsg(m);
+            window.setTimeout(() => setToastMsg(''), 5000);
+          }}
+          onError={(m) => setErrMsg(m)}
+        />
+      ) : (
+        <>
+      <div className="flex justify-end">
         <button
           type="button"
           onClick={() => void loadAlerts()}
@@ -229,6 +287,8 @@ export const AdminNotificationsView: React.FC<AdminNotificationsViewProps> = ({
           ))
         )}
       </div>
+        </>
+      )}
     </div>
   );
 };

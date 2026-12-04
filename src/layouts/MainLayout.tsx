@@ -143,7 +143,7 @@ export function MainLayout() {
     void ckcService
       .getPublicTournaments()
       .then((list) => {
-        const match = list.find((t) => t.id === targetId);
+        const match = list.find((t) => t.id === targetId || t.slug === targetId);
         if (match) {
           setRegModalState((prev) =>
             prev.isOpen && prev.tournamentId === targetId

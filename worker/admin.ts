@@ -19,6 +19,13 @@ import {
 } from '../src/lib/tournamentEngine';
 import { sendZohoSmtpWorker, type WorkerSmtpConfig } from './smtp';
 import { lichessFetch, lichessJson } from './lichess';
+import {
+  handleAdminAppControlApi,
+  handleAdminAppReleaseApi,
+  type R2BucketLike,
+} from './appReleases';
+import { handleAdminPushApi } from './pushNotifications';
+import { handleArbiterAndSeatingApi } from './arbiterAndSeating';
 
 export interface WorkerAuthUser {
   sub: string;
@@ -37,6 +44,8 @@ export interface AdminContext {
   smtp: WorkerSmtpConfig;
   auth: WorkerAuthUser;
   lichessToken?: string;
+  r2Bucket?: R2BucketLike;
+  r2PublicBaseUrl?: string;
   hashPassword: (pw: string) => string;
   verifyPassword: (pw: string, hash: string) => boolean;
   verifyToken: (token: string) => { email: string; purpose: string } | null;
@@ -151,6 +160,27 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
   if (!hasPanelAccess(auth)) {
     return json({ error: 'Admin or staff panel permission required.' }, 403);
   }
+
+  const appRelRes = await handleAdminAppReleaseApi({
+    request,
+    path,
+    method,
+    url,
+    sb,
+    auth,
+    r2Bucket: ctx.r2Bucket,
+    r2PublicBaseUrl: ctx.r2PublicBaseUrl,
+  });
+  if (appRelRes) return appRelRes;
+
+  const appCtrlRes = await handleAdminAppControlApi({ request, path, method, sb, auth });
+  if (appCtrlRes) return appCtrlRes;
+
+  const pushAdminRes = await handleAdminPushApi({ request, path, method, sb, auth });
+  if (pushAdminRes) return pushAdminRes;
+
+  const arbiterRes = await handleArbiterAndSeatingApi({ request, path, method, url, sb, auth });
+  if (arbiterRes) return arbiterRes;
 
   // 1. OVERVIEW
   if (path === '/api/admin/overview' && method === 'GET') {
@@ -289,8 +319,98 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
 
   if (path === '/api/admin/players' && method === 'GET') {
     if (!hasPanelAccess(auth, 'players')) return json({ error: 'Permission denied.' }, 403);
-    const { data } = await sb.from('users').select('*').eq('role', 'player').order('created_at', { ascending: false });
-    return json({ players: (data ?? []).map((u) => ctx.sanitizeUser(u as Record<string, unknown>)) });
+    const q = url.searchParams.get('q')?.trim().toLowerCase() ?? '';
+    const notRegTid = url.searchParams.get('notRegisteredInTournamentId')?.trim() ?? '';
+
+    const [{ data }, { data: regData }] = await Promise.all([
+      sb.from('users').select('*').eq('role', 'player').order('created_at', { ascending: false }),
+      sb
+        .from('tournament_registrations')
+        .select('user_id, email, tournament_id, payment_status, registration_status'),
+    ]);
+
+    const regToursByUser = new Map<string, Set<string>>();
+    const regToursByEmail = new Map<string, Set<string>>();
+    for (const r of (regData ?? []) as Array<Record<string, unknown>>) {
+      if (
+        r.payment_status === 'cancelled' ||
+        r.payment_status === 'refunded' ||
+        r.registration_status === 'cancelled' ||
+        r.registration_status === 'rejected'
+      ) {
+        continue;
+      }
+      const tid = String(r.tournament_id ?? '');
+      if (r.user_id) {
+        const set = regToursByUser.get(String(r.user_id)) ?? new Set();
+        set.add(tid);
+        regToursByUser.set(String(r.user_id), set);
+      }
+      if (r.email) {
+        const mail = String(r.email).toLowerCase();
+        const set = regToursByEmail.get(mail) ?? new Set();
+        set.add(tid);
+        regToursByEmail.set(mail, set);
+      }
+    }
+
+    const players = (data ?? [])
+      .map((row) => {
+        const u = row as Record<string, unknown>;
+        const uid = String(u.id);
+        const mail = String(u.email ?? '').toLowerCase();
+        const tids = Array.from(
+          new Set([
+            ...(regToursByUser.get(uid) ?? []),
+            ...(regToursByEmail.get(mail) ?? []),
+          ])
+        );
+        const dob = u.date_of_birth ? String(u.date_of_birth) : '';
+        const ageYears = dob
+          ? (Date.now() - new Date(dob).getTime()) / (365.25 * 24 * 3600 * 1000)
+          : null;
+        const isMinor = ageYears !== null && Number.isFinite(ageYears) && ageYears < 18;
+        const sanitized = ctx.sanitizeUser(u);
+        return {
+          ...sanitized,
+          registeredTournamentIds: tids,
+          isMinor,
+        };
+      })
+      .filter((p) => {
+        if (notRegTid && (p.registeredTournamentIds as string[]).includes(notRegTid)) {
+          return false;
+        }
+        if (!q) return true;
+        return (
+          String(p.fullName ?? '').toLowerCase().includes(q) ||
+          String(p.email ?? '').toLowerCase().includes(q) ||
+          String(p.phone ?? '').toLowerCase().includes(q) ||
+          String(p.ckcPlayerId ?? '').toLowerCase().includes(q) ||
+          String(p.district ?? '').toLowerCase().includes(q)
+        );
+      });
+
+    return json({ players });
+  }
+
+  if (path === '/api/admin/players/contact-log' && method === 'POST') {
+    if (!hasPanelAccess(auth, 'players')) return json({ error: 'Permission denied.' }, 403);
+    const b = (await request.json().catch(() => ({}))) as {
+      playerId?: string;
+      channel?: 'call' | 'whatsapp';
+      tournamentId?: string;
+      note?: string;
+    };
+    await writeAudit(
+      sb,
+      auth,
+      `staff.player_${b.channel === 'whatsapp' ? 'whatsapp_invite' : 'phone_call'}`,
+      'user',
+      b.playerId ? String(b.playerId) : null,
+      `Initiated ${b.channel ?? 'call'} outreach${b.tournamentId ? ` for ${b.tournamentId}` : ''}${b.note ? `: ${b.note.slice(0, 120)}` : ''}`
+    );
+    return json({ ok: true });
   }
 
   if (path === '/api/admin/players' && method === 'POST') {
@@ -380,17 +500,54 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     if (!hasPanelAccess(auth, 'players')) return json({ error: 'Permission denied.' }, 403);
     const id = decodeURIComponent(path.replace('/api/admin/players/', ''));
     const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    if (
+      b.password !== undefined ||
+      b.newPassword !== undefined ||
+      b.currentPassword !== undefined ||
+      b.passwordHash !== undefined ||
+      b.password_hash !== undefined
+    ) {
+      return json(
+        {
+          error:
+            'Security Policy Violation: Staff and administrators cannot view, edit, or set player passwords.',
+        },
+        403
+      );
+    }
     const updates: Record<string, unknown> = {};
     if (b.fullName !== undefined) updates.full_name = String(b.fullName).trim();
+    if (b.firstName !== undefined) updates.first_name = b.firstName ? String(b.firstName).trim() : null;
+    if (b.lastName !== undefined) updates.last_name = b.lastName ? String(b.lastName).trim() : null;
+    if (b.fatherName !== undefined) updates.father_name = b.fatherName ? String(b.fatherName).trim() : null;
+    if (b.motherName !== undefined) updates.mother_name = b.motherName ? String(b.motherName).trim() : null;
+    if (b.email !== undefined) updates.email = String(b.email).trim().toLowerCase();
     if (b.phone !== undefined) updates.phone = b.phone ? String(b.phone).trim() : null;
     if (b.district !== undefined) updates.district = b.district ? String(b.district).trim() : null;
     if (b.state !== undefined) updates.state = b.state ? String(b.state).trim() : null;
+    if (b.city !== undefined) updates.city = b.city ? String(b.city).trim() : null;
     if (b.address !== undefined) updates.address = b.address ? String(b.address).trim() : null;
+    if (b.showOnWebsite !== undefined) updates.show_on_website = Boolean(b.showOnWebsite);
+    if (b.lichessUsername !== undefined) {
+      updates.lichess_username = b.lichessUsername ? String(b.lichessUsername).trim() : null;
+    }
     if (b.isActive !== undefined) updates.is_active = Boolean(b.isActive);
     if (b.playerIdStatus !== undefined) updates.player_id_status = String(b.playerIdStatus);
     if (b.adminNotes !== undefined) updates.admin_notes = String(b.adminNotes);
+
+    if (Object.keys(updates).length === 0) {
+      return json({ error: 'No editable fields provided.' }, 400);
+    }
     const { data: updated, error } = await sb.from('users').update(updates).eq('id', id).select('*').single();
     if (error) return json({ error: error.message }, 400);
+    await writeAudit(
+      sb,
+      auth,
+      'staff.player_profile_edited',
+      'user',
+      id,
+      `Staff edited fields [${Object.keys(updates).join(', ')}] for player ${id}.`
+    );
     return json({ player: ctx.sanitizeUser(updated as Record<string, unknown>) });
   }
 
@@ -735,9 +892,10 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     const email = String(b.email ?? '').trim().toLowerCase();
     const { data: u } = await sb.from('users').select('id, ckc_player_id').eq('email', email).maybeSingle();
     const regId = `reg_${crypto.randomUUID()}`;
-    const orderId = `ckc_manual_${Date.now()}`;
+    const reqGateway = String(b.preferredGateway ?? 'offline').trim().toLowerCase() || 'offline';
+    const orderId = `ckc_${reqGateway === 'offline' ? 'offline' : 'manual'}_${Date.now()}`;
     const ckcId = b.ckcPlayerId ? String(b.ckcPlayerId).trim().toUpperCase() : ((u as { ckc_player_id?: string } | null)?.ckc_player_id ?? null);
-    const { error } = await sb.from('tournament_registrations').insert({
+    const manualInsert = {
       id: regId,
       user_id: (u as { id?: string } | null)?.id ?? null,
       ckc_player_id: ckcId,
@@ -749,12 +907,21 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
       email,
       phone: String(b.phone ?? '').trim(),
       city: String(b.city ?? 'India').trim(),
-      preferred_gateway: 'razorpay',
+      preferred_gateway: reqGateway,
       order_id: orderId,
       payment_status: String(b.paymentStatus ?? 'pending_payment'),
       verification_mode: 'admin_created',
       created_at: new Date().toISOString(),
-    });
+    };
+    let { error } = await sb.from('tournament_registrations').insert(manualInsert);
+    if (error && (error.code === '23514' || /check constraint|preferred_gateway|entry_fee_inr/i.test(error.message ?? ''))) {
+      const retry = await sb.from('tournament_registrations').insert({
+        ...manualInsert,
+        preferred_gateway: ['razorpay', 'cashfree', 'phonepe', 'payu'].includes(reqGateway) ? reqGateway : 'razorpay',
+        entry_fee_inr: Number(manualInsert.entry_fee_inr) > 0 ? Number(manualInsert.entry_fee_inr) : 1,
+      });
+      error = retry.error;
+    }
     if (error) return json({ error: error.message }, 400);
     await sendZohoSmtpWorker(smtp, {
       to: email,
@@ -806,18 +973,188 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     return json({ ok: true, registration: updated });
   }
 
+  if (path.startsWith('/api/admin/registrations/') && path.endsWith('/offline-payment') && method === 'POST') {
+    if (!hasPanelAccess(auth, 'registrations') && !hasPanelAccess(auth, 'finance')) {
+      return json({ error: 'Registrations or Finance permission required.' }, 403);
+    }
+    const id = decodeURIComponent(
+      path.replace('/api/admin/registrations/', '').replace('/offline-payment', '')
+    ).trim();
+    const { data: existing, error: fetchErr } = await sb
+      .from('tournament_registrations')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
+    if (fetchErr || !existing) {
+      return json({ error: 'Registration record not found.' }, 404);
+    }
+    const row = existing as Record<string, unknown>;
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+
+    const paymentMethod = String(b.paymentMethod ?? 'cash').trim().toLowerCase();
+    if (!['cash', 'upi', 'bank_transfer', 'offline'].includes(paymentMethod)) {
+      return json({ error: 'Payment method must be cash, upi, bank_transfer, or offline.' }, 400);
+    }
+    const rawVerifStatus = String(b.verificationStatus ?? 'paid_verified').trim().toLowerCase();
+    const mappedPaymentStatus =
+      rawVerifStatus === 'paid_verified' || rawVerifStatus === 'paid'
+        ? 'paid_verified'
+        : rawVerifStatus === 'cancelled' || rawVerifStatus === 'refunded'
+          ? rawVerifStatus
+          : 'pending_payment';
+    const verificationMode =
+      mappedPaymentStatus === 'paid_verified'
+        ? 'offline_verified'
+        : rawVerifStatus === 'under_verification'
+          ? 'offline_under_verification'
+          : 'offline_pending';
+
+    if (
+      row.payment_status === 'paid_verified' &&
+      mappedPaymentStatus === 'paid_verified' &&
+      !b.allowUpdate
+    ) {
+      return json(
+        {
+          error:
+            'This registration already has a verified payment recorded. Enable allowUpdate to adjust receipt metadata.',
+        },
+        409
+      );
+    }
+
+    const amountInr = Math.max(0, Number(b.amountInr ?? row.entry_fee_inr ?? 0));
+    const txnRef = String(b.transactionReference ?? b.reference ?? '').trim() || `OFFLINE-${Date.now()}`;
+    const paymentDate = String(b.paymentDate ?? new Date().toISOString().slice(0, 10)).trim();
+    const receiptNote = String(b.receiptNote ?? '').trim();
+    const autoApprove = b.autoApproveRegistration !== false && mappedPaymentStatus === 'paid_verified';
+    const nowIso = new Date().toISOString();
+
+    const receiptLine = `[Offline ${paymentMethod.toUpperCase()} INR ${amountInr} | Ref: ${txnRef} | Date: ${paymentDate} | Status: ${rawVerifStatus} | By: ${auth.email}${receiptNote ? ` | Note: ${receiptNote}` : ''}]`;
+    const mergedNotes = [String(row.admin_notes ?? '').trim(), receiptLine].filter(Boolean).join('\n');
+
+    const updates: Record<string, unknown> = {
+      payment_status: mappedPaymentStatus,
+      verification_mode: verificationMode,
+      payment_id: txnRef,
+      admin_notes: mergedNotes,
+    };
+    if (mappedPaymentStatus === 'paid_verified') {
+      updates.verified_at = nowIso;
+    }
+    if (autoApprove && String(row.registration_status ?? 'pending') !== 'rejected') {
+      updates.registration_status = 'approved';
+      updates.is_waitlisted = false;
+    }
+
+    const { data: updated, error: updErr } = await sb
+      .from('tournament_registrations')
+      .update(updates)
+      .eq('id', id)
+      .select('*')
+      .single();
+    if (updErr) return json({ error: updErr.message }, 400);
+
+    const existingLogs = await getSettingJson<Array<Record<string, unknown>>>(
+      sb,
+      'offline_payments_log_v1',
+      []
+    );
+    const nextLog = {
+      id: `off_${crypto.randomUUID().slice(0, 12)}`,
+      registrationId: id,
+      tournamentId: row.tournament_id,
+      playerName: row.player_name,
+      ckcPlayerId: row.ckc_player_id ?? null,
+      amountInr,
+      paymentMethod,
+      transactionReference: txnRef,
+      paymentDate,
+      verificationStatus: rawVerifStatus,
+      mappedPaymentStatus,
+      receiptNote,
+      verifiedBy: auth.email,
+      recordedAtIso: nowIso,
+    };
+    await setSettingJson(
+      sb,
+      'offline_payments_log_v1',
+      [nextLog, ...existingLogs.filter((x) => x.registrationId !== id || x.transactionReference !== txnRef)].slice(0, 1000)
+    ).catch(() => undefined);
+
+    await writeAudit(
+      sb,
+      auth,
+      mappedPaymentStatus === 'paid_verified' ? 'payment.offline_verified' : 'payment.offline_recorded',
+      'tournament_registration',
+      id,
+      `Recorded offline ${paymentMethod.toUpperCase()} INR ${amountInr} (${txnRef}) for ${String(row.player_name ?? id)} — ${rawVerifStatus}.`
+    );
+
+    if (mappedPaymentStatus === 'paid_verified' && row.email) {
+      await sendZohoSmtpWorker(smtp, {
+        to: String(row.email),
+        subject: `[Chess Knight Club] Offline Payment Verified — ${String(row.category_name ?? 'Tournament Entry')}`,
+        text: `Dear ${String(row.player_name ?? 'Player')},\n\nYour offline tournament fee payment of INR ${amountInr} via ${paymentMethod.toUpperCase()} (Ref: ${txnRef}) has been verified by ${auth.email}.\nRegistration ID: ${id}\nPayment Date: ${paymentDate}\nStatus: Approved & Payment Verified\n\nhttps://www.chessknightclub.in`,
+      }).catch(() => undefined);
+    }
+
+    return json({ ok: true, registration: updated, offlineRecord: nextLog });
+  }
+
   if (path.startsWith('/api/admin/registrations/') && method === 'PATCH') {
     if (!hasPanelAccess(auth, 'registrations')) return json({ error: 'Permission denied.' }, 403);
     const clean = path.replace('/api/admin/registrations/', '');
-    const id = clean.split('/')[0];
+    const id = decodeURIComponent(clean.split('/')[0]);
     const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const updates: Record<string, unknown> = {};
-    if (b.paymentStatus !== undefined) updates.payment_status = b.paymentStatus;
-    if (b.registrationStatus !== undefined) updates.registration_status = b.registrationStatus;
+    if (b.playerName !== undefined) updates.player_name = String(b.playerName).trim();
+    if (b.email !== undefined) updates.email = String(b.email).trim().toLowerCase();
+    if (b.phone !== undefined) updates.phone = String(b.phone).trim();
+    if (b.city !== undefined) updates.city = String(b.city).trim();
+    if (b.isWaitlisted !== undefined) updates.is_waitlisted = Boolean(b.isWaitlisted);
+
+    if (b.paymentStatus !== undefined) {
+      const ps = String(b.paymentStatus).trim().toLowerCase();
+      if (ps === 'paid' || ps === 'paid_verified') {
+        updates.payment_status = 'paid_verified';
+        updates.verified_at = new Date().toISOString();
+      } else if (ps === 'under_verification') {
+        updates.payment_status = 'pending_payment';
+        updates.verification_mode = 'offline_under_verification';
+      } else if (ps === 'unpaid' || ps === 'pending_payment') {
+        updates.payment_status = 'pending_payment';
+      } else if (ps === 'failed') {
+        updates.payment_status = 'cancelled';
+      } else {
+        updates.payment_status = ps;
+      }
+    }
+    if (b.registrationStatus !== undefined) {
+      const rs = String(b.registrationStatus).trim().toLowerCase();
+      if (rs === 'confirmed' || rs === 'approved') {
+        updates.registration_status = 'approved';
+      } else if (rs === 'checked_in') {
+        updates.registration_status = 'approved';
+        updates.attendance_status = 'present';
+      } else if (rs === 'submitted' || rs === 'pending_payment' || rs === 'pending_verification' || rs === 'pending') {
+        updates.registration_status = 'pending';
+      } else {
+        updates.registration_status = rs;
+      }
+    }
     if (b.attendanceStatus !== undefined) updates.attendance_status = b.attendanceStatus;
     if (b.adminNotes !== undefined) updates.admin_notes = b.adminNotes;
     const { error } = await sb.from('tournament_registrations').update(updates).eq('id', id);
     if (error) return json({ error: error.message }, 400);
+    await writeAudit(
+      sb,
+      auth,
+      'registration.updated',
+      'tournament_registration',
+      id,
+      `Updated registration ${id}: ${JSON.stringify(updates).slice(0, 180)}`
+    );
     return json({ ok: true });
   }
 

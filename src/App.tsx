@@ -28,6 +28,9 @@ const AboutPage = lazy(() =>
 const ContactPage = lazy(() =>
   import('./pages/ContactPage').then((m) => ({ default: m.ContactPage }))
 );
+const DownloadAppPage = lazy(() =>
+  import('./pages/DownloadAppPage').then((m) => ({ default: m.DownloadAppPage }))
+);
 const LoginPage = lazy(() =>
   import('./pages/AuthPages').then((m) => ({ default: m.LoginPage }))
 );
@@ -93,6 +96,12 @@ const AdminReportsPage = lazy(() =>
 const AdminSettingsPage = lazy(() =>
   import('./pages/AdminPages').then((m) => ({ default: m.AdminSettingsPage }))
 );
+const AdminAppReleasesPage = lazy(() =>
+  import('./pages/AdminPages').then((m) => ({ default: m.AdminAppReleasesPage }))
+);
+const AdminAppControlPage = lazy(() =>
+  import('./pages/AdminPages').then((m) => ({ default: m.AdminAppControlPage }))
+);
 const AdminAuditLogsPage = lazy(() =>
   import('./pages/AdminPages').then((m) => ({ default: m.AdminAuditLogsPage }))
 );
@@ -107,6 +116,8 @@ export default function App() {
           <Route path="tournaments" element={<TournamentsPage />} />
           <Route path="tournaments/:id" element={<TournamentDetailPage />} />
           <Route path="membership" element={<MembershipPage />} />
+          <Route path="download-app" element={<DownloadAppPage />} />
+          <Route path="app" element={<DownloadAppPage />} />
           <Route path="academy" element={<AcademyPage />} />
           <Route path="about" element={<AboutPage />} />
           <Route path="contact" element={<ContactPage />} />
@@ -139,6 +150,8 @@ export default function App() {
             <Route path="emails" element={<AdminEmailCenterPage />} />
             <Route path="cms" element={<AdminCmsPage />} />
             <Route path="reports" element={<AdminReportsPage />} />
+            <Route path="app-control" element={<AdminAppControlPage />} />
+            <Route path="app-releases" element={<AdminAppReleasesPage />} />
             <Route path="settings" element={<AdminSettingsPage />} />
             <Route path="audit-logs" element={<AdminAuditLogsPage />} />
           </Route>

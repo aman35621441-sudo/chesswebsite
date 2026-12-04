@@ -32,6 +32,12 @@ const AdminAnalyticsView = lazy(() =>
 const AdminBlogView = lazy(() =>
   import('../components/admin/AdminBlogView').then((m) => ({ default: m.AdminBlogView }))
 );
+const AdminAppReleasesView = lazy(() =>
+  import('../components/admin/AdminAppReleasesView').then((m) => ({ default: m.AdminAppReleasesView }))
+);
+const AdminAppControlView = lazy(() =>
+  import('../components/admin/AdminAppControlView').then((m) => ({ default: m.AdminAppControlView }))
+);
 
 const AdminDashboardOverview = lazy(() =>
   import('../components/admin/AdminDashboardOverview').then((m) => ({ default: m.AdminDashboardOverview }))
@@ -697,6 +703,30 @@ export function AdminBlogPage() {
     <Suspense fallback={<PageLoader />}>
       <ErrBanner msg={error} />
       <AdminBlogView onToast={showToast} onError={setError} />
+    </Suspense>
+  );
+}
+
+// ─── PAGE: Mobile App Release Management (Super Admin Only) ──────────────────
+export function AdminAppReleasesPage() {
+  const { showToast } = useAdminCtx();
+  const [error, setError] = useState('');
+  return (
+    <Suspense fallback={<PageLoader />}>
+      <ErrBanner msg={error} />
+      <AdminAppReleasesView onToast={showToast} onError={setError} />
+    </Suspense>
+  );
+}
+
+// ─── PAGE: Mobile App Control Center (Super Admin Only) ──────────────────────
+export function AdminAppControlPage() {
+  const { showToast } = useAdminCtx();
+  const [error, setError] = useState('');
+  return (
+    <Suspense fallback={<PageLoader />}>
+      <ErrBanner msg={error} />
+      <AdminAppControlView onToast={showToast} onError={setError} />
     </Suspense>
   );
 }

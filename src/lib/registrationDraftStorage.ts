@@ -23,11 +23,13 @@ export function sanitizeSafeDraft(
 ): TournamentRegistrationDraft {
   const nowMs = Date.now();
   const validGateway: PaymentGatewayId =
+    input.preferredGateway === 'offline' ||
     input.preferredGateway === 'cashfree' ||
     input.preferredGateway === 'phonepe' ||
-    input.preferredGateway === 'payu'
+    input.preferredGateway === 'payu' ||
+    input.preferredGateway === 'razorpay'
       ? input.preferredGateway
-      : 'razorpay';
+      : 'offline';
   const validStep: RegistrationDraftStep =
     input.step === 'category' || input.step === 'payment' ? input.step : 'details';
 

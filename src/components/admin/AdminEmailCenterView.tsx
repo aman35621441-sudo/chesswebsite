@@ -11,6 +11,7 @@ import {
   Users,
 } from 'lucide-react';
 import { ckcService } from '../../services/ckcService';
+import { AdminPushNotificationsView } from './AdminPushNotificationsView';
 import {
   AdminEmailCenterResponse,
   EmailTargetGroup,
@@ -38,6 +39,7 @@ export const AdminEmailCenterView: React.FC<AdminEmailCenterViewProps> = ({
   onToast,
   onError,
 }) => {
+  const [centerMode, setCenterMode] = useState<'email' | 'push'>('email');
   const [data, setData] = useState<AdminEmailCenterResponse | null>(null);
   const [templateKey, setTemplateKey] = useState<EmailTemplateKey>('welcome');
   const [targetGroup, setTargetGroup] = useState<EmailTargetGroup>('single');
@@ -190,6 +192,35 @@ export const AdminEmailCenterView: React.FC<AdminEmailCenterViewProps> = ({
 
   return (
     <div className="space-y-6">
+      <div className="flex flex-wrap items-center gap-2 border-b border-white/10 pb-3">
+        <button
+          type="button"
+          onClick={() => setCenterMode('email')}
+          className={`rounded-full px-4 py-2 text-xs font-bold transition ${
+            centerMode === 'email'
+              ? 'bg-white text-black'
+              : 'border border-white/15 bg-white/[0.04] text-zinc-300 hover:text-white'
+          }`}
+        >
+          Zoho Email Campaigns
+        </button>
+        <button
+          type="button"
+          onClick={() => setCenterMode('push')}
+          className={`rounded-full px-4 py-2 text-xs font-bold transition ${
+            centerMode === 'push'
+              ? 'bg-amber-400 text-black'
+              : 'border border-amber-400/35 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20'
+          }`}
+        >
+          Mobile Push Notifications Centre
+        </button>
+      </div>
+
+      {centerMode === 'push' ? (
+        <AdminPushNotificationsView tournaments={tournaments} onToast={onToast} onError={onError} />
+      ) : (
+        <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="font-display text-xl font-bold text-white">
@@ -526,6 +557,8 @@ export const AdminEmailCenterView: React.FC<AdminEmailCenterViewProps> = ({
           </tbody>
         </table>
       </div>
+        </>
+      )}
     </div>
   );
 };

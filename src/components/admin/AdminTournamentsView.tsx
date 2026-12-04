@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { ckcService } from '../../services/ckcService';
+import { AdminArbiterCentreView } from './AdminArbiterCentreView';
 import {
   AdminRegistrationRow,
   ManagedTournament,
@@ -64,6 +65,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
   onError,
 }) => {
   const [subTab, setSubTab] = useState<'season2' | 'all'>('season2');
+  const [arbiterTournament, setArbiterTournament] = useState<ManagedTournament | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [search, setSearch] = useState('');
 
@@ -379,6 +381,18 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
     onToast(`Downloaded ${list.length} player(s) for ${category.name}.`);
   };
 
+  if (arbiterTournament) {
+    return (
+      <AdminArbiterCentreView
+        tournament={arbiterTournament}
+        onBack={() => setArbiterTournament(null)}
+        onRefreshParent={onRefresh}
+        onToast={onToast}
+        onError={onError}
+      />
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* Top Sub-Navigation */}
@@ -453,6 +467,14 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
               </div>
 
               <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setArbiterTournament(season2Tournament)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/50 bg-amber-400 px-4 py-2 text-xs font-bold text-black hover:bg-amber-300"
+                >
+                  <Trophy className="h-3.5 w-3.5" />
+                  Arbiter Control Centre &amp; Seating
+                </button>
                 <button
                   type="button"
                   onClick={() => openTournamentEditor(season2Tournament)}
@@ -727,6 +749,13 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setArbiterTournament(t)}
+                      className="rounded-full border border-amber-400/50 bg-amber-400 px-3.5 py-1.5 text-xs font-bold text-black hover:bg-amber-300"
+                    >
+                      Arbiter Centre
+                    </button>
                     <button
                       type="button"
                       onClick={() => openTournamentEditor(t)}

@@ -33,6 +33,9 @@ const AboutPage = lazy(() =>
 const ContactPage = lazy(() =>
   import('../pages/ContactPage').then((m) => ({ default: m.ContactPage }))
 );
+const DownloadAppPage = lazy(() =>
+  import('../pages/DownloadAppPage').then((m) => ({ default: m.DownloadAppPage }))
+);
 const PastEventsPage = lazy(() =>
   import('../pages/PublicExtraPages').then((m) => ({ default: m.PastEventsPage }))
 );
@@ -160,6 +163,8 @@ createRoot(document.getElementById('root')!).render(
                 <Route path="terms" element={<TermsPage />} />
                 <Route path="privacy" element={<PrivacyPage />} />
                 <Route path="membership" element={<MembershipPage />} />
+                <Route path="download-app" element={<DownloadAppPage />} />
+                <Route path="app" element={<DownloadAppPage />} />
                 <Route path="player-id" element={<Navigate to="/membership" replace />} />
                 <Route path="home" element={<Navigate to="/" replace />} />
 

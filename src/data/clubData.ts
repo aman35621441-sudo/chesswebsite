@@ -25,24 +25,29 @@ export const SUPPORTED_PAYMENT_GATEWAYS: {
   note: string;
 }[] = [
   {
+    id: 'offline',
+    name: 'Pay Offline / At Venue (Recommended)',
+    note: 'Complete registration immediately — pay via Cash, UPI, or Bank Transfer and verify with CKC desk',
+  },
+  {
     id: 'razorpay',
     name: 'Razorpay',
-    note: 'Planned Phase 2 server-verified checkout (UPI, Cards, NetBanking)',
+    note: 'Online gateway option (requires active Razorpay keys on server)',
   },
   {
     id: 'cashfree',
     name: 'Cashfree Payments',
-    note: 'Planned Phase 2 webhook-verified tournament & academy checkout',
+    note: 'Online gateway option (requires active Cashfree keys on server)',
   },
   {
     id: 'phonepe',
     name: 'PhonePe PG',
-    note: 'Planned Phase 2 UPI & merchant payment verification',
+    note: 'Online UPI merchant gateway option (requires active PhonePe keys)',
   },
   {
     id: 'payu',
     name: 'PayU India',
-    note: 'Planned Phase 2 gateway option with server-side signature check',
+    note: 'Online gateway option with server-side signature check',
   },
 ];
 

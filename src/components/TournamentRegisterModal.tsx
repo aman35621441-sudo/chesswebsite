@@ -55,7 +55,7 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
   const [phone, setPhone] = useState(session?.user.phone ?? '');
   const [city, setCity] = useState(session?.user.city ?? '');
   const [preferredGateway, setPreferredGateway] =
-    useState<PaymentGatewayId>('razorpay');
+    useState<PaymentGatewayId>('offline');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [couponCode, setCouponCode] = useState('');
@@ -82,7 +82,7 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
     email: session?.user.email ?? '',
     phone: session?.user.phone ?? '',
     city: session?.user.city ?? '',
-    preferredGateway: 'razorpay' as PaymentGatewayId,
+    preferredGateway: 'offline' as PaymentGatewayId,
     couponCode: '',
     saved: false,
   });
@@ -238,7 +238,7 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
     setEmail(pendingResumeDraft.email || session?.user.email || '');
     setPhone(pendingResumeDraft.phone || session?.user.phone || '');
     setCity(pendingResumeDraft.city || session?.user.city || '');
-    setPreferredGateway(pendingResumeDraft.preferredGateway || 'razorpay');
+    setPreferredGateway(pendingResumeDraft.preferredGateway || 'offline');
     setCouponCode(pendingResumeDraft.couponCode || '');
     setCouponDiscount(0);
     setCouponMessage('');
@@ -270,7 +270,7 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
     setEmail(session?.user.email ?? '');
     setPhone(session?.user.phone ?? '');
     setCity(session?.user.city ?? '');
-    setPreferredGateway('razorpay');
+    setPreferredGateway('offline');
     setCouponCode('');
     setCouponDiscount(0);
     setCouponMessage('');
@@ -401,7 +401,9 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
               <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-white" />
               <div className="text-xs leading-relaxed text-zinc-200">
                 <p className="font-semibold text-white">
-                  Registration Recorded on Server (Pending Payment)
+                  {savedDraft.isOfflinePayment
+                    ? 'Registration Confirmed — Offline Payment / Pending Verification'
+                    : 'Registration Recorded on Server (Pending Payment)'}
                 </p>
                 <p className="mt-1">
                   {savedDraft.gatewayMessage ??
@@ -502,9 +504,10 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
             <div className="liquid-glass-subtle flex items-start gap-2.5 rounded-xl p-3 text-xs leading-relaxed text-zinc-200">
               <Lock className="mt-0.5 h-4 w-4 shrink-0 text-white" />
               <span>
-                The server enforces the authoritative category fee (₹300 youth / ₹400
-                Open) and creates a traceable order reference. Live checkout activates
-                when merchant gateway keys are configured.
+                The server enforces the authoritative category fee and creates a traceable
+                registration reference. When online gateways are inactive, select{' '}
+                <strong>Pay Offline / At Venue</strong> to confirm your entry and settle fee via
+                Cash, UPI, or Bank Transfer with CKC staff verification.
               </span>
             </div>
 
@@ -615,7 +618,7 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
 
             <div ref={paymentSectionRef}>
               <label className="block text-xs font-semibold text-zinc-200">
-                Preferred Server-Verified Payment Gateway
+                Payment Method / Gateway Preference
               </label>
               <select
                 value={preferredGateway}

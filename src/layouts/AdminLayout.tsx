@@ -22,6 +22,8 @@ import {
   RefreshCw,
   Settings,
   ShieldCheck,
+  SlidersHorizontal,
+  Smartphone,
   Trophy,
   Users,
   X,
@@ -48,6 +50,7 @@ interface NavItem {
   group: string;
   icon: React.ComponentType<{ className?: string }>;
   permission?: PanelPermission;
+  superAdminOnly?: boolean;
   badge?: number;
 }
 
@@ -146,6 +149,8 @@ export function AdminLayout() {
       items: [
         { path: getAdminRoutePath('/analytics'), label: 'Analytics', group: 'System', icon: BarChart3, permission: 'reports' },
         { path: getAdminRoutePath('/reports'), label: 'Reports & Export', group: 'System', icon: BarChart3, permission: 'reports' },
+        { path: getAdminRoutePath('/app-control'), label: 'App Control', group: 'System', icon: SlidersHorizontal, superAdminOnly: true },
+        { path: getAdminRoutePath('/app-releases'), label: 'App Management', group: 'System', icon: Smartphone, superAdminOnly: true },
         { path: getAdminRoutePath('/settings'), label: 'Settings', group: 'System', icon: Settings, permission: 'settings' },
         { path: getAdminRoutePath('/audit-logs'), label: 'Audit Logs', group: 'System', icon: Activity, permission: 'audit_logs', badge: auditLogs.length || undefined },
       ],
@@ -301,7 +306,9 @@ export function AdminLayout() {
           <nav className="space-y-4">
             {navGroups.map((group) => {
               const visibleItems = group.items.filter(
-                (i) => !i.permission || canAccess(i.permission)
+                (i) =>
+                  (!i.superAdminOnly || session?.user.role === 'admin') &&
+                  (!i.permission || canAccess(i.permission))
               );
               if (visibleItems.length === 0) return null;
               return (
@@ -353,7 +360,11 @@ export function AdminLayout() {
         <div className="flex-1 overflow-hidden flex flex-col">
           <div className="flex flex-wrap gap-1.5 border-b border-white/10 bg-black/50 p-2 md:hidden">
             {navGroups.flatMap((g) => g.items)
-              .filter((i) => !i.permission || canAccess(i.permission))
+              .filter(
+                (i) =>
+                  (!i.superAdminOnly || session?.user.role === 'admin') &&
+                  (!i.permission || canAccess(i.permission))
+              )
               .map((item) => (
                 <NavLink
                   key={item.path}

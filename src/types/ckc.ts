@@ -117,9 +117,12 @@ export interface AuthSession {
   user: PlayerProfile;
 }
 
-export type PaymentGatewayId = 'razorpay' | 'cashfree' | 'phonepe' | 'payu';
+export type PaymentGatewayId = 'offline' | 'razorpay' | 'cashfree' | 'phonepe' | 'payu';
 
 export type PaymentVerificationState =
+  | 'offline_pending'
+  | 'pending_offline'
+  | 'under_verification'
   | 'not_connected_phase_1'
   | 'pending_payment'
   | 'paid_verified'
@@ -272,8 +275,11 @@ export interface TournamentInterestDraft {
   preferredPaymentGateway: PaymentGatewayId;
   orderId?: string;
   paymentState: PaymentVerificationState;
+  registrationStatus?: RegistrationStatus;
   verificationMode?: string;
   gatewayConfigured?: boolean;
+  isOfflinePayment?: boolean;
+  isWaitlisted?: boolean;
   gatewayMessage?: string;
   createdAtIso: string;
 }
@@ -1216,4 +1222,123 @@ export interface StudentAcademyEnrollmentView {
   attendanceRecords: AcademyAttendanceRecord[];
   progressPct: number;
   attendancePct: number;
+}
+
+export type AppReleasePlatform = 'android' | 'ios';
+export type AppReleaseChannel = 'production' | 'preview' | 'development';
+export type AppReleaseUpdateType = 'ota' | 'apk' | 'play_store' | 'hybrid';
+export type AppReleasePublicationStatus =
+  | 'draft'
+  | 'preview'
+  | 'published'
+  | 'withdrawn'
+  | 'rolled_back';
+
+export interface AppReleaseRecord {
+  id: string;
+  platform: AppReleasePlatform;
+  distributionChannel: AppReleaseChannel;
+  appVersion: string;
+  nativeVersionCode: number;
+  runtimeVersion: string;
+  otaUpdateId: string | null;
+  updateType: AppReleaseUpdateType;
+  releaseNotes: string;
+  apkDownloadUrl: string | null;
+  playStoreUrl: string | null;
+  apkChecksumSha256: string | null;
+  downloadSizeBytes: number | null;
+  minSupportedVersion: string;
+  minSupportedVersionCode: number;
+  isMandatory: boolean;
+  maintenanceMode: boolean;
+  maintenanceMessage: string | null;
+  publicationStatus: AppReleasePublicationStatus;
+  rolloutPercentage: number;
+  verifiedAt: string | null;
+  publishedAt: string | null;
+  publishedBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AppUpdateEventRecord {
+  id: string;
+  releaseId: string | null;
+  platform: AppReleasePlatform;
+  distributionChannel: string;
+  installedVersion: string;
+  installedVersionCode: number;
+  runtimeVersion: string | null;
+  otaUpdateId: string | null;
+  eventType:
+    | 'check'
+    | 'prompt_shown'
+    | 'download_started'
+    | 'install_launched'
+    | 'ota_applied'
+    | 'dismissed'
+    | 'error';
+  detail: string | null;
+  createdAt: string;
+}
+
+export interface MobileMaintenanceConfig {
+  enabled: boolean;
+  message: string;
+  updatedAt: string | null;
+}
+
+export interface AdminAppReleasesResponse {
+  releases: AppReleaseRecord[];
+  events: AppUpdateEventRecord[];
+  maintenance: MobileMaintenanceConfig;
+  analytics: {
+    totalReleases: number;
+    publishedReleases: number;
+    previewReleases: number;
+    byEvent: Record<string, number>;
+    versionCounts: Record<string, number>;
+  };
+  schemaReady: boolean;
+  storageMode: 'supabase_table' | 'site_settings_fallback';
+  r2Enabled: boolean;
+}
+
+export interface AppControlConfig {
+  heroBadge: string;
+  heroTitle: string;
+  heroSubtitle: string;
+  tagline: string;
+  announcementBannerEnabled: boolean;
+  announcementBannerText: string;
+  announcementBannerTone: 'gold' | 'info' | 'warning';
+  allowGuestMode: boolean;
+  allowNewRegistrations: boolean;
+  allowTournamentRegistration: boolean;
+  enableAcademy: boolean;
+  enableLivePairings: boolean;
+  enableDigitalWallet: boolean;
+  enableLichessTools: boolean;
+  enableStaffWorkspace: boolean;
+  enableQrCheckInScanner: boolean;
+  enableBlogAndArticles: boolean;
+  allowCoupons: boolean;
+  requireBiometricForStaff: boolean;
+  readOnlyMode: boolean;
+  readOnlyMessage: string;
+  defaultThemeMode: 'system' | 'dark' | 'light';
+  allowPaymentGateways: {
+    razorpay: boolean;
+    cashfree: boolean;
+    phonepe: boolean;
+    payu: boolean;
+  };
+  supportEmail: string;
+  supportPhone: string;
+  whatsappInviteUrl: string;
+  instagramHandle: string;
+  officialWebsiteUrl: string;
+  updatedAt: string | null;
+  updatedBy: string | null;
 }

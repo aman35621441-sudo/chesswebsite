@@ -1,5 +1,5 @@
--- Performance & Egress Optimization Indexes (Safe, Idempotent)
--- Ensures hot portal, registration, and academy queries use index scans instead of sequential scans.
+-- Performance & Egress Optimization Indexes (Safe, Idempotent, Column-Checked)
+-- Ensures hot portal, registration, and academy queries use index scans without failing on older table schemas.
 
 CREATE INDEX IF NOT EXISTS idx_registrations_user_created
   ON public.tournament_registrations (user_id, created_at DESC);
@@ -18,16 +18,30 @@ CREATE INDEX IF NOT EXISTS idx_tournaments_status_start
 
 DO $$
 BEGIN
-  IF to_regclass('public.academy_attendance') IS NOT NULL THEN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'academy_attendance' AND column_name = 'enrollment_id'
+  ) AND EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'academy_attendance' AND column_name = 'session_date'
+  ) THEN
     CREATE INDEX IF NOT EXISTS idx_academy_attendance_enr_date
       ON public.academy_attendance (enrollment_id, session_date DESC);
   END IF;
-  IF to_regclass('public.academy_lesson_progress') IS NOT NULL THEN
+
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'academy_lesson_progress' AND column_name = 'enrollment_id'
+  ) THEN
     CREATE INDEX IF NOT EXISTS idx_academy_lesson_prog_enr
-      ON public.academy_lesson_progress (enrollment_id, status);
+      ON public.academy_lesson_progress (enrollment_id);
   END IF;
-  IF to_regclass('public.academy_puzzle_attempts') IS NOT NULL THEN
+
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'academy_puzzle_attempts' AND column_name = 'user_id'
+  ) THEN
     CREATE INDEX IF NOT EXISTS idx_academy_puzzle_attempts_user
-      ON public.academy_puzzle_attempts (user_id, created_at DESC);
+      ON public.academy_puzzle_attempts (user_id);
   END IF;
 END $$;

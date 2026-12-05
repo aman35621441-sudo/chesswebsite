@@ -8,6 +8,7 @@
     "dev:server": "node server/index.ts",
     "start": "node server/index.ts",
     "build": "tsc -b && vite build",
+    "build:aws": "esbuild worker/nodeAdapter.ts --bundle --platform=node --format=esm --alias:cloudflare:sockets=./worker/nodeSmtpShim.ts --outfile=dist-server/ckc-api.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

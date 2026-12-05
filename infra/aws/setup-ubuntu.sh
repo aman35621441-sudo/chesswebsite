@@ -6,7 +6,15 @@ set -euo pipefail
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update && apt-get upgrade -y
-apt-get install -y curl ca-certificates gnupg ufw fail2ban unattended-upgrades postgresql-client awscli
+apt-get install -y curl unzip ca-certificates gnupg ufw fail2ban unattended-upgrades postgresql-client openssl jq
+
+# 0b. Install official AWS CLI v2 if missing
+if ! command -v aws >/dev/null 2>&1; then
+  curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o /tmp/awscliv2.zip
+  unzip -qo /tmp/awscliv2.zip -d /tmp
+  /tmp/aws/install --update
+  rm -rf /tmp/awscliv2.zip /tmp/aws
+fi
 
 # 1. Configure 2 GB swap to protect self-hosted Supabase + Node on 2 GB / 4 GB instances
 if [ ! -f /swapfile ]; then

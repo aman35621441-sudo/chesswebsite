@@ -5,17 +5,24 @@ set -euo pipefail
 # Cron example (02:15 IST = 20:45 UTC):
 # 45 20 * * * /opt/ckc/backup-db.sh >> /var/log/ckc-backup.log 2>&1
 
+if [ -f /opt/ckc/.env.aws ]; then
+  set -a
+  . /opt/ckc/.env.aws
+  set +a
+fi
+
 BACKUP_DIR="/opt/ckc/backups"
 DATE_STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 DUMP_FILE="${BACKUP_DIR}/ckc-db-${DATE_STAMP}.dump"
 ENC_FILE="${DUMP_FILE}.enc"
-S3_BUCKET="${CKC_BACKUP_S3_BUCKET:-ckc-private-docs}"
+S3_BUCKET="${CKC_BACKUP_S3_BUCKET:-ckc-private-docs-473942644973}"
 PASSPHRASE_FILE="/opt/ckc/.backup-passphrase"
 
 mkdir -p "$BACKUP_DIR"
 
 # 1. Dump consistent binary custom archive (supports selective & full pg_restore)
-docker exec ckc-supabase-db-1 pg_dump -U postgres -Fc -Z 6 postgres > "$DUMP_FILE"
+docker exec supabase-db pg_dump -U postgres -Fc -Z 6 postgres > "$DUMP_FILE"
+docker exec -i supabase-db pg_restore -l < "$DUMP_FILE" > /dev/null
 
 # 2. Encrypt with AES-256-CBC PBKDF2 before leaving the instance
 openssl enc -aes-256-cbc -pbkdf2 -salt -in "$DUMP_FILE" -out "$ENC_FILE" -pass "file:${PASSPHRASE_FILE}"

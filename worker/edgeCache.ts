@@ -131,17 +131,51 @@ export function toCloudflareMediaProxyUrl(rawUrl: string | null | undefined, ori
   const clean = String(rawUrl ?? '').trim();
   if (!clean) return null;
   if (clean.startsWith('/api/media/public')) return `${origin}${clean}`;
+  const cdnBase = (typeof process !== 'undefined' ? process.env?.R2_PUBLIC_BASE_URL : undefined)
+    ?.trim()
+    .replace(/\/+$/, '');
   try {
     const parsed = new URL(clean);
     if (
       parsed.protocol === 'https:' &&
-      parsed.hostname.endsWith('.supabase.co') &&
-      parsed.pathname.startsWith('/storage/v1/object/public/')
+      parsed.hostname === 'media.chessknightclub.in'
     ) {
-      return `${origin}/api/media/public?u=${encodeURIComponent(clean)}`;
+      return cdnBase ? `${cdnBase}${parsed.pathname}` : clean;
+    }
+    if (parsed.pathname.startsWith('/storage/v1/object/public/')) {
+      const relPath = parsed.pathname.slice('/storage/v1/object/public/'.length);
+      if (parsed.hostname.endsWith('.supabase.co') && cdnBase) {
+        return `${cdnBase}/${relPath}`;
+      }
+      if (parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost') {
+        return `${origin}/api/media/public?p=${encodeURIComponent(parsed.pathname)}`;
+      }
+      if (parsed.hostname.endsWith('.supabase.co') || parsed.hostname === 'api.chessknightclub.in') {
+        return `${origin}/api/media/public?u=${encodeURIComponent(clean)}`;
+      }
     }
   } catch {
     // Ignore non-URL strings
   }
   return clean;
+}
+
+export function rewriteDeepPublicMediaUrls<T>(value: T, origin: string): T {
+  if (typeof value === 'string') {
+    if (value.includes('/storage/v1/object/public/') || value.includes('media.chessknightclub.in')) {
+      return (toCloudflareMediaProxyUrl(value, origin) ?? value) as unknown as T;
+    }
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => rewriteDeepPublicMediaUrls(item, origin)) as unknown as T;
+  }
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      out[k] = rewriteDeepPublicMediaUrls(v, origin);
+    }
+    return out as T;
+  }
+  return value;
 }

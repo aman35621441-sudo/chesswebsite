@@ -188,13 +188,13 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     const [usersRes, regsRes, toursRes, expRes, incRes, inqRes, waitRes, logsRes] =
       await Promise.all([
         sb.from('users').select('id, full_name, username, email, phone, ckc_player_id, role, district, state, player_id_status, is_active, created_at').order('created_at', { ascending: false }),
-        sb.from('tournament_registrations').select('id, tournament_id, category_id, category_name, player_name, email, ckc_player_id, entry_fee_inr, preferred_gateway, order_id, payment_id, payment_status, registration_status, attendance_status, refund_status, created_at').order('created_at', { ascending: false }),
+        sb.from('tournament_registrations').select('id, tournament_id, category_id, category_name, player_name, email, ckc_player_id, entry_fee_inr, preferred_gateway, order_id, payment_id, payment_status, registration_status, attendance_status, created_at').order('created_at', { ascending: false }),
         sb.from('tournaments').select('id, title, status, is_archived').eq('is_archived', false),
         sb.from('expenses').select('id, amount_inr'),
         sb.from('finance_income').select('id, amount_inr'),
-        sb.from('inquiries').select('id, name, email, subject, status, created_at').order('created_at', { ascending: false }).limit(50),
+        sb.from('inquiries').select('id, name, email, category, message, status, created_at').order('created_at', { ascending: false }).limit(50),
         sb.from('academy_waitlist').select('id').order('created_at', { ascending: false }),
-        sb.from('audit_logs').select('id, actor_user_id, actor_email, actor_name, action, entity_type, entity_id, summary, created_at').order('created_at', { ascending: false }).limit(20),
+        sb.from('audit_logs').select('id, actor_user_id, actor_username, actor_name, actor_role, action, entity_type, entity_id, summary, created_at').order('created_at', { ascending: false }).limit(20),
       ]);
 
     const users = (usersRes.data ?? []) as Array<Record<string, unknown>>;
@@ -377,16 +377,28 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     const q = url.searchParams.get('q')?.trim().toLowerCase() ?? '';
     const notRegTid = url.searchParams.get('notRegisteredInTournamentId')?.trim() ?? '';
 
-    const [{ data }, { data: regData }] = await Promise.all([
+    const [{ data }, { data: regData }, { data: photoIds }, { data: aadhaarIds }] = await Promise.all([
       sb
         .from('users')
-        .select('id, ckc_player_id, full_name, username, email, phone, date_of_birth, gender, city, district, state, address, fide_id, rating_label, role, panel_permissions, designation, department, player_id_status, is_active, show_on_website, photo_url, lichess_username, email_verified, admin_notes, created_at')
+        .select('id, ckc_player_id, full_name, first_name, last_name, father_name, mother_name, date_of_birth, aadhaar_masked, username, email, phone, city, district, state, address, agreed_to_club_terms, birth_year, role, panel_permissions, designation, department, player_id_status, is_active, show_on_website, photo_url, lichess_username, admin_notes, created_at')
         .eq('role', 'player')
         .order('created_at', { ascending: false }),
       sb
         .from('tournament_registrations')
         .select('user_id, email, tournament_id, payment_status, registration_status'),
+      sb
+        .from('users')
+        .select('id')
+        .eq('role', 'player')
+        .not('photo_path', 'is', null),
+      sb
+        .from('users')
+        .select('id')
+        .eq('role', 'player')
+        .not('aadhaar_photo_path', 'is', null),
     ]);
+    const hasPhotoSet = new Set(((photoIds ?? []) as Array<{ id: string }>).map((x) => String(x.id)));
+    const hasAadhaarSet = new Set(((aadhaarIds ?? []) as Array<{ id: string }>).map((x) => String(x.id)));
 
     const regToursByUser = new Map<string, Set<string>>();
     const regToursByEmail = new Map<string, Set<string>>();
@@ -432,6 +444,8 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
         const sanitized = ctx.sanitizeUser(u);
         return {
           ...sanitized,
+          photoUploaded: hasPhotoSet.has(uid),
+          aadhaarUploaded: hasAadhaarSet.has(uid),
           registeredTournamentIds: tids,
           isMinor,
         };
@@ -1263,7 +1277,7 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     const [regsRes, expRes, incRes, refRes] = await Promise.all([
       sb
         .from('tournament_registrations')
-        .select('id, tournament_id, category_id, category_name, player_name, email, ckc_player_id, entry_fee_inr, preferred_gateway, order_id, payment_id, payment_status, registration_status, refund_status, created_at')
+        .select('id, tournament_id, category_id, category_name, player_name, email, ckc_player_id, entry_fee_inr, preferred_gateway, order_id, payment_id, payment_status, registration_status, created_at')
         .order('created_at', { ascending: false }),
       sb.from('expenses').select('*').order('expense_date', { ascending: false }),
       sb.from('finance_income').select('*').order('income_date', { ascending: false }),
@@ -2503,7 +2517,7 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
         .eq('category_id', categoryKey),
       sb
         .from('tournament_categories')
-        .select('top3_prizes_json')
+        .select('first_prize_inr, second_prize_inr, third_prize_inr')
         .eq('tournament_id', tid)
         .eq('category_key', categoryKey)
         .maybeSingle(),
@@ -2544,17 +2558,22 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
       return json({ error: 'No standings available to sync.' }, 400);
     }
 
-    const top3Prizes = parseJsonArray((catRes.data as { top3_prizes_json?: string } | null)?.top3_prizes_json) as Array<{
-      rank?: number;
-      cashInr?: number;
-    }>;
+    const catPrizes = catRes.data as {
+      first_prize_inr?: number;
+      second_prize_inr?: number;
+      third_prize_inr?: number;
+    } | null;
 
     const nowIso = new Date().toISOString();
     for (const s of standings) {
       const cashPrize =
-        s.rank <= 3
-          ? Number(top3Prizes.find((p) => Number(p.rank) === s.rank)?.cashInr ?? 0)
-          : 0;
+        s.rank === 1
+          ? Number(catPrizes?.first_prize_inr ?? 0)
+          : s.rank === 2
+            ? Number(catPrizes?.second_prize_inr ?? 0)
+            : s.rank === 3
+              ? Number(catPrizes?.third_prize_inr ?? 0)
+              : 0;
       const awardTitle =
         s.rank <= 3
           ? `${s.rank === 1 ? '1st' : s.rank === 2 ? '2nd' : '3rd'} Place — Cash Prize + Medal + Certificate`
@@ -2825,13 +2844,13 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     const limit = Math.min(Math.max(Number(url.searchParams.get('limit') ?? 100), 1), 200);
     const { data } = await sb
       .from('audit_logs')
-      .select('id, actor_user_id, actor_email, actor_name, action, entity_type, entity_id, summary, ip_address, created_at')
+      .select('id, actor_user_id, actor_username, actor_name, actor_role, action, entity_type, entity_id, summary, ip_address, created_at')
       .order('created_at', { ascending: false })
       .limit(limit);
     const logs = ((data ?? []) as Array<Record<string, unknown>>).map((l) => ({
       ...l,
       actorName: l.actor_name ? String(l.actor_name) : undefined,
-      actorEmail: l.actor_email ? String(l.actor_email) : undefined,
+      actorEmail: l.actor_username ? String(l.actor_username) : undefined,
       createdAtIso: String(l.created_at ?? ''),
     }));
     return json({ logs });
@@ -3127,16 +3146,14 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     if (b.tournamentId) {
       const { data: tourRow } = await sb
         .from('tournaments')
-        .select('title, poster_url, image_url')
+        .select('title, poster_path')
         .eq('id', b.tournamentId)
         .maybeSingle();
       if (tourRow) {
         tournamentTitle = String((tourRow as { title?: string }).title ?? '');
         if (!resolvedImageUrl) {
           resolvedImageUrl = String(
-            (tourRow as { poster_url?: string; image_url?: string }).poster_url ||
-              (tourRow as { image_url?: string }).image_url ||
-              ''
+            (tourRow as { poster_path?: string }).poster_path || ''
           ).trim();
         }
       }
@@ -3178,21 +3195,21 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
         addRecipient(u.email, u.full_name, u.ckc_player_id);
       }
     } else if (b.targetGroup === 'waitlist') {
-      const { data } = await sb.from('academy_waitlist').select('email, student_name, full_name');
+      const { data } = await sb.from('academy_waitlist').select('email, full_name');
       for (const w of (data ?? []) as Array<Record<string, unknown>>) {
-        addRecipient(w.email, w.student_name ?? w.full_name);
+        addRecipient(w.email, w.full_name);
       }
     } else {
       let query = sb
         .from('tournament_registrations')
-        .select('email, player_name, full_name, ckc_player_id, payment_status, category_id, tournament_id');
+        .select('email, player_name, ckc_player_id, payment_status, category_id, tournament_id');
       if (b.tournamentId) query = query.eq('tournament_id', b.tournamentId);
       const { data } = await query;
       for (const r of (data ?? []) as Array<Record<string, unknown>>) {
         if (b.targetGroup === 'confirmed_players' && r.payment_status !== 'paid_verified') continue;
         if (b.targetGroup === 'pending_players' && r.payment_status !== 'pending_payment') continue;
         if (b.targetGroup?.startsWith('category_') && r.category_id !== b.targetGroup.replace('category_', '')) continue;
-        addRecipient(r.email, r.player_name ?? r.full_name, r.ckc_player_id);
+        addRecipient(r.email, r.player_name, r.ckc_player_id);
       }
     }
 

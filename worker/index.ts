@@ -22,6 +22,7 @@ import { lichessJson, lichessNdjson, lichessFetch } from './lichess';
 import {
   cachedPublicJson,
   invalidatePublicCaches,
+  rewriteDeepPublicMediaUrls,
   toCloudflareMediaProxyUrl,
 } from './edgeCache';
 
@@ -338,21 +339,40 @@ async function handleApi(request: Request, env: Env, ctx?: ExecutionContext): Pr
   const smtp = getSmtpConfig(env);
   const jwtSecret = getJwtSecret(env);
 
-  // Edge-cached Public Media Proxy (offloads public Supabase Storage posters/APKs to Cloudflare CDN)
+  // Edge-cached Public Media Proxy (offloads public Supabase Storage posters/APKs to CDN)
   if (path === '/api/media/public' && method === 'GET') {
+    const pathParam = url.searchParams.get('p')?.trim() ?? '';
     const targetRaw = url.searchParams.get('u')?.trim() ?? '';
-    let parsedTarget: URL;
-    try {
-      parsedTarget = new URL(targetRaw);
-    } catch {
-      return json({ error: 'Invalid media URL.' }, 400);
-    }
-    if (
-      parsedTarget.protocol !== 'https:' ||
-      !parsedTarget.hostname.endsWith('.supabase.co') ||
-      !parsedTarget.pathname.startsWith('/storage/v1/object/public/')
-    ) {
-      return json({ error: 'Only public club media URLs are permitted.' }, 403);
+    let fetchUrl = '';
+
+    if (pathParam) {
+      if (!pathParam.startsWith('/storage/v1/object/public/') || pathParam.includes('..')) {
+        return json({ error: 'Only public club media paths are permitted.' }, 403);
+      }
+      const supaBase = String(env.SUPABASE_URL ?? '').replace(/\/+$/, '');
+      if (!supaBase) return json({ error: 'Storage backend not configured.' }, 500);
+      fetchUrl = `${supaBase}${pathParam}`;
+    } else {
+      let parsedTarget: URL;
+      try {
+        parsedTarget = new URL(targetRaw);
+      } catch {
+        return json({ error: 'Invalid media URL.' }, 400);
+      }
+      const supaOrigin = env.SUPABASE_URL ? new URL(env.SUPABASE_URL).origin : '';
+      const isAllowedSupabase =
+        (parsedTarget.protocol === 'https:' && parsedTarget.hostname.endsWith('.supabase.co')) ||
+        (supaOrigin && parsedTarget.origin === supaOrigin) ||
+        parsedTarget.hostname === 'api.chessknightclub.in';
+      const isPublicMediaCdn =
+        parsedTarget.protocol === 'https:' && parsedTarget.hostname === 'media.chessknightclub.in';
+      if (
+        !isPublicMediaCdn &&
+        (!isAllowedSupabase || !parsedTarget.pathname.startsWith('/storage/v1/object/public/'))
+      ) {
+        return json({ error: 'Only public club media URLs are permitted.' }, 403);
+      }
+      fetchUrl = parsedTarget.toString();
     }
 
     const edgeCache =
@@ -369,7 +389,7 @@ async function handleApi(request: Request, env: Env, ctx?: ExecutionContext): Pr
       }
     }
 
-    const upstream = await fetch(parsedTarget.toString());
+    const upstream = await fetch(fetchUrl);
     if (!upstream.ok) {
       return new Response(upstream.body, { status: upstream.status });
     }
@@ -412,7 +432,7 @@ async function handleApi(request: Request, env: Env, ctx?: ExecutionContext): Pr
       300,
       async () => {
         const cfg = await readSiteSetting(sb, 'cms_published_config', DEFAULT_SITE_CMS_CONFIG);
-        return { config: cfg };
+        return { config: rewriteDeepPublicMediaUrls(cfg, url.origin) };
       },
       ctx
     );
@@ -506,7 +526,8 @@ async function handleApi(request: Request, env: Env, ctx?: ExecutionContext): Pr
         const articles = await readSiteSetting<BlogArticle[]>(sb, 'blog_articles_v1', DEFAULT_BLOG_ARTICLES);
         const published = articles
           .filter((a) => a.status === 'published')
-          .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
+          .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
+          .map((a) => rewriteDeepPublicMediaUrls(a, url.origin));
         return { articles: published };
       },
       ctx
@@ -518,7 +539,7 @@ async function handleApi(request: Request, env: Env, ctx?: ExecutionContext): Pr
     const articles = await readSiteSetting<BlogArticle[]>(sb, 'blog_articles_v1', DEFAULT_BLOG_ARTICLES);
     const article = articles.find((a) => a.status === 'published' && a.slug.toLowerCase() === slug);
     if (!article) return json({ error: 'Article not found.' }, 404);
-    return json({ article });
+    return json({ article: rewriteDeepPublicMediaUrls(article, url.origin) });
   }
 
   // Public Announcements (Edge cached 2m)
@@ -553,7 +574,38 @@ async function handleApi(request: Request, env: Env, ctx?: ExecutionContext): Pr
     );
   }
 
-  // Public CKC Team Members (Edge cached 5m)
+  // Public CKC Team Members (Edge cached 5m; offload inline base64 photos to binary photo endpoint)
+  if (path.startsWith('/api/team/') && path.endsWith('/photo') && method === 'GET') {
+    const memberId = decodeURIComponent(path.slice('/api/team/'.length, -'/photo'.length)).trim();
+    if (!memberId) return json({ error: 'Member ID required.' }, 400);
+    const { data: member } = await sb
+      .from('users')
+      .select('id, role, is_active, show_on_website, photo_url')
+      .eq('id', memberId)
+      .maybeSingle();
+    const row = member as Record<string, unknown> | null;
+    if (!row || row.role === 'player' || !row.is_active || row.show_on_website === false || row.show_on_website === 0) {
+      return json({ error: 'Team member photo not found.' }, 404);
+    }
+    const raw = String(row.photo_url ?? '').trim();
+    if (!raw) return json({ error: 'Photo not found.' }, 404);
+    if (raw.startsWith('http://') || raw.startsWith('https://')) {
+      return Response.redirect(raw, 302);
+    }
+    const match = raw.match(/^data:([^;]+);base64,(.+)$/);
+    if (!match) return json({ error: 'Unsupported photo format.' }, 404);
+    const bytes = Buffer.from(match[2], 'base64');
+    return new Response(bytes, {
+      status: 200,
+      headers: {
+        'Content-Type': match[1],
+        'Content-Length': String(bytes.byteLength),
+        'Cache-Control': 'public, max-age=604800, immutable',
+        'X-Content-Type-Options': 'nosniff',
+      },
+    });
+  }
+
   if (path === '/api/team' && method === 'GET') {
     return cachedPublicJson(
       request,
@@ -569,15 +621,25 @@ async function handleApi(request: Request, env: Env, ctx?: ExecutionContext): Pr
           .order('created_at', { ascending: true });
         const members = ((data ?? []) as Array<Record<string, unknown>>)
           .filter((m) => m.show_on_website !== false && m.show_on_website !== 0)
-          .map((m) => ({
-            id: String(m.id),
-            fullName: String(m.full_name ?? ''),
-            role: String(m.role ?? 'staff'),
-            designation: (m.designation as string | null) ?? null,
-            department: (m.department as string | null) ?? null,
-            email: String(m.email ?? ''),
-            photoUrl: toCloudflareMediaProxyUrl(m.photo_url as string | null, url.origin),
-          }));
+          .map((m) => {
+            const rawPhoto = m.photo_url as string | null;
+            let resolvedPhoto: string | null = null;
+            if (rawPhoto && rawPhoto.startsWith('data:image/')) {
+              const ver = crypto.createHash('sha1').update(rawPhoto).digest('hex').slice(0, 8);
+              resolvedPhoto = `${url.origin}/api/team/${encodeURIComponent(String(m.id))}/photo?v=${ver}`;
+            } else {
+              resolvedPhoto = toCloudflareMediaProxyUrl(rawPhoto, url.origin);
+            }
+            return {
+              id: String(m.id),
+              fullName: String(m.full_name ?? ''),
+              role: String(m.role ?? 'staff'),
+              designation: (m.designation as string | null) ?? null,
+              department: (m.department as string | null) ?? null,
+              email: String(m.email ?? ''),
+              photoUrl: resolvedPhoto,
+            };
+          });
         return { members };
       },
       ctx
@@ -1404,10 +1466,10 @@ async function handleApi(request: Request, env: Env, ctx?: ExecutionContext): Pr
       async () => {
         const { data, count } = await sb
           .from('users')
-          .select('ckc_player_id, full_name, district, state, fide_rating', { count: 'exact' })
+          .select('ckc_player_id, full_name, district, state, birth_year', { count: 'exact' })
           .eq('role', 'player')
           .eq('is_active', true)
-          .order('fide_rating', { ascending: false, nullsFirst: false })
+          .order('created_at', { ascending: false })
           .range(offset, offset + limit - 1);
         const rankings = (data ?? []).map((r: Record<string, unknown>, idx: number) => ({
           rank: offset + idx + 1,
@@ -1415,7 +1477,7 @@ async function handleApi(request: Request, env: Env, ctx?: ExecutionContext): Pr
           fullName: String(r.full_name ?? ''),
           district: String(r.district ?? ''),
           state: String(r.state ?? ''),
-          fideRating: r.fide_rating ? Number(r.fide_rating) : null,
+          fideRating: null,
         }));
         return { rankings, page, limit, total: count ?? rankings.length };
       },
@@ -1622,13 +1684,21 @@ async function handleApi(request: Request, env: Env, ctx?: ExecutionContext): Pr
   if (path === '/api/auth/me' && method === 'GET') {
     const auth = await getAuthUser(request, env);
     if (!auth) return json({ error: 'Authentication required.' }, 401);
-    const { data: row } = await sb
-      .from('users')
-      .select('id, ckc_player_id, full_name, username, email, phone, date_of_birth, gender, city, district, state, address, fide_id, rating_label, role, panel_permissions, designation, department, player_id_status, is_active, show_on_website, photo_url, lichess_username, email_verified, created_at')
-      .eq('id', auth.sub)
-      .maybeSingle();
+    const [{ data: row }, { data: hasPhoto }, { data: hasAadhaar }] = await Promise.all([
+      sb
+        .from('users')
+        .select('id, ckc_player_id, full_name, first_name, last_name, father_name, mother_name, date_of_birth, aadhaar_masked, username, email, phone, city, district, state, address, agreed_to_club_terms, birth_year, role, panel_permissions, designation, department, player_id_status, is_active, show_on_website, photo_url, lichess_username, admin_notes, created_at')
+        .eq('id', auth.sub)
+        .maybeSingle(),
+      sb.from('users').select('id').eq('id', auth.sub).not('photo_path', 'is', null).maybeSingle(),
+      sb.from('users').select('id').eq('id', auth.sub).not('aadhaar_photo_path', 'is', null).maybeSingle(),
+    ]);
     if (!row) return json({ error: 'User not found.' }, 404);
-    const user = sanitizeUser(row as Record<string, unknown>);
+    const user = {
+      ...sanitizeUser(row as Record<string, unknown>),
+      photoUploaded: Boolean(hasPhoto),
+      aadhaarUploaded: Boolean(hasAadhaar),
+    };
     const bearer = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
     const activeToken = bearer || readCookie(request, 'ckc_session');
     return json({ mode: 'live_backend', storageEngine: 'supabase_postgres', token: activeToken, user });
@@ -1953,13 +2023,21 @@ async function handleApi(request: Request, env: Env, ctx?: ExecutionContext): Pr
   if (path === '/api/player/portal' && method === 'GET') {
     const auth = await getAuthUser(request, env);
     if (!auth) return json({ error: 'Authentication required.' }, 401);
-    const { data: userRow } = await sb
-      .from('users')
-      .select('id, ckc_player_id, full_name, username, email, phone, date_of_birth, gender, city, district, state, address, fide_id, rating_label, role, panel_permissions, designation, department, player_id_status, is_active, show_on_website, photo_url, lichess_username, email_verified, created_at')
-      .eq('id', auth.sub)
-      .maybeSingle();
+    const [{ data: userRow }, { data: hasPhoto }, { data: hasAadhaar }] = await Promise.all([
+      sb
+        .from('users')
+        .select('id, ckc_player_id, full_name, first_name, last_name, father_name, mother_name, date_of_birth, aadhaar_masked, username, email, phone, city, district, state, address, agreed_to_club_terms, birth_year, role, panel_permissions, designation, department, player_id_status, is_active, show_on_website, photo_url, lichess_username, admin_notes, created_at')
+        .eq('id', auth.sub)
+        .maybeSingle(),
+      sb.from('users').select('id').eq('id', auth.sub).not('photo_path', 'is', null).maybeSingle(),
+      sb.from('users').select('id').eq('id', auth.sub).not('aadhaar_photo_path', 'is', null).maybeSingle(),
+    ]);
     if (!userRow) return json({ error: 'Player not found.' }, 404);
-    const profile = sanitizeUser(userRow as Record<string, unknown>);
+    const profile = {
+      ...sanitizeUser(userRow as Record<string, unknown>),
+      photoUploaded: Boolean(hasPhoto),
+      aadhaarUploaded: Boolean(hasAadhaar),
+    };
     const { data: myEnrollmentsRaw } = await sb
       .from('academy_enrollments')
       .select('*')
@@ -1971,29 +2049,29 @@ async function handleApi(request: Request, env: Env, ctx?: ExecutionContext): Pr
 
     const [regsRes, resultsRes, toursRes, catsRes, annRes, waitRes, inqRes, batRes, crsRes, attRes, modRes, lesRes, lpRes, asgRes, subRes, puzRes, paRes, libRes, qzRes, qaRes, certRes] = await Promise.all([
       sb.from('tournament_registrations').select('id, user_id, ckc_player_id, tournament_id, category_id, category_name, entry_fee_inr, player_name, email, phone, city, preferred_gateway, order_id, payment_id, payment_status, registration_status, attendance_status, is_waitlisted, created_at').or(`user_id.eq.${profile.id},email.eq.${profile.email}`).order('created_at', { ascending: false }),
-      sb.from('tournament_results').select('id, tournament_id, category_id, registration_id, ckc_player_id, player_name, rank, points, tiebreak_score, prize_label, certificate_code, is_published, created_at').eq('is_published', true),
-      sb.from('tournaments').select('id, slug, title, season_label, venue, start_date_label, start_date_iso, status, poster_url, updated_at').neq('status', 'draft'),
-      sb.from('tournament_categories').select('id, tournament_id, category_key, name, entry_fee_inr, sort_order').order('sort_order', { ascending: true }),
-      sb.from('announcements').select('id, category, title, date_label, status_tag, summary, is_published, created_at').order('created_at', { ascending: false }).limit(25),
-      sb.from('academy_waitlist').select('id, student_name, email, phone, course_id, status, created_at').eq('email', profile.email),
-      sb.from('inquiries').select('id, name, email, subject, status, created_at').eq('email', profile.email).order('created_at', { ascending: false }).limit(20),
+      sb.from('tournament_results').select('id, tournament_id, category_key, registration_id, ckc_player_id, player_name, rank_position, score_points, cash_prize_inr, award_title, certificate_code, is_published, notes, created_at').eq('is_published', true),
+      sb.from('tournaments').select('id, slug, title, season_label, description, venue, format_summary, time_control, rounds, start_date_label, start_date_iso, prize_pool_inr, status, poster_path, is_featured, is_archived, updated_at').neq('status', 'draft'),
+      sb.from('tournament_categories').select('id, tournament_id, category_key, name, day_label, entry_fee_inr, is_enabled, registration_open, sort_order').order('sort_order', { ascending: true }),
+      sb.from('announcements').select('id, category, title, date_label, status_tag, summary, details, created_at').order('created_at', { ascending: false }).limit(25),
+      sb.from('academy_waitlist').select('id, full_name, email, phone, program_id, status, created_at').eq('email', profile.email),
+      sb.from('inquiries').select('id, name, email, category, message, status, created_at').eq('email', profile.email).order('created_at', { ascending: false }).limit(20),
       sb.from('academy_batches').select('id, course_id, name, coach_name, coach_email, schedule_text, max_seats, status, playback_url, live_status, live_topic, live_notes, live_started_at').then((r) => r, () => ({ data: [] })),
-      sb.from('academy_courses').select('id, title, slug, level, summary, fee_inr, sessions_count, is_published').then((r) => r, () => ({ data: [] })),
+      sb.from('academy_courses').select('id, title, level, description, fee_inr, sessions_count, status, is_published').then((r) => r, () => ({ data: [] })),
       myEnrollmentIds.length > 0
         ? sb.from('academy_attendance').select('id, enrollment_id, session_date, status, notes').in('enrollment_id', myEnrollmentIds).order('session_date', { ascending: false }).then((r) => r, () => ({ data: [] }))
         : Promise.resolve({ data: [] }),
       sb.from('academy_modules').select('id, course_id, title, sort_order').order('sort_order', { ascending: true }).then((r) => r, () => ({ data: [] })),
-      sb.from('academy_lessons').select('id, course_id, module_id, title, content_type, duration_min, sort_order, is_published').order('sort_order', { ascending: true }).then((r) => r, () => ({ data: [] })),
+      sb.from('academy_lessons').select('id, course_id, module_id, title, lesson_type, duration_minutes, sort_order, is_published').order('sort_order', { ascending: true }).then((r) => r, () => ({ data: [] })),
       myEnrollmentIds.length > 0
-        ? sb.from('academy_lesson_progress').select('id, enrollment_id, lesson_id, status, updated_at').in('enrollment_id', myEnrollmentIds).then((r) => r, () => ({ data: [] }))
+        ? sb.from('academy_lesson_progress').select('id, enrollment_id, lesson_id, status, completed_at').in('enrollment_id', myEnrollmentIds).then((r) => r, () => ({ data: [] }))
         : Promise.resolve({ data: [] }),
-      sb.from('academy_assignments').select('id, course_id, title, due_date, max_score, created_at').order('created_at', { ascending: false }).limit(30).then((r) => r, () => ({ data: [] })),
-      sb.from('academy_submissions').select('id, assignment_id, student_email, score, status, created_at').eq('student_email', profile.email).then((r) => r, () => ({ data: [] })),
-      sb.from('academy_puzzles').select('id, title, fen, rating, theme, created_at').order('created_at', { ascending: false }).limit(30).then((r) => r, () => ({ data: [] })),
-      sb.from('academy_puzzle_attempts').select('id, puzzle_id, user_id, solved, created_at').eq('user_id', profile.id).then((r) => r, () => ({ data: [] })),
-      sb.from('academy_library').select('id, title, category, url, created_at').order('created_at', { ascending: false }).limit(30).then((r) => r, () => ({ data: [] })),
+      sb.from('academy_assignments').select('id, batch_id, course_id, title, due_date, max_marks, created_at').order('created_at', { ascending: false }).limit(30).then((r) => r, () => ({ data: [] })),
+      sb.from('academy_submissions').select('id, assignment_id, enrollment_id, student_email, marks_awarded, status, submitted_at').eq('student_email', profile.email).then((r) => r, () => ({ data: [] })),
+      sb.from('academy_puzzles').select('id, title, fen, motif, points, hint, created_at').order('created_at', { ascending: false }).limit(30).then((r) => r, () => ({ data: [] })),
+      sb.from('academy_puzzle_attempts').select('id, puzzle_id, user_id, ckc_player_id, solved, points_earned, attempted_at').eq('user_id', profile.id).then((r) => r, () => ({ data: [] })),
+      sb.from('academy_library').select('id, course_id, title, resource_type, url, description, created_at').order('created_at', { ascending: false }).limit(30).then((r) => r, () => ({ data: [] })),
       sb.from('academy_quizzes').select('id, course_id, title, created_at').order('created_at', { ascending: false }).limit(30).then((r) => r, () => ({ data: [] })),
-      sb.from('academy_quiz_attempts').select('id, quiz_id, user_id, score, max_score, created_at').eq('user_id', profile.id).then((r) => r, () => ({ data: [] })),
+      sb.from('academy_quiz_attempts').select('id, quiz_id, enrollment_id, user_id, score_pct, passed, attempted_at').eq('user_id', profile.id).then((r) => r, () => ({ data: [] })),
       sb.from('academy_certificates').select('id, user_id, course_id, certificate_code, issued_at, revoked').eq('user_id', profile.id).eq('revoked', false).then((r) => r, () => ({ data: [] })),
     ]);
     const enrRes = { data: myEnrollmentsRaw ?? [] };
@@ -2634,6 +2712,7 @@ const ALLOWED_ORIGINS = new Set([
   'https://www.chessknightclub.in',
   'https://accounts.chessknightclub.in',
   'https://admin.chessknightclub.in',
+  'https://api.chessknightclub.in',
 ]);
 
 function applyCors(response: Response, request: Request): Response {

@@ -101,9 +101,19 @@ const server = http.createServer(async (req, res) => {
     }
 
     res.statusCode = webRes.status;
+    const setCookies =
+      typeof (webRes.headers as Headers & { getSetCookie?: () => string[] }).getSetCookie === 'function'
+        ? (webRes.headers as Headers & { getSetCookie: () => string[] }).getSetCookie()
+        : [];
     webRes.headers.forEach((value, key) => {
+      if (key.toLowerCase() === 'set-cookie') return;
       res.setHeader(key, value);
     });
+    if (setCookies.length > 0) {
+      res.setHeader('Set-Cookie', setCookies);
+    } else if (webRes.headers.has('set-cookie')) {
+      res.setHeader('Set-Cookie', webRes.headers.get('set-cookie')!);
+    }
     if (!webRes.body) {
       res.end();
       return;

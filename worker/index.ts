@@ -1618,16 +1618,52 @@ async function handleApi(request: Request, env: Env, ctx?: ExecutionContext): Pr
     return jsonWithCookie({ ok: true }, cookie, 200);
   }
 
-  // Auth: Me
+  // Auth: Me (explicit non-secret columns — excludes password_hash & base64 upload blobs)
   if (path === '/api/auth/me' && method === 'GET') {
     const auth = await getAuthUser(request, env);
     if (!auth) return json({ error: 'Authentication required.' }, 401);
-    const { data: row } = await sb.from('users').select('*').eq('id', auth.sub).maybeSingle();
+    const { data: row } = await sb
+      .from('users')
+      .select('id, ckc_player_id, full_name, username, email, phone, date_of_birth, gender, city, district, state, address, fide_id, rating_label, role, panel_permissions, designation, department, player_id_status, is_active, show_on_website, photo_url, lichess_username, email_verified, created_at')
+      .eq('id', auth.sub)
+      .maybeSingle();
     if (!row) return json({ error: 'User not found.' }, 404);
     const user = sanitizeUser(row as Record<string, unknown>);
     const bearer = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
     const activeToken = bearer || readCookie(request, 'ckc_session');
     return json({ mode: 'live_backend', storageEngine: 'supabase_postgres', token: activeToken, user });
+  }
+
+  // Time-limited HMAC-signed Private Document / Receipt / Certificate Download
+  if (path === '/api/media/private' && method === 'GET') {
+    const token = url.searchParams.get('token')?.trim() ?? '';
+    const payload = token
+      ? verifyJwt<{ kind: string; userId: string; scope: string }>(token, jwtSecret)
+      : null;
+    if (!payload || payload.scope !== 'private_media' || !payload.userId) {
+      return json({ error: 'Invalid or expired signed media URL.' }, 403);
+    }
+    if (payload.kind !== 'player_photo' && payload.kind !== 'aadhaar_photo') {
+      return json({ error: 'Unsupported private media kind.' }, 400);
+    }
+    const col = payload.kind === 'player_photo' ? 'photo_path' : 'aadhaar_photo_path';
+    const { data: userRow } = await sb.from('users').select(col).eq('id', payload.userId).maybeSingle();
+    const raw = userRow ? String((userRow as Record<string, unknown>)[col] ?? '') : '';
+    if (!raw) return json({ error: 'Document not found.' }, 404);
+    if (raw.startsWith('http://') || raw.startsWith('https://')) {
+      return Response.redirect(raw, 302);
+    }
+    const dataMatch = raw.match(/^data:([^;]+);base64,(.+)$/);
+    if (!dataMatch) return json({ error: 'Document unavailable.' }, 404);
+    const bytes = Buffer.from(dataMatch[2], 'base64');
+    return new Response(bytes, {
+      status: 200,
+      headers: {
+        'Content-Type': dataMatch[1],
+        'Cache-Control': 'private, no-store',
+        'X-Content-Type-Options': 'nosniff',
+      },
+    });
   }
 
   // Forgot Password: Send OTP
@@ -2493,6 +2529,8 @@ async function handleApi(request: Request, env: Env, ctx?: ExecutionContext): Pr
       r2PublicBaseUrl: env.R2_PUBLIC_BASE_URL,
       hashPassword,
       verifyPassword,
+      signPrivateMediaToken: (userId: string, kind: 'player_photo' | 'aadhaar_photo', ttlSeconds = 300) =>
+        signJwt({ scope: 'private_media', userId, kind }, jwtSecret, ttlSeconds),
       verifyToken: (token: string) => verifyJwt<{ email: string; purpose: string }>(token, jwtSecret),
       sanitizeUser,
       allocateCkcId,

@@ -161,31 +161,37 @@ export const ckcService = {
 
   async refreshSession(): Promise<AuthSession | null> {
     const existing = ckcService.getSession();
-    try {
-      const data = await apiRequest<{
-        mode: 'live_backend';
-        token?: string;
-        user: AuthSession['user'];
-      }>('/api/auth/me');
-      const token = data.token || existing?.token || '';
-      if (!token) return null;
-      const updated: AuthSession = {
-        mode: 'live_backend',
-        token,
-        user: data.user,
-      };
-      safeWriteJson(STORAGE_KEYS.session, updated);
-      return updated;
-    } catch {
-      if (existing?.token) {
+    return cachedGet(
+      `auth:me:${existing?.token ? existing.token.slice(-12) : 'anon'}`,
+      async () => {
         try {
-          window.localStorage.removeItem(STORAGE_KEYS.session);
+          const data = await apiRequest<{
+            mode: 'live_backend';
+            token?: string;
+            user: AuthSession['user'];
+          }>('/api/auth/me');
+          const token = data.token || existing?.token || '';
+          if (!token) return null;
+          const updated: AuthSession = {
+            mode: 'live_backend',
+            token,
+            user: data.user,
+          };
+          safeWriteJson(STORAGE_KEYS.session, updated);
+          return updated;
         } catch {
-          // Ignore
+          if (existing?.token) {
+            try {
+              window.localStorage.removeItem(STORAGE_KEYS.session);
+            } catch {
+              // Ignore
+            }
+          }
+          return null;
         }
-      }
-      return null;
-    }
+      },
+      60_000
+    );
   },
 
   async registerAccount(params: RegisterAccountPayload): Promise<AuthSession> {

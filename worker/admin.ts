@@ -48,6 +48,7 @@ export interface AdminContext {
   r2PublicBaseUrl?: string;
   hashPassword: (pw: string) => string;
   verifyPassword: (pw: string, hash: string) => boolean;
+  signPrivateMediaToken?: (userId: string, kind: 'player_photo' | 'aadhaar_photo', ttlSeconds?: number) => string;
   verifyToken: (token: string) => { email: string; purpose: string } | null;
   sanitizeUser: (row: Record<string, unknown>) => Record<string, unknown>;
   allocateCkcId: (sb: SupabaseClient, year?: number) => Promise<string>;
@@ -323,6 +324,24 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
   }
 
   // 2. PLAYERS
+  if (path.startsWith('/api/admin/uploads/') && path.endsWith('/signed-url') && method === 'GET') {
+    if (!hasPanelAccess(auth, 'players')) return json({ error: 'Permission denied.' }, 403);
+    const parts = path.replace('/api/admin/uploads/', '').replace('/signed-url', '').split('/');
+    const userId = decodeURIComponent(parts[0] ?? '');
+    const kind = parts[1] ?? '';
+    if (!userId || (kind !== 'player_photo' && kind !== 'aadhaar_photo')) {
+      return json({ error: 'Invalid upload request.' }, 400);
+    }
+    if (!ctx.signPrivateMediaToken) {
+      return json({ error: 'Signed media token generator unavailable.' }, 500);
+    }
+    const token = ctx.signPrivateMediaToken(userId, kind, 300);
+    return json({
+      signedUrl: `${url.origin}/api/media/private?token=${encodeURIComponent(token)}`,
+      expiresInSeconds: 300,
+    });
+  }
+
   if (path.startsWith('/api/admin/uploads/') && method === 'GET') {
     if (!hasPanelAccess(auth, 'players')) return json({ error: 'Permission denied.' }, 403);
     const parts = path.replace('/api/admin/uploads/', '').split('/');
@@ -1242,7 +1261,10 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
   if (path === '/api/admin/finance' && method === 'GET') {
     if (!hasPanelAccess(auth, 'finance')) return json({ error: 'Permission denied.' }, 403);
     const [regsRes, expRes, incRes, refRes] = await Promise.all([
-      sb.from('tournament_registrations').select('*').order('created_at', { ascending: false }),
+      sb
+        .from('tournament_registrations')
+        .select('id, tournament_id, category_id, category_name, player_name, email, ckc_player_id, entry_fee_inr, preferred_gateway, order_id, payment_id, payment_status, registration_status, refund_status, created_at')
+        .order('created_at', { ascending: false }),
       sb.from('expenses').select('*').order('expense_date', { ascending: false }),
       sb.from('finance_income').select('*').order('income_date', { ascending: false }),
       sb.from('refunds').select('*').order('created_at', { ascending: false }),

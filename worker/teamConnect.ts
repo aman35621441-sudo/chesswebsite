@@ -3,6 +3,7 @@ import { Buffer } from 'node:buffer';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { R2BucketLike } from './appReleases';
 import { dispatchSystemPush } from './pushNotifications';
+import { handleConnectV2Routes } from './connectV2';
 
 export interface ConnectAuthUser {
   sub: string;
@@ -305,6 +306,28 @@ export async function handleTeamConnectApi(params: {
   const staffCheck = await requireAuthorizedStaff(sb, auth);
   if (!staffCheck.ok) return staffCheck.response;
   const staff = staffCheck.user;
+
+  if (path.startsWith('/api/staff/connect/v2')) {
+    const v2Res = await handleConnectV2Routes({
+      request,
+      path,
+      method,
+      url,
+      sb,
+      staff: {
+        id: staff.id,
+        email: staff.email,
+        fullName: staff.fullName,
+        role: staff.role,
+        designation: staff.designation,
+        department: null,
+        ckcPlayerId: null,
+        panelPermissions: auth.panelPermissions ?? [],
+      },
+      r2Bucket,
+    });
+    if (v2Res) return v2Res;
+  }
 
   // 1. SERVE SECURE STAFF-ONLY ATTACHMENTS (/api/staff/connect/media/:id)
   if (path.startsWith('/api/staff/connect/media/') && method === 'GET') {

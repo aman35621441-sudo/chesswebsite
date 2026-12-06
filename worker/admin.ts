@@ -1261,7 +1261,7 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
 
     const { data: existingReg, error: existingErr } = await sb
       .from('tournament_registrations')
-      .select('id, player_name, category_name, entry_fee_inr, payment_status, payment_id, order_id, preferred_gateway, registration_status')
+      .select('id, tournament_id, player_name, category_name, entry_fee_inr, payment_status, payment_id, order_id, preferred_gateway, registration_status')
       .eq('id', id)
       .maybeSingle();
     if (existingErr) return json({ error: existingErr.message }, 400);
@@ -1270,6 +1270,7 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     let refundRecord: Record<string, unknown> | null = null;
     const regRow = existingReg as {
       id: string;
+      tournament_id?: string | null;
       player_name?: string;
       category_name?: string;
       entry_fee_inr?: number;
@@ -1327,15 +1328,14 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
       const { data: refIns } = await sb
         .from('refunds')
         .insert({
+          id: `ref_${crypto.randomUUID()}`,
           registration_id: id,
-          player_name: regRow.player_name ?? 'Player',
-          amount_inr: refundInr,
-          gateway: 'razorpay',
-          refund_id: rzpBody.id,
-          speed: 'normal',
-          status: rzpBody.status || 'processed',
-          reason: `Auto normal refund on registration rejection (${regRow.category_name ?? ''})`,
-          processed_by: auth.email,
+          tournament_id: regRow.tournament_id ?? null,
+          amount_inr: Math.max(1, refundInr),
+          reason: `Auto normal refund (${rzpBody.id}) on registration rejection (${regRow.category_name ?? ''})`,
+          status: rzpBody.status === 'processed' ? 'processed' : 'initiated',
+          processed_by: auth.sub,
+          created_at: new Date().toISOString(),
         })
         .select('*')
         .maybeSingle();
@@ -1343,7 +1343,7 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
         refund_id: rzpBody.id,
         speed: 'normal',
         amount_inr: refundInr,
-        status: rzpBody.status || 'processed',
+        status: rzpBody.status || 'initiated',
       };
     }
 
@@ -2961,7 +2961,7 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     const regId = decodeURIComponent(path.replace('/api/admin/registrations/', '').replace('/withdraw', ''));
     const { data: reg } = await sb.from('tournament_registrations').select('*').eq('id', regId).maybeSingle();
     if (!reg) return json({ error: 'Registration not found.' }, 404);
-    await sb.from('tournament_registrations').update({ registration_status: 'withdrawn' }).eq('id', regId);
+    await sb.from('tournament_registrations').update({ registration_status: 'cancelled', admin_notes: 'Withdrawn by Arbiter/Admin' }).eq('id', regId);
     await sb.from('tournament_pairings').delete().or(`white_registration_id.eq.${regId},black_registration_id.eq.${regId}`).eq('result', 'pending');
     await writeAudit(sb, auth, 'registration.withdraw', 'tournament_registrations', regId, `Withdrew registration ${regId} (account & history preserved)`);
     return json({ ok: true, registrationId: regId, status: 'withdrawn' });

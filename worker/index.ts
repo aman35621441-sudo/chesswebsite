@@ -1386,7 +1386,7 @@ async function handleApi(request: Request, env: Env, ctx?: ExecutionContext): Pr
         if (ordData.status === 'paid') {
           await sb
             .from('tournament_registrations')
-            .update({ payment_status: 'paid_verified', registration_status: 'confirmed', preferred_gateway: 'razorpay' })
+            .update({ payment_status: 'paid_verified', registration_status: 'approved', preferred_gateway: 'razorpay' })
             .eq('id', r.id);
           return json({ alreadyPaid: true, reconciled: true, order_id: existingOrderId });
         }
@@ -1467,7 +1467,7 @@ async function handleApi(request: Request, env: Env, ctx?: ExecutionContext): Pr
           .from('tournament_registrations')
           .update({
             payment_status: 'paid_verified',
-            registration_status: 'confirmed',
+            registration_status: 'approved',
             ...(paymentId ? { payment_id: paymentId } : {}),
             preferred_gateway: 'razorpay',
           })
@@ -1475,7 +1475,7 @@ async function handleApi(request: Request, env: Env, ctx?: ExecutionContext): Pr
       } else if (event === 'payment.failed') {
         await sb
           .from('tournament_registrations')
-          .update({ payment_status: 'payment_failed' })
+          .update({ payment_status: 'failed' })
           .eq('order_id', orderId)
           .neq('payment_status', 'paid_verified');
       } else if (event === 'refund.processed') {
@@ -1748,7 +1748,7 @@ async function handleApi(request: Request, env: Env, ctx?: ExecutionContext): Pr
           payment_id: paymentId,
           payment_status: 'paid_verified',
           verified_at: verifiedAt,
-          registration_status: 'confirmed',
+          registration_status: 'approved',
           verification_mode: 'gateway_signature_verified',
           preferred_gateway: 'razorpay',
         })
@@ -1767,13 +1767,13 @@ async function handleApi(request: Request, env: Env, ctx?: ExecutionContext): Pr
       const tourneyId = String(updatedReg.tournament_id || 'mind-masters-open-s2');
       const { data: tRow } = await sb
         .from('tournaments')
-        .select('title, venue, start_date_label, reporting_time')
+        .select('title, venue, start_date_label, format_summary')
         .or(`id.eq.${tourneyId},slug.eq.${tourneyId}`)
         .maybeSingle();
-      const tInfo = (tRow as { title?: string; venue?: string; start_date_label?: string; reporting_time?: string } | null) ?? {};
+      const tInfo = (tRow as { title?: string; venue?: string; start_date_label?: string; format_summary?: string } | null) ?? {};
       const tourneyTitle = tInfo.title || 'Mind Masters Open Chess Tournament — Season 2';
       const venue = tInfo.venue || 'A.K. College, Shikohabad — Multi Purpose Hall';
-      const reportingTime = tInfo.reporting_time || '09:00 AM IST (Player Reporting & Verification)';
+      const reportingTime = '09:00 AM IST (Player Reporting & Verification)';
       const categoryName = String(updatedReg.category_name || '');
       const playerName = String(updatedReg.player_name || 'Player');
       const feeInr = Number(updatedReg.entry_fee_inr ?? 0);

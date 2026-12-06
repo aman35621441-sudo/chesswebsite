@@ -377,12 +377,12 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-start sm:items-center justify-center overflow-y-auto bg-black/70 p-3 sm:p-4 backdrop-blur-md"
       role="dialog"
       aria-modal="true"
       aria-labelledby="tournament-reg-title"
     >
-      <div className="liquid-glass-modal relative my-8 w-full max-w-lg rounded-3xl p-6 text-white shadow-2xl">
+      <div className="liquid-glass-modal relative my-3 sm:my-6 w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-2xl sm:rounded-3xl p-4 sm:p-6 text-white shadow-2xl">
         <button
           type="button"
           onClick={handleCloseModal}
@@ -604,7 +604,7 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
               <label className="block text-xs font-semibold text-zinc-200">
                 Select Category
               </label>
-              <div className="mt-1.5 grid grid-cols-2 gap-2">
+              <div className="mt-1.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
                 {tournament.categories.map((cat) => {
                   const active = cat.id === selectedCategory.id;
                   const closed = cat.registrationOpen === false;
@@ -635,7 +635,7 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
               </div>
             </div>
 
-            <div ref={detailsSectionRef} className="grid grid-cols-1 gap-3">
+            <div ref={detailsSectionRef} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-zinc-200">
                   Player Full Name *
@@ -668,9 +668,6 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
                   className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2 text-sm"
                 />
               </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-zinc-200">
                   Phone / WhatsApp *
@@ -705,88 +702,90 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
               </div>
             </div>
 
-            <div ref={paymentSectionRef}>
-              <label className="block text-xs font-semibold text-zinc-200">
-                Payment Method / Gateway Preference
-              </label>
-              <select
-                value={preferredGateway}
-                onChange={(e) => {
-                  hasDirtyEditsRef.current = true;
-                  setStep('payment');
-                  setPreferredGateway(e.target.value as PaymentGatewayId);
-                }}
-                className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2 text-xs"
-              >
-                {SUPPORTED_PAYMENT_GATEWAYS.map((gw) => (
-                  <option
-                    key={gw.id}
-                    value={gw.id}
-                    className="bg-zinc-950 text-white"
-                  >
-                    {gw.name} — {gw.note}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-zinc-200">
-                Promo / Discount Coupon (Optional)
-              </label>
-              <div className="mt-1 flex gap-2">
-                <input
-                  type="text"
-                  value={couponCode}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div ref={paymentSectionRef}>
+                <label className="block text-xs font-semibold text-zinc-200">
+                  Payment Method / Gateway Preference
+                </label>
+                <select
+                  value={preferredGateway}
                   onChange={(e) => {
                     hasDirtyEditsRef.current = true;
                     setStep('payment');
-                    setCouponCode(e.target.value.toUpperCase());
-                    setCouponDiscount(0);
-                    setCouponMessage('');
+                    setPreferredGateway(e.target.value as PaymentGatewayId);
                   }}
-                  placeholder="Enter coupon code"
-                  className="liquid-glass-input flex-1 rounded-xl px-3 py-2 font-mono-id text-xs uppercase"
-                />
-                <button
-                  type="button"
-                  disabled={applyingCoupon || !couponCode.trim()}
-                  onClick={async () => {
-                    setApplyingCoupon(true);
-                    setCouponMessage('');
-                    try {
-                      const res = await ckcService.validateTournamentCoupon({
-                        code: couponCode.trim(),
-                        tournamentId: tournament.id,
-                        entryFeeInr: selectedCategory.entryFeeInr,
-                      });
-                      setCouponDiscount(res.discountInr);
-                      setCouponMessage(
-                        `Applied! Saved ₹${res.discountInr} • Final Fee: ₹${res.finalFeeInr}`
-                      );
-                    } catch (err) {
-                      setCouponDiscount(0);
-                      setCouponMessage(
-                        err instanceof Error ? err.message : 'Invalid coupon code.'
-                      );
-                    } finally {
-                      setApplyingCoupon(false);
-                    }
-                  }}
-                  className="rounded-xl border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold text-white hover:bg-white/20 disabled:opacity-50"
+                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2 text-xs"
                 >
-                  {applyingCoupon ? '...' : 'Apply'}
-                </button>
+                  {SUPPORTED_PAYMENT_GATEWAYS.map((gw) => (
+                    <option
+                      key={gw.id}
+                      value={gw.id}
+                      className="bg-zinc-950 text-white"
+                    >
+                      {gw.name} — {gw.note}
+                    </option>
+                  ))}
+                </select>
               </div>
-              {couponMessage && (
-                <p
-                  className={`mt-1 text-[11px] ${
-                    couponDiscount > 0 ? 'text-emerald-300' : 'text-amber-300'
-                  }`}
-                >
-                  {couponMessage}
-                </p>
-              )}
+
+              <div>
+                <label className="block text-xs font-semibold text-zinc-200">
+                  Promo / Discount Coupon (Optional)
+                </label>
+                <div className="mt-1 flex gap-2">
+                  <input
+                    type="text"
+                    value={couponCode}
+                    onChange={(e) => {
+                      hasDirtyEditsRef.current = true;
+                      setStep('payment');
+                      setCouponCode(e.target.value.toUpperCase());
+                      setCouponDiscount(0);
+                      setCouponMessage('');
+                    }}
+                    placeholder="Enter coupon code"
+                    className="liquid-glass-input min-w-0 flex-1 rounded-xl px-3 py-2 font-mono-id text-xs uppercase"
+                  />
+                  <button
+                    type="button"
+                    disabled={applyingCoupon || !couponCode.trim()}
+                    onClick={async () => {
+                      setApplyingCoupon(true);
+                      setCouponMessage('');
+                      try {
+                        const res = await ckcService.validateTournamentCoupon({
+                          code: couponCode.trim(),
+                          tournamentId: tournament.id,
+                          entryFeeInr: selectedCategory.entryFeeInr,
+                        });
+                        setCouponDiscount(res.discountInr);
+                        setCouponMessage(
+                          `Applied! Saved ₹${res.discountInr} • Final Fee: ₹${res.finalFeeInr}`
+                        );
+                      } catch (err) {
+                        setCouponDiscount(0);
+                        setCouponMessage(
+                          err instanceof Error ? err.message : 'Invalid coupon code.'
+                        );
+                      } finally {
+                        setApplyingCoupon(false);
+                      }
+                    }}
+                    className="shrink-0 rounded-xl border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold text-white hover:bg-white/20 disabled:opacity-50"
+                  >
+                    {applyingCoupon ? '...' : 'Apply'}
+                  </button>
+                </div>
+                {couponMessage && (
+                  <p
+                    className={`mt-1 text-[11px] ${
+                      couponDiscount > 0 ? 'text-emerald-300' : 'text-amber-300'
+                    }`}
+                  >
+                    {couponMessage}
+                  </p>
+                )}
+              </div>
             </div>
 
             {error && <p className="text-xs font-medium text-rose-400">{error}</p>}

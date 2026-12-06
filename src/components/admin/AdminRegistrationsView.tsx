@@ -736,15 +736,18 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
                         <button
                           type="button"
                           onClick={() => {
-                            if (
-                              window.confirm(
-                                `Reject registration for ${r.player_name}?`
-                              )
-                            ) {
+                            const isPaidRzp =
+                              r.payment_status === 'paid_verified' && r.preferred_gateway === 'razorpay';
+                            const msg = isPaidRzp
+                              ? `Reject registration for ${r.player_name} and issue automatic normal Razorpay refund (₹${r.entry_fee_inr})?`
+                              : `Reject registration for ${r.player_name}?`;
+                            if (window.confirm(msg)) {
                               void handlePatchRegistration(
                                 r.id,
                                 { registrationStatus: 'rejected' },
-                                `Rejected registration for ${r.player_name}.`
+                                isPaidRzp
+                                  ? `Rejected ${r.player_name} and initiated normal Razorpay refund.`
+                                  : `Rejected registration for ${r.player_name}.`
                               );
                             }
                           }}
@@ -756,11 +759,15 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
                       )}
                       <button
                         type="button"
-                        disabled={deletingId === r.id}
+                        disabled={deletingId === r.id || rs !== 'rejected'}
                         onClick={() => void handleDeleteRegistration(r)}
-                        title="Delete Registration"
+                        title={
+                          rs !== 'rejected'
+                            ? 'Reject registration first to enable delete'
+                            : 'Delete Registration'
+                        }
                         aria-label={`Delete registration for ${r.player_name}`}
-                        className="rounded-lg border border-red-500/40 bg-red-500/15 p-1.5 text-red-300 hover:bg-red-500/25 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="rounded-lg border border-red-500/40 bg-red-500/15 p-1.5 text-red-300 hover:bg-red-500/25 disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>

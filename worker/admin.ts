@@ -1258,6 +1258,95 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     }
     if (b.attendanceStatus !== undefined) updates.attendance_status = b.attendanceStatus;
     if (b.adminNotes !== undefined) updates.admin_notes = b.adminNotes;
+
+    const { data: existingReg, error: existingErr } = await sb
+      .from('tournament_registrations')
+      .select('id, player_name, category_name, entry_fee_inr, payment_status, payment_id, order_id, preferred_gateway, registration_status')
+      .eq('id', id)
+      .maybeSingle();
+    if (existingErr) return json({ error: existingErr.message }, 400);
+    if (!existingReg) return json({ error: 'Registration not found.' }, 404);
+
+    let refundRecord: Record<string, unknown> | null = null;
+    const regRow = existingReg as {
+      id: string;
+      player_name?: string;
+      category_name?: string;
+      entry_fee_inr?: number;
+      payment_status?: string;
+      payment_id?: string | null;
+      preferred_gateway?: string;
+    };
+
+    if (
+      updates.registration_status === 'rejected' &&
+      regRow.payment_status === 'paid_verified' &&
+      regRow.payment_id &&
+      String(regRow.payment_id).startsWith('pay_')
+    ) {
+      const keyId = env.RAZORPAY_KEY_ID?.trim();
+      const keySecret = env.RAZORPAY_KEY_SECRET?.trim();
+      if (!keyId || !keySecret) {
+        return json({ error: 'Razorpay credentials are not configured on server to issue refund.' }, 500);
+      }
+      const rzpAuth = `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString('base64')}`;
+      const rzpRes = await fetch(
+        `https://api.razorpay.com/v1/payments/${encodeURIComponent(String(regRow.payment_id))}/refund`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: rzpAuth,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            speed: 'normal',
+            notes: {
+              registration_id: id,
+              reason: 'Registration rejected by CKC Admin',
+            },
+          }),
+        }
+      );
+      const rzpBody = (await rzpRes.json().catch(() => ({}))) as {
+        id?: string;
+        status?: string;
+        amount?: number;
+        error?: { description?: string };
+      };
+      if (!rzpRes.ok || !rzpBody.id) {
+        return json(
+          {
+            error: `Razorpay normal refund failed: ${rzpBody.error?.description || rzpRes.statusText}`,
+          },
+          400
+        );
+      }
+
+      updates.payment_status = 'refunded';
+      const refundInr = rzpBody.amount ? Math.round(rzpBody.amount / 100) : Number(regRow.entry_fee_inr ?? 0);
+      const { data: refIns } = await sb
+        .from('refunds')
+        .insert({
+          registration_id: id,
+          player_name: regRow.player_name ?? 'Player',
+          amount_inr: refundInr,
+          gateway: 'razorpay',
+          refund_id: rzpBody.id,
+          speed: 'normal',
+          status: rzpBody.status || 'processed',
+          reason: `Auto normal refund on registration rejection (${regRow.category_name ?? ''})`,
+          processed_by: auth.email,
+        })
+        .select('*')
+        .maybeSingle();
+      refundRecord = (refIns as Record<string, unknown> | null) ?? {
+        refund_id: rzpBody.id,
+        speed: 'normal',
+        amount_inr: refundInr,
+        status: rzpBody.status || 'processed',
+      };
+    }
+
     const { error } = await sb.from('tournament_registrations').update(updates).eq('id', id);
     if (error) return json({ error: error.message }, 400);
     await writeAudit(
@@ -1266,9 +1355,9 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
       'registration.updated',
       'tournament_registration',
       id,
-      `Updated registration ${id}: ${JSON.stringify(updates).slice(0, 180)}`
+      `Updated registration ${id}: ${JSON.stringify(updates).slice(0, 180)}${refundRecord ? ` [Normal Refund ${String(refundRecord.refund_id ?? '')}]` : ''}`
     );
-    return json({ ok: true });
+    return json({ ok: true, refund: refundRecord });
   }
 
   if (path.startsWith('/api/admin/registrations/') && method === 'DELETE') {
@@ -1279,11 +1368,21 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
 
     const { data: existing, error: fetchErr } = await sb
       .from('tournament_registrations')
-      .select('id, player_name, email, ckc_player_id, tournament_id, category_name, payment_status')
+      .select('id, player_name, email, ckc_player_id, tournament_id, category_name, payment_status, registration_status')
       .eq('id', id)
       .maybeSingle();
     if (fetchErr) return json({ error: fetchErr.message }, 400);
     if (!existing) return json({ error: 'Registration not found.' }, 404);
+
+    if (String((existing as { registration_status?: string }).registration_status || '').toLowerCase() !== 'rejected') {
+      return json(
+        {
+          error:
+            'Reject the registration first before deleting it (paid Razorpay entries are automatically refunded via normal refund on rejection).',
+        },
+        400
+      );
+    }
 
     const { data: pairings, error: pairingErr } = await sb
       .from('tournament_pairings')

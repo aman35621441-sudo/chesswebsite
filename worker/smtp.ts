@@ -7,12 +7,19 @@ export interface WorkerSmtpConfig {
   pass: string;
 }
 
+export interface WorkerMailAttachment {
+  filename: string;
+  contentType: string;
+  content: string;
+}
+
 export interface WorkerMailMessage {
   to: string;
   replyTo?: string;
   subject: string;
   text: string;
   html?: string;
+  attachments?: WorkerMailAttachment[];
 }
 
 export interface WorkerMailResult {
@@ -95,19 +102,66 @@ export async function sendZohoSmtpWorker(
     await sendCmd('DATA', [354]);
 
     const boundary = `ckc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const altBoundary = `ckc_alt_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const attachments = msg.attachments ?? [];
+    const hasAttachments = attachments.length > 0;
     const mimeParts = [
       `From: "Chess Knight Club" <${config.user}>`,
       `To: <${msg.to}>`,
       `Reply-To: <${msg.replyTo || config.user}>`,
       `Subject: =?UTF-8?B?${toBase64Utf8(msg.subject)}?=`,
       'MIME-Version: 1.0',
-      msg.html
-        ? `Content-Type: multipart/alternative; boundary="${boundary}"`
-        : 'Content-Type: text/plain; charset="UTF-8"',
+      hasAttachments
+        ? `Content-Type: multipart/mixed; boundary="${boundary}"`
+        : msg.html
+          ? `Content-Type: multipart/alternative; boundary="${boundary}"`
+          : 'Content-Type: text/plain; charset="UTF-8"',
       '',
     ];
 
-    if (msg.html) {
+    if (hasAttachments) {
+      if (msg.html) {
+        mimeParts.push(
+          `--${boundary}`,
+          `Content-Type: multipart/alternative; boundary="${altBoundary}"`,
+          '',
+          `--${altBoundary}`,
+          'Content-Type: text/plain; charset="UTF-8"',
+          'Content-Transfer-Encoding: base64',
+          '',
+          toBase64Utf8(msg.text),
+          '',
+          `--${altBoundary}`,
+          'Content-Type: text/html; charset="UTF-8"',
+          'Content-Transfer-Encoding: base64',
+          '',
+          toBase64Utf8(msg.html),
+          '',
+          `--${altBoundary}--`
+        );
+      } else {
+        mimeParts.push(
+          `--${boundary}`,
+          'Content-Type: text/plain; charset="UTF-8"',
+          'Content-Transfer-Encoding: base64',
+          '',
+          toBase64Utf8(msg.text)
+        );
+      }
+
+      for (const att of attachments) {
+        mimeParts.push(
+          '',
+          `--${boundary}`,
+          `Content-Type: ${att.contentType}; name="${att.filename}"`,
+          `Content-Disposition: attachment; filename="${att.filename}"`,
+          'Content-Transfer-Encoding: base64',
+          '',
+          toBase64Utf8(att.content)
+        );
+      }
+      mimeParts.push('', `--${boundary}--`);
+    } else if (msg.html) {
       mimeParts.push(
         `--${boundary}`,
         'Content-Type: text/plain; charset="UTF-8"',

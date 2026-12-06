@@ -1488,6 +1488,16 @@ async function handleApi(request: Request, env: Env, ctx?: ExecutionContext): Pr
     return json({ ok: true, event, orderId: orderId || null });
   }
 
+  function buildBrandedReceiptHtml(r: Record<string, unknown>) {
+    const year = new Date(String(r.created_at ?? Date.now())).getFullYear();
+    const receiptNo = `CKC-RCPT-${year}-${String(r.id).slice(-6).toUpperCase()}`;
+    const feePaid = Number(r.entry_fee_inr ?? 0);
+    const discountInr = Number(r.discount_inr ?? 0);
+    const originalFee = feePaid + discountInr;
+    const html = `<!doctype html><html><head><meta charset="utf-8"/><title>${receiptNo}</title><style>body{font-family:Inter,system-ui,sans-serif;background:#F5F7F9;padding:32px;color:#171717}.sheet{max-width:680px;margin:0 auto;background:#fff;border:1px solid #E5E7EB;border-top:5px solid #C8A45D;border-radius:16px;padding:32px}.head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #EEE;padding-bottom:18px}.brand{display:flex;align-items:center;gap:12px}.brand img{width:46px;height:46px;border-radius:10px;object-fit:cover}.title{font-size:20px;font-weight:800}.sub{font-size:12px;color:#6B7280}.badge{background:#E5F8EE;color:#059669;padding:5px 12px;border-radius:999px;font-size:11px;font-weight:800;text-transform:uppercase}table{width:100%;border-collapse:collapse;margin-top:20px;font-size:13px}td{padding:10px 6px;border-bottom:1px solid #F3F4F6}td.lbl{color:#6B7280;width:42%;font-weight:600}.total{font-size:20px;font-weight:800;color:#171717}.foot{margin-top:24px;display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#6B7280}@media print{.noprint{display:none}body{background:#fff;padding:0}}</style></head><body><div class="sheet"><div class="head"><div class="brand"><img src="https://www.chessknightclub.in/images/ckc-logo.jpg" alt="CKC"/><div><div class="title">Chess Knight Club</div><div class="sub">Official Registration &amp; Payment Receipt • business@chessknightclub.in</div></div></div><div style="text-align:right"><span class="badge">${String(r.payment_status ?? 'pending')}</span><div class="sub" style="margin-top:6px">${receiptNo}</div></div></div><table><tr><td class="lbl">Issue Date</td><td>${new Date(String(r.created_at ?? Date.now())).toLocaleString('en-IN')}</td></tr><tr><td class="lbl">Player Name</td><td>${String(r.player_name ?? '')}</td></tr><tr><td class="lbl">CKC Player ID</td><td>${String(r.ckc_player_id ?? 'Guest / Pending')}</td></tr><tr><td class="lbl">Registration ID</td><td>${String(r.id)}</td></tr><tr><td class="lbl">Tournament &amp; Category</td><td>${String(r.tournament_id)} — ${String(r.category_name)}</td></tr><tr><td class="lbl">Finance / Gateway Account</td><td>Ankit (Chess Knight Club Finance)</td></tr><tr><td class="lbl">Original Entry Fee</td><td>INR ${originalFee.toLocaleString('en-IN')}</td></tr><tr><td class="lbl">Coupon Discount${r.coupon_code ? ` (${String(r.coupon_code)})` : ''}</td><td>- INR ${discountInr.toLocaleString('en-IN')}</td></tr><tr><td class="lbl">Razorpay Order / Payment ID</td><td>${String(r.order_id ?? '—')} / ${String(r.payment_id ?? 'Pending')}</td></tr><tr><td class="lbl">Final Amount Paid</td><td class="total">INR ${feePaid.toLocaleString('en-IN')}</td></tr></table><div class="foot"><span>Tax Notice: Non-GST Club Event Entry Receipt</span><button class="noprint" onclick="window.print()" style="padding:8px 16px;background:#171717;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer">Print / Save PDF</button></div></div></body></html>`;
+    return { receiptNo, html };
+  }
+
   // Authenticated Branded CKC Receipt Endpoint (Req 12 & Req 19 — Never exposed unauthenticated)
   if ((path.startsWith('/api/payments/receipt/') || path.startsWith('/api/admin/registrations/') && path.endsWith('/receipt')) && method === 'GET') {
     const auth = await getAuthUser(request, env);
@@ -1510,12 +1520,7 @@ async function handleApi(request: Request, env: Env, ctx?: ExecutionContext): Pr
     if (!isAdminOrStaff && !isOwner) {
       return json({ error: 'Not authorized to access this private receipt.' }, 403);
     }
-    const year = new Date(String(r.created_at ?? Date.now())).getFullYear();
-    const receiptNo = `CKC-RCPT-${year}-${String(r.id).slice(-6).toUpperCase()}`;
-    const feePaid = Number(r.entry_fee_inr ?? 0);
-    const discountInr = Number(r.discount_inr ?? 0);
-    const originalFee = feePaid + discountInr;
-    const html = `<!doctype html><html><head><meta charset="utf-8"/><title>${receiptNo}</title><style>body{font-family:Inter,system-ui,sans-serif;background:#F5F7F9;padding:32px;color:#171717}.sheet{max-width:680px;margin:0 auto;background:#fff;border:1px solid #E5E7EB;border-top:5px solid #C8A45D;border-radius:16px;padding:32px}.head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #EEE;padding-bottom:18px}.brand{display:flex;align-items:center;gap:12px}.brand img{width:46px;height:46px;border-radius:10px;object-fit:cover}.title{font-size:20px;font-weight:800}.sub{font-size:12px;color:#6B7280}.badge{background:#E5F8EE;color:#059669;padding:5px 12px;border-radius:999px;font-size:11px;font-weight:800;text-transform:uppercase}table{width:100%;border-collapse:collapse;margin-top:20px;font-size:13px}td{padding:10px 6px;border-bottom:1px solid #F3F4F6}td.lbl{color:#6B7280;width:42%;font-weight:600}.total{font-size:20px;font-weight:800;color:#171717}.foot{margin-top:24px;display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#6B7280}@media print{.noprint{display:none}body{background:#fff;padding:0}}</style></head><body><div class="sheet"><div class="head"><div class="brand"><img src="https://www.chessknightclub.in/images/ckc-logo.jpg" alt="CKC"/><div><div class="title">Chess Knight Club</div><div class="sub">Official Registration &amp; Payment Receipt • business@chessknightclub.in</div></div></div><div style="text-align:right"><span class="badge">${String(r.payment_status ?? 'pending')}</span><div class="sub" style="margin-top:6px">${receiptNo}</div></div></div><table><tr><td class="lbl">Issue Date</td><td>${new Date(String(r.created_at ?? Date.now())).toLocaleString('en-IN')}</td></tr><tr><td class="lbl">Player Name</td><td>${String(r.player_name ?? '')}</td></tr><tr><td class="lbl">CKC Player ID</td><td>${String(r.ckc_player_id ?? 'Guest / Pending')}</td></tr><tr><td class="lbl">Registration ID</td><td>${String(r.id)}</td></tr><tr><td class="lbl">Tournament &amp; Category</td><td>${String(r.tournament_id)} — ${String(r.category_name)}</td></tr><tr><td class="lbl">Original Entry Fee</td><td>INR ${originalFee.toLocaleString('en-IN')}</td></tr><tr><td class="lbl">Coupon Discount${r.coupon_code ? ` (${String(r.coupon_code)})` : ''}</td><td>- INR ${discountInr.toLocaleString('en-IN')}</td></tr><tr><td class="lbl">Razorpay Order / Payment ID</td><td>${String(r.order_id ?? '—')} / ${String(r.payment_id ?? 'Pending')}</td></tr><tr><td class="lbl">Final Amount Paid</td><td class="total">INR ${feePaid.toLocaleString('en-IN')}</td></tr></table><div class="foot"><span>Tax Notice: Non-GST Club Event Entry Receipt</span><button class="noprint" onclick="window.print()" style="padding:8px 16px;background:#171717;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer">Print / Save PDF</button></div></div></body></html>`;
+    const { receiptNo, html } = buildBrandedReceiptHtml(r);
     if (url.searchParams.get('format') === 'html') {
       return new Response(html, {
         status: 200,
@@ -1700,17 +1705,129 @@ async function handleApi(request: Request, env: Env, ctx?: ExecutionContext): Pr
       return json({ verified: false, error: 'Invalid RAZORPAY payment signature.' }, 400);
     }
 
+    const keyId = env.RAZORPAY_KEY_ID?.trim();
+    if (keyId) {
+      const rzpAuth = `Basic ${Buffer.from(`${keyId}:${secret}`).toString('base64')}`;
+      const rzpRes = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`, {
+        headers: { Authorization: rzpAuth },
+      }).catch(() => null);
+      if (rzpRes && rzpRes.ok) {
+        const rzpPay = (await rzpRes.json().catch(() => ({}))) as {
+          status?: string;
+          amount?: number;
+          currency?: string;
+        };
+        if (rzpPay.status === 'authorized' && rzpPay.amount) {
+          await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}/capture`, {
+            method: 'POST',
+            headers: {
+              Authorization: rzpAuth,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              amount: rzpPay.amount,
+              currency: rzpPay.currency || 'INR',
+            }),
+          }).catch(() => undefined);
+        } else if (rzpPay.status && rzpPay.status !== 'captured') {
+          return json(
+            { verified: false, error: `Payment status is "${rzpPay.status}". Payment not successful, please retry.` },
+            400
+          );
+        }
+      }
+    }
+
+    const verifiedAt = new Date().toISOString();
+    let updatedReg: Record<string, unknown> | null = null;
     if (registrationId) {
-      await sb
+      const { data: upData, error: upErr } = await sb
         .from('tournament_registrations')
         .update({
           order_id: orderId,
           payment_id: paymentId,
           payment_status: 'paid_verified',
+          verified_at: verifiedAt,
           registration_status: 'confirmed',
+          verification_mode: 'gateway_signature_verified',
           preferred_gateway: 'razorpay',
         })
-        .eq('id', registrationId);
+        .eq('id', registrationId)
+        .select('*')
+        .maybeSingle();
+      if (upErr) return json({ error: upErr.message }, 400);
+      updatedReg = (upData as Record<string, unknown> | null) ?? null;
+    }
+
+    let receiptNo: string | null = null;
+    let emailSent = false;
+    if (updatedReg && typeof updatedReg.email === 'string' && updatedReg.email.includes('@')) {
+      const { receiptNo: rNo, html: receiptHtml } = buildBrandedReceiptHtml(updatedReg);
+      receiptNo = rNo;
+      const tourneyId = String(updatedReg.tournament_id || 'mind-masters-open-s2');
+      const { data: tRow } = await sb
+        .from('tournaments')
+        .select('title, venue, start_date_label, reporting_time')
+        .or(`id.eq.${tourneyId},slug.eq.${tourneyId}`)
+        .maybeSingle();
+      const tInfo = (tRow as { title?: string; venue?: string; start_date_label?: string; reporting_time?: string } | null) ?? {};
+      const tourneyTitle = tInfo.title || 'Mind Masters Open Chess Tournament — Season 2';
+      const venue = tInfo.venue || 'A.K. College, Shikohabad — Multi Purpose Hall';
+      const reportingTime = tInfo.reporting_time || '09:00 AM IST (Player Reporting & Verification)';
+      const categoryName = String(updatedReg.category_name || '');
+      const playerName = String(updatedReg.player_name || 'Player');
+      const feeInr = Number(updatedReg.entry_fee_inr ?? 0);
+
+      const textBody = [
+        `Dear ${playerName},`,
+        '',
+        `Your payment is complete and your registration is CONFIRMED for ${tourneyTitle}.`,
+        '',
+        `Category: ${categoryName}`,
+        `Reporting Time: ${reportingTime}`,
+        `Venue: ${venue}`,
+        `Registration ID: ${registrationId}`,
+        `Receipt Number: ${receiptNo}`,
+        `Order ID: ${orderId}`,
+        `Payment ID: ${paymentId}`,
+        `Amount Paid: INR ${feeInr.toLocaleString('en-IN')}`,
+        `Finance / Gateway Account: Ankit (Chess Knight Club Finance)`,
+        '',
+        'Your official payment receipt is attached to this email.',
+        'Please bring your Event Pass / CKC Player ID and report on time.',
+        '',
+        'Chess Knight Club • https://www.chessknightclub.in',
+      ].join('\n');
+
+      const htmlBody = `<div style="font-family:Inter,system-ui,sans-serif;max-width:600px;margin:0 auto;padding:24px;color:#111827;background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;">
+        <h2 style="margin:0 0 8px;color:#6D4AFF;">Registration Confirmed &amp; Payment Verified</h2>
+        <p style="margin:0 0 16px;font-size:14px;color:#374151;">Dear <strong>${playerName}</strong>, your entry fee payment has been verified and your seat is confirmed.</p>
+        <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px;">
+          <tr><td style="padding:8px 0;color:#6B7280;border-bottom:1px solid #F3F4F6;">Tournament</td><td style="padding:8px 0;font-weight:600;border-bottom:1px solid #F3F4F6;">${tourneyTitle}</td></tr>
+          <tr><td style="padding:8px 0;color:#6B7280;border-bottom:1px solid #F3F4F6;">Category</td><td style="padding:8px 0;font-weight:600;border-bottom:1px solid #F3F4F6;">${categoryName}</td></tr>
+          <tr><td style="padding:8px 0;color:#6B7280;border-bottom:1px solid #F3F4F6;">Reporting Time</td><td style="padding:8px 0;font-weight:600;border-bottom:1px solid #F3F4F6;">${reportingTime}</td></tr>
+          <tr><td style="padding:8px 0;color:#6B7280;border-bottom:1px solid #F3F4F6;">Venue</td><td style="padding:8px 0;font-weight:600;border-bottom:1px solid #F3F4F6;">${venue}</td></tr>
+          <tr><td style="padding:8px 0;color:#6B7280;border-bottom:1px solid #F3F4F6;">Receipt / Payment ID</td><td style="padding:8px 0;font-family:monospace;border-bottom:1px solid #F3F4F6;">${receiptNo} • ${paymentId}</td></tr>
+          <tr><td style="padding:8px 0;color:#6B7280;border-bottom:1px solid #F3F4F6;">Finance Account</td><td style="padding:8px 0;font-weight:600;border-bottom:1px solid #F3F4F6;">Ankit (Chess Knight Club Finance)</td></tr>
+          <tr><td style="padding:8px 0;color:#6B7280;">Amount Paid</td><td style="padding:8px 0;font-weight:700;color:#059669;">INR ${feeInr.toLocaleString('en-IN')}</td></tr>
+        </table>
+        <p style="font-size:13px;color:#374151;margin:0;">Your official payment receipt (<strong>${receiptNo}.html</strong>) is attached to this email.</p>
+      </div>`;
+
+      const mailRes = await sendZohoSmtpWorker(getSmtpConfig(env), {
+        to: updatedReg.email,
+        subject: `[Chess Knight Club] Registration Confirmed & Receipt (${receiptNo}) — ${categoryName}`,
+        text: textBody,
+        html: htmlBody,
+        attachments: [
+          {
+            filename: `${receiptNo}.html`,
+            contentType: 'text/html; charset=utf-8',
+            content: receiptHtml,
+          },
+        ],
+      }).catch(() => ({ sent: false }));
+      emailSent = Boolean(mailRes?.sent);
     }
 
     if (path === '/api/verify-payment') {
@@ -1720,55 +1837,27 @@ async function handleApi(request: Request, env: Env, ctx?: ExecutionContext): Pr
         order_id: orderId,
         payment_id: paymentId,
         registrationId: registrationId || null,
+        paymentStatus: 'paid_verified',
+        receiptNo,
+        emailSent,
+        verifiedAt,
       });
     }
 
     if (!registrationId) {
       return json({ error: 'registrationId is required for /api/payments/verify.' }, 400);
     }
-
-    const { data: reg } = await sb
-      .from('tournament_registrations')
-      .select('*')
-      .eq('id', registrationId)
-      .maybeSingle();
-    if (!reg) {
+    if (!updatedReg) {
       return json({ error: 'Matching registration not found.' }, 404);
     }
-    const rRow = reg as {
-      id: string;
-      preferred_gateway: string;
-      player_name: string;
-      email: string;
-      category_name: string;
-      entry_fee_inr: number;
-    };
-    const gateway = 'razorpay';
-
-    const verifiedAt = new Date().toISOString();
-    const { error } = await sb
-      .from('tournament_registrations')
-      .update({
-        payment_status: 'paid_verified',
-        payment_id: paymentId,
-        verified_at: verifiedAt,
-        registration_status: 'confirmed',
-        verification_mode: 'gateway_signature_verified',
-      })
-      .eq('id', registrationId);
-    if (error) return json({ error: error.message }, 400);
-
-    await sendZohoSmtpWorker(getSmtpConfig(env), {
-      to: rRow.email,
-      subject: `[Chess Knight Club] Payment Verified — ${rRow.category_name}`,
-      text: `Dear ${rRow.player_name},\n\nYour tournament entry fee (INR ${rRow.entry_fee_inr}) for ${rRow.category_name} has been verified.\nRegistration ID: ${registrationId}\nPayment ID: ${paymentId}\n\nhttps://chessknightclub.in`,
-    }).catch(() => undefined);
 
     return json({
       verified: true,
-      message: `${gateway.toUpperCase()} signature verified.`,
+      message: 'RAZORPAY signature verified.',
       registrationId,
       paymentStatus: 'paid_verified',
+      receiptNo,
+      emailSent,
       verifiedAt,
     });
   }

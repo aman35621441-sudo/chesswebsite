@@ -304,6 +304,90 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
     tournament.categories[0] ??
     MIND_MASTERS_SEASON_2.categories[3];
 
+  const launchRazorpayCheckout = async (draft: TournamentInterestDraft) => {
+    setError('');
+    setPaymentSuccessMsg('');
+    setPayingOnline(true);
+    try {
+      const amountPaise = Math.max(100, Math.round(draft.entryFeeInr * 100));
+      const order = await ckcService.createRazorpayOrder({
+        amount: amountPaise,
+        currency: 'INR',
+        receipt: draft.id,
+      });
+      const Rzp = (
+        window as unknown as {
+          Razorpay?: new (opts: Record<string, unknown>) => {
+            on: (e: string, cb: (res: { error?: { description?: string } }) => void) => void;
+            open: () => void;
+          };
+        }
+      ).Razorpay;
+      if (!Rzp) {
+        throw new Error('Razorpay Checkout script failed to load. Please refresh and try again.');
+      }
+      const rzp = new Rzp({
+        key: import.meta.env.VITE_RAZORPAY_KEY_ID || order.key_id,
+        amount: order.amount,
+        currency: order.currency,
+        name: 'Chess Knight Club (Ankit — Finance)',
+        description: `${tournament.title} — ${draft.categoryName}`,
+        order_id: order.order_id,
+        prefill: {
+          name: draft.playerName,
+          email: draft.email,
+          contact: draft.phone,
+        },
+        theme: { color: '#6D4AFF' },
+        handler: async (response: {
+          razorpay_payment_id: string;
+          razorpay_order_id: string;
+          razorpay_signature: string;
+        }) => {
+          try {
+            await ckcService.verifyRazorpayPayment({
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+              registrationId: draft.id,
+            });
+            setSavedDraft((prev) =>
+              prev ? { ...prev, paymentState: 'paid_verified' } : prev
+            );
+            setError('');
+            setPaymentSuccessMsg(
+              `Payment successful & registration confirmed! Receipt emailed to ${draft.email}.`
+            );
+          } catch (vErr) {
+            setError(
+              vErr instanceof Error
+                ? `${vErr.message} Payment not successful. Please retry payment.`
+                : 'Payment not successful. Please retry payment.'
+            );
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            setError('Payment not successful. You exited Razorpay without completing payment — please retry payment.');
+          },
+        },
+      });
+      rzp.on('payment.failed', (failRes) => {
+        const reason = failRes?.error?.description;
+        setError(
+          reason
+            ? `Payment not successful (${reason}). Please retry payment.`
+            : 'Payment not successful. Please retry payment.'
+        );
+      });
+      rzp.open();
+    } catch (payErr) {
+      setError(payErr instanceof Error ? payErr.message : 'Unable to initiate Razorpay payment.');
+    } finally {
+      setPayingOnline(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (playerName.trim().length < 2) {
@@ -320,6 +404,7 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
     }
 
     setError('');
+    setPaymentSuccessMsg('');
     setSubmitting(true);
     try {
       const registration = await ckcService.createTournamentRegistration({
@@ -340,6 +425,15 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
       setResumedBannerText('');
       if (session?.user.id) {
         void ckcService.deleteRegistrationDraft(tournament.id);
+      }
+      if (
+        registration.preferredPaymentGateway === 'razorpay' &&
+        !registration.isOfflinePayment &&
+        registration.entryFeeInr > 0
+      ) {
+        setSubmitting(false);
+        await launchRazorpayCheckout(registration);
+        return;
       }
     } catch (err) {
       setError(
@@ -409,20 +503,51 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
 
         {savedDraft ? (
           <div className="mt-5 space-y-4">
-            <div className="liquid-glass-subtle flex items-start gap-3 rounded-xl border-white/25 p-4">
-              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-white" />
-              <div className="text-xs leading-relaxed text-zinc-200">
-                <p className="font-semibold text-white">
-                  {savedDraft.isOfflinePayment
-                    ? 'Registration Confirmed — Offline Payment / Pending Verification'
-                    : 'Registration Recorded on Server (Pending Payment)'}
-                </p>
-                <p className="mt-1">
-                  {savedDraft.gatewayMessage ??
-                    'Your registration order has been saved in the CKC database.'}
-                </p>
+            {savedDraft.paymentState === 'paid_verified' ? (
+              <div className="flex items-start gap-3 rounded-xl border border-emerald-400/40 bg-emerald-500/15 p-4">
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
+                <div className="text-xs leading-relaxed text-emerald-100">
+                  <p className="font-bold text-white">
+                    Payment Successful &amp; Registration Confirmed!
+                  </p>
+                  <p className="mt-1">
+                    {paymentSuccessMsg ||
+                      `Your registration in ${savedDraft.categoryName} is confirmed and your receipt has been sent to ${savedDraft.email}.`}
+                  </p>
+                </div>
               </div>
-            </div>
+            ) : savedDraft.isOfflinePayment ? (
+              <div className="liquid-glass-subtle flex items-start gap-3 rounded-xl border-white/25 p-4">
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-white" />
+                <div className="text-xs leading-relaxed text-zinc-200">
+                  <p className="font-semibold text-white">
+                    Registration Recorded — Offline Payment / Pending Verification
+                  </p>
+                  <p className="mt-1">
+                    {savedDraft.gatewayMessage ??
+                      'Your registration has been saved. Please settle the entry fee at the venue or via CKC staff.'}
+                  </p>
+                </div>
+              </div>
+            ) : error ? (
+              <div className="flex items-start gap-3 rounded-xl border border-rose-400/45 bg-rose-500/15 p-4">
+                <X className="mt-0.5 h-5 w-5 shrink-0 text-rose-400" />
+                <div className="text-xs leading-relaxed text-rose-100">
+                  <p className="font-bold text-white">Payment Not Successful</p>
+                  <p className="mt-1">{error}</p>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-start gap-3 rounded-xl border border-amber-400/40 bg-amber-500/15 p-4">
+                <Lock className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
+                <div className="text-xs leading-relaxed text-amber-100">
+                  <p className="font-bold text-white">Awaiting Razorpay Payment</p>
+                  <p className="mt-1">
+                    Complete your ₹{savedDraft.entryFeeInr} payment via Razorpay (Ankit — CKC Finance) to confirm your seat and receive your receipt by email.
+                  </p>
+                </div>
+              </div>
+            )}
 
             <div className="rounded-xl border border-white/15 bg-black/45 p-4 text-xs text-zinc-200">
               <p>
@@ -445,8 +570,16 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
               </p>
               <p className="mt-1">
                 <strong className="text-white">Payment Status:</strong>{' '}
-                <span className="font-mono-id font-semibold text-white">
-                  {savedDraft.paymentState}
+                <span
+                  className={`font-mono-id font-semibold ${
+                    savedDraft.paymentState === 'paid_verified'
+                      ? 'text-emerald-400'
+                      : 'text-amber-300'
+                  }`}
+                >
+                  {savedDraft.paymentState === 'paid_verified'
+                    ? 'PAID & CONFIRMED'
+                    : savedDraft.paymentState}
                 </span>
               </p>
             </div>
@@ -456,73 +589,14 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
                 <button
                   type="button"
                   disabled={payingOnline}
-                  onClick={async () => {
-                    setError('');
-                    setPaymentSuccessMsg('');
-                    setPayingOnline(true);
-                    try {
-                      const amountPaise = Math.max(100, Math.round(savedDraft.entryFeeInr * 100));
-                      const order = await ckcService.createRazorpayOrder({
-                        amount: amountPaise,
-                        currency: 'INR',
-                        receipt: savedDraft.id,
-                      });
-                      const Rzp = (window as unknown as { Razorpay?: new (opts: Record<string, unknown>) => { on: (e: string, cb: (res: { error?: { description?: string } }) => void) => void; open: () => void } }).Razorpay;
-                      if (!Rzp) {
-                        throw new Error('Razorpay Checkout script failed to load. Please refresh and try again.');
-                      }
-                      const rzp = new Rzp({
-                        key: import.meta.env.VITE_RAZORPAY_KEY_ID || order.key_id,
-                        amount: order.amount,
-                        currency: order.currency,
-                        name: 'Chess Knight Club',
-                        description: `${tournament.title} — ${savedDraft.categoryName}`,
-                        order_id: order.order_id,
-                        prefill: {
-                          name: savedDraft.playerName,
-                          email: savedDraft.email,
-                          contact: savedDraft.phone,
-                        },
-                        theme: { color: '#6C5CE7' },
-                        handler: async (response: {
-                          razorpay_payment_id: string;
-                          razorpay_order_id: string;
-                          razorpay_signature: string;
-                        }) => {
-                          try {
-                            await ckcService.verifyRazorpayPayment({
-                              razorpay_order_id: response.razorpay_order_id,
-                              razorpay_payment_id: response.razorpay_payment_id,
-                              razorpay_signature: response.razorpay_signature,
-                              registrationId: savedDraft.id,
-                            });
-                            setSavedDraft((prev) =>
-                              prev ? { ...prev, paymentState: 'paid_verified' } : prev
-                            );
-                            setPaymentSuccessMsg('Payment verified & registration confirmed!');
-                          } catch (vErr) {
-                            setError(vErr instanceof Error ? vErr.message : 'Payment signature verification failed.');
-                          }
-                        },
-                        modal: {
-                          ondismiss: () => {
-                            setError('Payment modal closed. You can retry anytime using Pay with Razorpay.');
-                          },
-                        },
-                      });
-                      rzp.on('payment.failed', (failRes) => {
-                        setError(failRes?.error?.description || 'Razorpay payment failed. Please try again.');
-                      });
-                      rzp.open();
-                    } catch (payErr) {
-                      setError(payErr instanceof Error ? payErr.message : 'Unable to initiate Razorpay payment.');
-                    } finally {
-                      setPayingOnline(false);
-                    }
-                  }}
-                  className="inline-flex items-center gap-2 rounded-full bg-[#6C5CE7] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#5B4BE0] disabled:opacity-60"
+                  onClick={() => void launchRazorpayCheckout(savedDraft)}
+                  className="inline-flex items-center gap-2 rounded-full bg-[#6D4AFF] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#5B35F5] disabled:opacity-60"
                 >
-                  {payingOnline ? 'Opening Razorpay...' : `Pay ₹${savedDraft.entryFeeInr} with Razorpay`}
+                  {payingOnline
+                    ? 'Opening Razorpay...'
+                    : error
+                      ? `Retry Payment (₹${savedDraft.entryFeeInr})`
+                      : `Pay ₹${savedDraft.entryFeeInr} with Razorpay`}
                 </button>
               )}
               <a
@@ -540,10 +614,6 @@ export const TournamentRegisterModal: React.FC<TournamentRegisterModalProps> = (
                 Done
               </button>
             </div>
-            {paymentSuccessMsg && (
-              <p className="text-xs font-semibold text-emerald-400">{paymentSuccessMsg}</p>
-            )}
-            {error && <p className="text-xs font-semibold text-red-400">{error}</p>}
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">

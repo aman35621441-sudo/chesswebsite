@@ -281,6 +281,33 @@ export function HomePage() {
         </Suspense>
       </LazySection>
 
+      {/* Quick-Access Directory Cards (Req 07) */}
+      <section className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          {[
+            { to: '/tournaments', title: 'Tournaments', sub: 'Season 2 & Events', accent: '#FFA00E' },
+            { to: '/verify', title: 'Verify ID', sub: 'Certificates & Passes', accent: '#54A388' },
+            { to: '/academy', title: 'Academy', sub: 'Coaching Cohorts', accent: '#C8A45D' },
+            { to: '/results', title: 'Results', sub: 'Standings & Crosstables', accent: '#54A388' },
+            { to: '/download-app', title: 'Mobile App', sub: 'Official Android APK', accent: '#FFA00E' },
+            { to: '/gallery', title: 'Gallery', sub: 'Event Photography', accent: '#C8A45D' },
+          ].map((card) => (
+            <Link
+              key={card.to}
+              to={card.to}
+              className="liquid-glass-subtle group rounded-2xl p-4 transition-transform duration-150 hover:-translate-y-0.5"
+            >
+              <span
+                className="inline-block h-2 w-6 rounded-full"
+                style={{ backgroundColor: card.accent }}
+              />
+              <p className="mt-2.5 font-display text-sm font-bold text-white">{card.title}</p>
+              <p className="mt-0.5 text-[11px] text-zinc-400">{card.sub}</p>
+            </Link>
+          ))}
+        </div>
+      </section>
+
       {siteConfig.sections.showTournaments && (
         <LazySection minHeight="420px" id="tournaments-lazy">
           <Suspense fallback={null}>

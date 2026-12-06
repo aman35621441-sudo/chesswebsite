@@ -374,6 +374,47 @@ export const ckcService = {
     });
   },
 
+  async uploadTournamentProspectus(
+    tournamentId: string,
+    payload: { fileName: string; dataBase64: string; enabled?: boolean }
+  ): Promise<{ ok: boolean; fileName: string; sizeBytes: number; enabled: boolean }> {
+    return apiRequest(`/api/admin/tournaments/${encodeURIComponent(tournamentId)}/prospectus`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async deleteTournamentProspectus(tournamentId: string): Promise<{ ok: boolean }> {
+    return apiRequest(`/api/admin/tournaments/${encodeURIComponent(tournamentId)}/prospectus`, {
+      method: 'DELETE',
+    });
+  },
+
+  async deleteSeatingPlan(tournamentId: string): Promise<{ ok: boolean }> {
+    return apiRequest(`/api/admin/tournaments/${encodeURIComponent(tournamentId)}/tables`, {
+      method: 'DELETE',
+    });
+  },
+
+  async deletePairing(pairingId: string): Promise<{ ok: boolean }> {
+    return apiRequest(`/api/admin/pairings/${encodeURIComponent(pairingId)}`, {
+      method: 'DELETE',
+    });
+  },
+
+  async resetRoundPairings(roundId: string): Promise<{ ok: boolean }> {
+    return apiRequest(`/api/admin/rounds/${encodeURIComponent(roundId)}/pairings`, {
+      method: 'DELETE',
+    });
+  },
+
+  async withdrawRegistration(registrationId: string): Promise<{ ok: boolean }> {
+    return apiRequest(`/api/admin/registrations/${encodeURIComponent(registrationId)}/withdraw`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+  },
+
   async getRegistrationDraft(tournamentId: string): Promise<TournamentRegistrationDraft | null> {
     if (!ckcService.getSession()) return null;
     try {

@@ -717,7 +717,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             className="mt-4 max-h-[65vh] space-y-4 overflow-y-auto pr-1"
             noValidate
           >
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-zinc-200">First Name *</label>
                 <input
@@ -740,7 +740,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               </div>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-zinc-200">Father&apos;s Name *</label>
                 <input
@@ -763,7 +763,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               </div>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-zinc-200">
                   Date of Birth (DD/MM/YYYY) *
@@ -794,7 +794,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               </div>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-zinc-200">District *</label>
                 <input
@@ -832,7 +832,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             </div>
 
             {/* Photo uploads */}
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3">
               <div className="liquid-glass-subtle rounded-xl border border-dashed border-white/25 p-3">
                 <label className="block text-xs font-semibold text-white">Player Photo Upload *</label>
                 <p className="mt-0.5 text-[11px] text-zinc-400">Passport-style JPG/PNG/WEBP (max 2.5 MB)</p>

@@ -499,6 +499,47 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                   <Copy className="h-3.5 w-3.5" />
                   Clone Event
                 </button>
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-sky-400/40 bg-sky-500/15 px-4 py-2 text-xs font-semibold text-sky-200 hover:bg-sky-500/25">
+                  Upload Prospectus PDF
+                  <input
+                    type="file"
+                    accept="application/pdf"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      if (!file) return;
+                      try {
+                        const buf = await file.arrayBuffer();
+                        const b64 = btoa(String.fromCharCode(...new Uint8Array(buf)));
+                        await ckcService.uploadTournamentProspectus(season2Tournament.id, {
+                          fileName: file.name,
+                          dataBase64: b64,
+                          enabled: true,
+                        });
+                        onToast(`Prospectus "${file.name}" uploaded and published.`);
+                      } catch (err) {
+                        onError(err instanceof Error ? err.message : 'Prospectus upload failed.');
+                      }
+                    }}
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (!window.confirm('Delete all seating tables for this tournament? Existing player records are preserved.')) return;
+                    try {
+                      await ckcService.deleteSeatingPlan(season2Tournament.id);
+                      onToast('Seating plan deleted.');
+                    } catch (err) {
+                      onError(err instanceof Error ? err.message : 'Unable to delete seating plan.');
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/40 bg-rose-500/15 px-4 py-2 text-xs font-semibold text-rose-200 hover:bg-rose-500/25"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Delete Seating Plan
+                </button>
               </div>
             </div>
 

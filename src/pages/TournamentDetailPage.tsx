@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useOutletContext, useParams } from 'react-router-dom';
-import { ArrowLeft, Calendar, MapPin, Trophy, Users } from 'lucide-react';
+import { ArrowLeft, Calendar, FileText, MapPin, Trophy, Users } from 'lucide-react';
 import { ckcService } from '../services/ckcService';
 import { ManagedTournament, TournamentDetails } from '../types/ckc';
 import { MIND_MASTERS_SEASON_2 } from '../data/clubData';
@@ -132,13 +132,24 @@ export function TournamentDetailPage() {
                   {details.title}
                 </h1>
               </div>
-              <button
-                type="button"
-                onClick={() => onOpenTournamentRegister(details.categories[0]?.id ?? 'open', details.id)}
-                className="rounded-xl bg-white px-5 py-2.5 text-xs font-bold text-black hover:opacity-90"
-              >
-                Register Now
-              </button>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <a
+                  href={`${ckcService.getApiBaseUrl()}/api/tournaments/${encodeURIComponent(details.id)}/prospectus`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-semibold text-white hover:bg-white/20"
+                >
+                  <FileText className="h-3.5 w-3.5 text-[#FFA00E]" />
+                  Download Prospectus
+                </a>
+                <button
+                  type="button"
+                  onClick={() => onOpenTournamentRegister(details.categories[0]?.id ?? 'open', details.id)}
+                  className="rounded-xl bg-[#FFA00E] px-5 py-2.5 text-xs font-bold text-[#213034] hover:brightness-105"
+                >
+                  Register Now
+                </button>
+              </div>
             </div>
             <div className="mt-4 flex flex-wrap gap-4 text-xs text-zinc-300">
               <span className="inline-flex items-center gap-1.5">

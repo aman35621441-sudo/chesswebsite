@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Chess Knight Club — Controlled Final Cutover, Delta Sync & Safe Rollback Runbook.
 

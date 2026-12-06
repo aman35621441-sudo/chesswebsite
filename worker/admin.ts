@@ -2381,6 +2381,11 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     }
     if (b.pgnText !== undefined) updates.pgn_text = String(b.pgnText);
     if (b.notes !== undefined) updates.notes = String(b.notes);
+    if (b.boardNumber !== undefined) updates.board_number = Number(b.boardNumber);
+    if (b.whiteRegistrationId !== undefined) updates.white_registration_id = String(b.whiteRegistrationId);
+    if (b.blackRegistrationId !== undefined) updates.black_registration_id = b.blackRegistrationId ? String(b.blackRegistrationId) : null;
+    if (b.whitePlayerName !== undefined) updates.white_player_name = String(b.whitePlayerName);
+    if (b.blackPlayerName !== undefined) updates.black_player_name = b.blackPlayerName ? String(b.blackPlayerName) : null;
 
     const { data: updated, error } = await sb
       .from('tournament_pairings')
@@ -2747,6 +2752,120 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
       .single();
     if (error) return json({ error: error.message }, 400);
     return json({ coupon: data }, 201);
+  }
+
+  if (path.startsWith('/api/admin/tournaments/coupons/') && method === 'PATCH') {
+    if (!hasPanelAccess(auth, 'tournaments')) return json({ error: 'Permission denied.' }, 403);
+    const couponId = decodeURIComponent(path.replace('/api/admin/tournaments/coupons/', ''));
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const updates: Record<string, unknown> = {};
+    if (b.code !== undefined) updates.code = String(b.code).trim().toUpperCase();
+    if (b.isActive !== undefined) updates.is_active = Boolean(b.isActive);
+    if (b.discountPct !== undefined) updates.discount_pct = Number(b.discountPct);
+    if (b.discountInr !== undefined) updates.discount_inr = Number(b.discountInr);
+    if (b.maxUses !== undefined) updates.max_uses = b.maxUses ? Number(b.maxUses) : null;
+    if (b.expiresAt !== undefined) updates.expires_at = b.expiresAt ? String(b.expiresAt) : null;
+    if (b.tournamentId !== undefined) updates.tournament_id = b.tournamentId ? String(b.tournamentId) : null;
+    const { data, error } = await sb
+      .from('tournament_coupons')
+      .update(updates)
+      .eq('id', couponId)
+      .select('*')
+      .single();
+    if (error) return json({ error: error.message }, 400);
+    return json({ coupon: data });
+  }
+
+  // Req 13: Delete single pairing (protects recorded results), reset round pairings, withdraw player, delete seating plan
+  if (path.startsWith('/api/admin/pairings/') && method === 'DELETE') {
+    if (!hasPanelAccess(auth, 'tournaments')) return json({ error: 'Permission denied.' }, 403);
+    const id = decodeURIComponent(path.replace('/api/admin/pairings/', ''));
+    const { data: existing } = await sb.from('tournament_pairings').select('id, result, round_id').eq('id', id).maybeSingle();
+    if (!existing) return json({ error: 'Pairing not found.' }, 404);
+    if ((existing as { result?: string }).result !== 'pending') {
+      return json({ error: 'Cannot delete a pairing with a recorded result. Use controlled round correction instead.' }, 409);
+    }
+    const { error } = await sb.from('tournament_pairings').delete().eq('id', id);
+    if (error) return json({ error: error.message }, 400);
+    await writeAudit(sb, auth, 'pairing.delete', 'tournament_pairings', id, `Deleted pending pairing ${id}`);
+    return json({ ok: true, deletedId: id });
+  }
+
+  if (path.startsWith('/api/admin/rounds/') && path.endsWith('/pairings') && method === 'DELETE') {
+    if (!hasPanelAccess(auth, 'tournaments')) return json({ error: 'Permission denied.' }, 403);
+    const roundId = decodeURIComponent(path.replace('/api/admin/rounds/', '').replace('/pairings', ''));
+    const { data: round } = await sb.from('tournament_rounds').select('id, status').eq('id', roundId).maybeSingle();
+    if (!round) return json({ error: 'Round not found.' }, 404);
+    if ((round as { status?: string }).status === 'completed') {
+      return json({ error: 'Completed rounds are protected and cannot be wiped.' }, 409);
+    }
+    const { data: recorded } = await sb.from('tournament_pairings').select('id').eq('round_id', roundId).neq('result', 'pending');
+    if ((recorded ?? []).length > 0) {
+      return json({ error: 'Round has recorded game results. Clear results via correction before resetting pairings.' }, 409);
+    }
+    await sb.from('tournament_pairings').delete().eq('round_id', roundId);
+    await sb.from('tournament_rounds').update({ status: 'reset', is_published: false }).eq('id', roundId);
+    await writeAudit(sb, auth, 'round.pairings_reset', 'tournament_rounds', roundId, `Reset pairings for round ${roundId}`);
+    return json({ ok: true, roundId });
+  }
+
+  if (path.startsWith('/api/admin/registrations/') && path.endsWith('/withdraw') && method === 'POST') {
+    if (!hasPanelAccess(auth, 'tournaments') && !hasPanelAccess(auth, 'registrations')) {
+      return json({ error: 'Permission denied.' }, 403);
+    }
+    const regId = decodeURIComponent(path.replace('/api/admin/registrations/', '').replace('/withdraw', ''));
+    const { data: reg } = await sb.from('tournament_registrations').select('*').eq('id', regId).maybeSingle();
+    if (!reg) return json({ error: 'Registration not found.' }, 404);
+    await sb.from('tournament_registrations').update({ registration_status: 'withdrawn' }).eq('id', regId);
+    await sb.from('tournament_pairings').delete().or(`white_registration_id.eq.${regId},black_registration_id.eq.${regId}`).eq('result', 'pending');
+    await writeAudit(sb, auth, 'registration.withdraw', 'tournament_registrations', regId, `Withdrew registration ${regId} (account & history preserved)`);
+    return json({ ok: true, registrationId: regId, status: 'withdrawn' });
+  }
+
+  if (path.startsWith('/api/admin/tournaments/') && path.endsWith('/tables') && method === 'DELETE') {
+    if (!hasPanelAccess(auth, 'tournaments')) return json({ error: 'Permission denied.' }, 403);
+    const tid = decodeURIComponent(path.replace('/api/admin/tournaments/', '').replace('/tables', ''));
+    await sb.from('tournament_tables').delete().eq('tournament_id', tid);
+    await sb.from('tournament_registrations').update({ table_id: null, table_code: null }).eq('tournament_id', tid);
+    await writeAudit(sb, auth, 'tables.delete', 'tournament_tables', tid, `Deleted seating plan for ${tid}`);
+    return json({ ok: true, tournamentId: tid });
+  }
+
+  // Req 17: Tournament Prospectus PDF Management (S3-backed Supabase Storage)
+  if (path.startsWith('/api/admin/tournaments/') && path.endsWith('/prospectus')) {
+    if (!hasPanelAccess(auth, 'tournaments')) return json({ error: 'Permission denied.' }, 403);
+    const tid = decodeURIComponent(path.replace('/api/admin/tournaments/', '').replace('/prospectus', ''));
+    if (method === 'POST') {
+      const b = (await request.json().catch(() => ({}))) as { fileName?: string; dataBase64?: string; enabled?: boolean };
+      const rawB64 = String(b.dataBase64 ?? '').replace(/^data:application\/pdf;base64,/i, '').trim();
+      if (!rawB64) return json({ error: 'PDF file dataBase64 is required.' }, 400);
+      const bytes = Uint8Array.from(atob(rawB64), (c) => c.charCodeAt(0));
+      if (bytes.byteLength > 10 * 1024 * 1024) return json({ error: 'Prospectus PDF must be 10 MB or smaller.' }, 400);
+      const storagePath = `prospectus/${tid}-${Date.now()}.pdf`;
+      const up = await sb.storage.from('ckc-tournament-media').upload(storagePath, bytes, { contentType: 'application/pdf', upsert: true });
+      if (up.error) return json({ error: up.error.message }, 400);
+      const fileName = String(b.fileName ?? `${tid}-prospectus.pdf`).replace(/[^a-zA-Z0-9._-]/g, '_');
+      const nowIso = new Date().toISOString();
+      await sb.from('tournaments').update({
+        prospectus_path: storagePath,
+        prospectus_file_name: fileName,
+        prospectus_size_bytes: bytes.byteLength,
+        prospectus_updated_at: nowIso,
+        prospectus_enabled: b.enabled !== false,
+      }).eq('id', tid);
+      await writeAudit(sb, auth, 'prospectus.upload', 'tournaments', tid, `Uploaded prospectus ${fileName} (${bytes.byteLength} bytes)`);
+      return json({ ok: true, fileName, sizeBytes: bytes.byteLength, updatedAt: nowIso, enabled: b.enabled !== false });
+    }
+    if (method === 'PATCH') {
+      const b = (await request.json().catch(() => ({}))) as { enabled?: boolean };
+      await sb.from('tournaments').update({ prospectus_enabled: Boolean(b.enabled), prospectus_updated_at: new Date().toISOString() }).eq('id', tid);
+      return json({ ok: true, enabled: Boolean(b.enabled) });
+    }
+    if (method === 'DELETE') {
+      await sb.from('tournaments').update({ prospectus_path: null, prospectus_file_name: null, prospectus_size_bytes: null, prospectus_enabled: false }).eq('id', tid);
+      await writeAudit(sb, auth, 'prospectus.delete', 'tournaments', tid, `Removed prospectus for ${tid}`);
+      return json({ ok: true });
+    }
   }
 
   // 9. TEAM & RBAC

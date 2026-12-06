@@ -7,6 +7,7 @@ import {
   RefreshCw,
   ShieldCheck,
   Smartphone,
+  X,
 } from 'lucide-react';
 import { CkcLogo } from '../components/Logo';
 import { SeoHead } from '../components/SeoHead';
@@ -45,6 +46,15 @@ export function DownloadAppPage() {
   const [release, setRelease] = useState<PublicReleaseMeta | null>(null);
   const [loading, setLoading] = useState(true);
   const [copiedSha, setCopiedSha] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSheetOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const loadRelease = async () => {
     setLoading(true);
@@ -155,14 +165,14 @@ export function DownloadAppPage() {
                 </div>
 
                 <div className="flex flex-wrap gap-3">
-                  <a
-                    href={release.apkDownloadUrl!}
-                    download={`ChessKnightClub-v${release.appVersion}.apk`}
+                  <button
+                    type="button"
+                    onClick={() => setSheetOpen(true)}
                     className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-amber-300 to-amber-500 px-6 py-3 text-sm font-bold text-black shadow-lg hover:brightness-105"
                   >
                     <Download className="h-4 w-4" />
-                    Download Official APK (v{release.appVersion})
-                  </a>
+                    Download App (v{release.appVersion})
+                  </button>
 
                   {release.playStoreUrl && (
                     <a
@@ -266,6 +276,68 @@ export function DownloadAppPage() {
           </p>
         </div>
       </div>
+      {sheetOpen && release && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 backdrop-blur-md sm:items-center sm:p-4"
+          onClick={() => setSheetOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Download Chess Knight Club App"
+        >
+          <div
+            className="w-full max-w-lg animate-in slide-in-from-bottom-8 rounded-t-3xl border border-white/15 bg-[#121318] p-6 text-white shadow-2xl duration-200 motion-reduce:animate-none sm:rounded-3xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-white/20 sm:hidden" />
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <CkcLogo size="md" />
+                <div>
+                  <h2 className="font-display text-lg font-bold text-white">Chess Knight Club App</h2>
+                  <p className="text-xs text-zinc-400">
+                    v{release.appVersion} • {formatBytes(release.downloadSizeBytes)} • Official Signed Release
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Close download sheet"
+                onClick={() => setSheetOpen(false)}
+                className="rounded-full bg-white/10 p-2 text-zinc-300 hover:bg-white/20 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-xs leading-relaxed text-zinc-300">
+              <p className="font-semibold text-white">Android Installation Steps</p>
+              <ol className="mt-1.5 list-inside list-decimal space-y-1">
+                <li>Tap <strong>Download APK</strong> below to fetch the signed production installer.</li>
+                <li>Open the downloaded <code>.apk</code> file and allow <em>Install from this source</em> if prompted.</li>
+                <li>Sign in with your CKC Player or Staff account.</li>
+              </ol>
+            </div>
+
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <a
+                href={release.apkDownloadUrl!}
+                download={`ChessKnightClub-v${release.appVersion}.apk`}
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#C8A45D] px-6 py-3 text-sm font-bold text-black hover:bg-[#DFBE7D]"
+              >
+                <Download className="h-4 w-4" />
+                Download APK ({formatBytes(release.downloadSizeBytes)})
+              </a>
+              <button
+                type="button"
+                onClick={() => setSheetOpen(false)}
+                className="rounded-full border border-white/20 px-4 py-3 text-xs font-semibold text-white hover:bg-white/10"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

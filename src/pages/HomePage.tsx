@@ -29,6 +29,9 @@ const AnnouncementsSection = lazy(() =>
 const ContactSection = lazy(() =>
   import('../components/ContactSection').then((m) => ({ default: m.ContactSection }))
 );
+const GallerySlideshow = lazy(() =>
+  import('../components/GallerySlideshow').then((m) => ({ default: m.GallerySlideshow }))
+);
 
 function toTournamentDetails(m: ManagedTournament): TournamentDetails {
   const categorySum = m.categories.reduce((sum, c) => sum + c.categoryPrizePoolInr, 0);
@@ -271,6 +274,12 @@ export function HomePage() {
       </section>
 
       {siteConfig.sections.showAbout && <AboutSection siteConfig={siteConfig} />}
+
+      <LazySection minHeight="300px" id="gallery-slideshow-lazy">
+        <Suspense fallback={null}>
+          <GallerySlideshow />
+        </Suspense>
+      </LazySection>
 
       {siteConfig.sections.showTournaments && (
         <LazySection minHeight="420px" id="tournaments-lazy">

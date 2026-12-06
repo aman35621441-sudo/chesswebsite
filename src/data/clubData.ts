@@ -25,29 +25,9 @@ export const SUPPORTED_PAYMENT_GATEWAYS: {
   note: string;
 }[] = [
   {
-    id: 'offline',
-    name: 'Pay Offline / At Venue (Recommended)',
-    note: 'Complete registration immediately — pay via Cash, UPI, or Bank Transfer and verify with CKC desk',
-  },
-  {
     id: 'razorpay',
-    name: 'Razorpay',
-    note: 'Online gateway option (requires active Razorpay keys on server)',
-  },
-  {
-    id: 'cashfree',
-    name: 'Cashfree Payments',
-    note: 'Online gateway option (requires active Cashfree keys on server)',
-  },
-  {
-    id: 'phonepe',
-    name: 'PhonePe PG',
-    note: 'Online UPI merchant gateway option (requires active PhonePe keys)',
-  },
-  {
-    id: 'payu',
-    name: 'PayU India',
-    note: 'Online gateway option with server-side signature check',
+    name: 'Razorpay (UPI, Cards, NetBanking)',
+    note: 'Instant server-verified online payment via Razorpay Standard Checkout',
   },
 ];
 
@@ -55,18 +35,18 @@ export const MIND_MASTERS_SEASON_2: TournamentDetails = {
   id: 'mind-masters-open-s2',
   title: 'Mind Masters Open Chess Tournament',
   seasonLabel: 'Season 2',
-  organizer: 'Chess Knight Club',
-  startDateLabel: '3rd January 2027',
+  organizer: 'Chess Knight Club (District Level • Affiliated to FDCSA)',
+  startDateLabel: '3rd – 7th January 2027 (IST)',
   startDateIso: '2027-01-03',
-  formatSummary: '4-Day Format • 4 Categories (1 Category Featured Per Day)',
-  publishedTotalPrizeSummaryInr: 16000,
+  formatSummary: '5-Day District Level Championship (FDCSA) • Day 5 (7 Jan 2027): Prize Distribution Ceremony',
+  publishedTotalPrizeSummaryInr: 17500,
   categorySumNote:
-    'Published total prize pool summary is ₹16,000 (the four individual category breakdowns below sum to ₹16,500: ₹8,500 + ₹3,000 + ₹3,000 + ₹3,000).',
-  venueStatus: 'To Be Confirmed — Venue details will be published prior to official entry opening.',
-  timeControlStatus: 'To Be Confirmed — Official FIDE/club time control will be announced in the tournament circular.',
-  roundsStatus: 'To Be Confirmed — Total Swiss/knockout rounds will be confirmed with the technical circular.',
+    'Total Prize Pool: ₹17,500 (Under-19 ₹3,000 + Under-15 ₹3,000 + Under-13 ₹3,000 + Open Category ₹8,500).',
+  venueStatus: 'A.K. College, Shikohabad — Multi Purpose Hall',
+  timeControlStatus: 'Official District Championship Time Control (Published in Tournament Prospectus)',
+  roundsStatus: 'Swiss / Knockout Rounds per Category (1 Category Per Day, 3–6 Jan 2027)',
   registrationPhaseStatus:
-    'Pre-Registration Interest Open (Phase 1 Preview — Official paid entries activate with Phase 2 server-verified payment gateway)',
+    'Entries Open — Official Razorpay Online Payment & Verified CKC Event Pass',
   top10RuleSummary:
     'Top 10 recognition in every category: 1st–3rd place receive Cash Prize + Medal + Certificate; 4th–10th place receive Medal + Certificate (no cash prize).',
   categories: [
@@ -86,7 +66,7 @@ export const MIND_MASTERS_SEASON_2: TournamentDetails = {
     },
     {
       id: 'u15',
-      dayLabel: 'Day 2',
+      dayLabel: 'Day 2 • 4th January 2027',
       name: 'Under 15',
       eligibilityNote: 'Junior category for players meeting Under-15 tournament cutoff rules.',
       entryFeeInr: 300,
@@ -100,7 +80,7 @@ export const MIND_MASTERS_SEASON_2: TournamentDetails = {
     },
     {
       id: 'u13',
-      dayLabel: 'Day 3',
+      dayLabel: 'Day 3 • 5th January 2027',
       name: 'Under 13',
       eligibilityNote: 'Sub-junior category for players meeting Under-13 tournament cutoff rules.',
       entryFeeInr: 300,
@@ -114,7 +94,7 @@ export const MIND_MASTERS_SEASON_2: TournamentDetails = {
     },
     {
       id: 'open',
-      dayLabel: 'Day 4',
+      dayLabel: 'Day 4 • 6th January 2027 (Prize Ceremony: 7 Jan 2027)',
       name: 'Open Category',
       eligibilityNote: 'Open to all eligible players across age groups.',
       entryFeeInr: 400,

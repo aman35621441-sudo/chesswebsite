@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { Menu, X, UserCheck, LogOut, LayoutDashboard } from 'lucide-react';
+import { ChevronDown, Menu, X, UserCheck, LogOut, LayoutDashboard } from 'lucide-react';
 import { hasStaffPanelAccess } from '../services/ckcService';
 import { DEFAULT_SITE_CMS_CONFIG } from '../data/cmsDefaults';
 import { CkcLogo } from './Logo';
@@ -35,11 +35,30 @@ export const Navbar: React.FC<NavbarProps> = ({
   onSignOut,
 }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [megaOpen, setMegaOpen] = useState(false);
+  const headerRef = useRef<HTMLElement | null>(null);
   const canOpenPanel = hasStaffPanelAccess(session?.user);
   const navLinks = siteConfig.navigation.filter((item) => item.visible);
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMegaOpen(false);
+    };
+    const onClickOutside = (e: MouseEvent) => {
+      if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
+        setMegaOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    document.addEventListener('mousedown', onClickOutside);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.removeEventListener('mousedown', onClickOutside);
+    };
+  }, []);
+
   return (
-    <header className="sticky top-0 z-50 border-b border-white/12 bg-black/75 backdrop-blur-md">
+    <header ref={headerRef} className="sticky top-0 z-50 border-b border-white/12 bg-black/80 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
         {/* Brand */}
         <Link
@@ -77,6 +96,17 @@ export const Navbar: React.FC<NavbarProps> = ({
               </NavLink>
             );
           })}
+          <button
+            type="button"
+            aria-expanded={megaOpen}
+            onClick={() => setMegaOpen((o) => !o)}
+            className={`inline-flex items-center gap-1 rounded-lg px-3 py-2 text-xs font-medium transition-colors hover:bg-white/10 hover:text-white ${
+              megaOpen ? 'bg-white/10 text-[#C8A45D]' : 'text-zinc-300'
+            }`}
+          >
+            Explore
+            <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-200 motion-reduce:transition-none ${megaOpen ? 'rotate-180' : ''}`} />
+          </button>
         </nav>
 
         {/* Desktop Auth / CTA */}
@@ -235,6 +265,89 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </button>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Animated Horizontal Mega Menu */}
+      {megaOpen && (
+        <div
+          className="hidden border-t border-white/10 bg-[#0D0E12]/95 px-6 py-6 shadow-2xl backdrop-blur-xl transition-all duration-200 motion-reduce:transition-none lg:block"
+          role="region"
+          aria-label="Explore Chess Knight Club"
+        >
+          <div className="mx-auto grid max-w-7xl grid-cols-3 gap-8">
+            <div>
+              <p className="font-mono-id text-[10px] font-bold uppercase tracking-[0.2em] text-[#C8A45D]">
+                Tournaments &amp; Results
+              </p>
+              <div className="mt-3 space-y-1.5">
+                {[
+                  { to: '/tournaments', label: 'Upcoming Tournaments', desc: 'Mind Masters Open Season 2 & district events' },
+                  { to: '/past-events', label: 'Past Events', desc: 'Completed championships & archives' },
+                  { to: '/results', label: 'Results & Standings', desc: 'Official crosstables, winners & tiebreaks' },
+                  { to: '/rankings', label: 'CKC Rankings', desc: 'Club leaderboard & rating progression' },
+                ].map((item) => (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    onClick={() => setMegaOpen(false)}
+                    className="block rounded-xl px-3 py-2 transition hover:bg-white/10"
+                  >
+                    <p className="text-xs font-semibold text-white">{item.label}</p>
+                    <p className="text-[11px] text-zinc-400">{item.desc}</p>
+                  </Link>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <p className="font-mono-id text-[10px] font-bold uppercase tracking-[0.2em] text-[#54A388]">
+                Academy &amp; Organization
+              </p>
+              <div className="mt-3 space-y-1.5">
+                {[
+                  { to: '/academy', label: 'CKC Chess Academy', desc: 'Beginner & competitive coaching cohorts' },
+                  { to: '/membership', label: 'CKC Player ID', desc: 'Register your permanent club identity' },
+                  { to: '/coaches', label: 'Team & Arbiters', desc: 'Officials, coaches & FDCSA affiliations' },
+                  { to: '/about', label: 'About Chess Knight Club', desc: 'Mission, leadership & governance' },
+                ].map((item) => (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    onClick={() => setMegaOpen(false)}
+                    className="block rounded-xl px-3 py-2 transition hover:bg-white/10"
+                  >
+                    <p className="text-xs font-semibold text-white">{item.label}</p>
+                    <p className="text-[11px] text-zinc-400">{item.desc}</p>
+                  </Link>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <p className="font-mono-id text-[10px] font-bold uppercase tracking-[0.2em] text-[#FFA00E]">
+                Verification, Media &amp; App
+              </p>
+              <div className="mt-3 space-y-1.5">
+                {[
+                  { to: '/verify', label: 'Verification Portal', desc: 'Authenticate Player IDs, Certificates & Passes' },
+                  { to: '/download-app', label: 'Download Android App', desc: 'Official CKC Mobile App (APK & QR)' },
+                  { to: '/gallery', label: 'Photo Gallery', desc: 'Tournament photography & highlights' },
+                  { to: '/contact', label: 'Contact & Support', desc: 'Club desk, inquiries & venue directions' },
+                ].map((item) => (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    onClick={() => setMegaOpen(false)}
+                    className="block rounded-xl px-3 py-2 transition hover:bg-white/10"
+                  >
+                    <p className="text-xs font-semibold text-white">{item.label}</p>
+                    <p className="text-[11px] text-zinc-400">{item.desc}</p>
+                  </Link>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       )}

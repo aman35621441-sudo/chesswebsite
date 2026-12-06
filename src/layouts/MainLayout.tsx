@@ -167,9 +167,87 @@ export function MainLayout() {
     }
   };
 
+  const [downtime, setDowntime] = useState<{
+    active: boolean;
+    title?: string;
+    message?: string;
+    startsAt?: string;
+    endsAt?: string;
+  } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const checkDowntime = () => {
+      fetch(`${ckcService.getApiBaseUrl()}/api/downtime`, { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d: { downtime?: { active?: boolean; title?: string; message?: string; startsAt?: string; endsAt?: string } } | null) => {
+          if (active && d?.downtime) {
+            setDowntime({
+              active: Boolean(d.downtime.active),
+              title: d.downtime.title,
+              message: d.downtime.message,
+              startsAt: d.downtime.startsAt,
+              endsAt: d.downtime.endsAt,
+            });
+          }
+        })
+        .catch(() => undefined);
+    };
+    checkDowntime();
+    const timer = setInterval(checkDowntime, 60_000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, []);
+
   const handleOpenTournamentRegister = (categoryId = 'open', tournamentId?: string) => {
     setRegModalState({ isOpen: true, categoryId, tournamentId });
   };
+
+  if (downtime?.active && session?.user.role !== 'admin') {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#09090B] px-6 py-12 text-white">
+        <div className="w-full max-w-lg rounded-3xl border border-[#C8A45D]/35 bg-[#141418] p-8 text-center shadow-2xl">
+          <img
+            src="/images/ckc-logo.jpg"
+            alt="Chess Knight Club"
+            className="mx-auto mb-4 h-16 w-16 rounded-2xl object-cover ring-1 ring-[#C8A45D]/40"
+          />
+          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#C8A45D]">
+            Chess Knight Club • Maintenance
+          </p>
+          <h1 className="mt-2 text-2xl font-bold text-white">
+            {downtime.title || 'Scheduled System Maintenance'}
+          </h1>
+          <p className="mt-3 text-sm leading-relaxed text-zinc-300">
+            {downtime.message || 'We are upgrading our tournament & club systems. Normal access will resume shortly.'}
+          </p>
+          {(downtime.startsAt || downtime.endsAt) && (
+            <div className="mt-5 rounded-2xl border border-white/10 bg-black/40 p-4 text-xs text-zinc-300">
+              {downtime.startsAt && <p><strong>Started:</strong> {downtime.startsAt} IST</p>}
+              {downtime.endsAt && <p className="mt-1"><strong>Expected Back:</strong> {downtime.endsAt} IST</p>}
+            </div>
+          )}
+          <div className="mt-6 flex justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="rounded-full bg-[#C8A45D] px-5 py-2.5 text-xs font-bold text-black hover:bg-[#DFBE7D]"
+            >
+              Check Status
+            </button>
+            <a
+              href={isProductionHost() ? getAdminUrl('/') : '/admin'}
+              className="rounded-full border border-white/20 px-5 py-2.5 text-xs font-semibold text-white hover:bg-white/10"
+            >
+              Admin Access
+            </a>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="relative min-h-screen overflow-x-hidden bg-black text-white">
@@ -195,6 +273,14 @@ export function MainLayout() {
             }
           }}
           onOpenPlayerPortal={() => {
+            if (session?.user.role === 'admin') {
+              if (isProductionHost()) {
+                window.location.href = getAdminUrl('/');
+              } else {
+                navigate('/admin');
+              }
+              return;
+            }
             if (isProductionHost()) {
               window.location.href = getAccountsUrl('/dashboard');
             } else {

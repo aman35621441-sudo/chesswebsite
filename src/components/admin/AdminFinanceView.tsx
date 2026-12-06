@@ -52,15 +52,6 @@ const EXPENSE_CATEGORIES = [
   'Other',
 ];
 
-function escapeHtml(raw: string): string {
-  return raw
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
-}
-
 function downloadCsv(filename: string, headers: string[], rows: (string | number)[][]) {
   const csvRows = [
     headers.map((h) => `"${String(h).replaceAll('"', '""')}"`).join(','),
@@ -203,67 +194,34 @@ export const AdminFinanceView: React.FC<AdminFinanceViewProps> = ({
     });
   }, [expenses, showArchivedExpenses, expCategoryFilter, expQuery]);
 
-  const openPrintReceipt = (tx: TransactionSummaryRow) => {
-    const win = window.open('', '_blank', 'width=760,height=680');
-    if (!win) {
-      onError('Popup blocked. Please allow popups to view printable receipts.');
-      return;
+  const openPrintReceipt = async (tx: TransactionSummaryRow) => {
+    try {
+      const session = ckcService.getSession();
+      const res = await fetch(
+        `${ckcService.getApiBaseUrl()}/api/admin/registrations/${encodeURIComponent(tx.registration_id)}/receipt?format=html`,
+        {
+          headers: session?.token ? { Authorization: `Bearer ${session.token}` } : {},
+        }
+      );
+      if (!res.ok) {
+        throw new Error(`Receipt download failed (${res.status})`);
+      }
+      const html = await res.text();
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const blobUrl = URL.createObjectURL(blob);
+      const win = window.open(blobUrl, '_blank');
+      if (!win) {
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = `CKC-Receipt-${tx.registration_id}.html`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 30_000);
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Unable to download receipt.');
     }
-    const tournamentTitle =
-      (tx.tournament_id && tournamentTitleById.get(tx.tournament_id)) ||
-      'Mind Masters Open — Season 2';
-    const html = `<!doctype html>
-<html>
-<head>
-  <meta charset="utf-8" />
-  <title>CKC Receipt - ${escapeHtml(tx.order_id)}</title>
-  <style>
-    body { font-family: system-ui, -apple-system, sans-serif; padding: 36px; color: #111; background: #fff; }
-    .card { max-width: 640px; margin: 0 auto; border: 2px solid #111; border-radius: 12px; padding: 28px; }
-    .head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #ddd; padding-bottom: 16px; }
-    .brand { font-size: 20px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
-    .meta { font-size: 12px; color: #555; }
-    .badge { display: inline-block; padding: 4px 10px; border: 1px solid #111; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
-    table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 13px; }
-    td { padding: 10px 6px; border-bottom: 1px solid #eee; }
-    td.label { color: #555; width: 42%; font-weight: 600; }
-    .amount { font-size: 22px; font-weight: 800; }
-    .foot { margin-top: 24px; font-size: 11px; color: #555; display: flex; justify-content: space-between; }
-    @media print { button.no-print { display: none; } body { padding: 0; } }
-  </style>
-</head>
-<body>
-  <div class="card">
-    <div class="head">
-      <div>
-        <div class="brand">Chess Knight Club</div>
-        <div class="meta">Official Payment &amp; Registration Receipt</div>
-      </div>
-      <div style="text-align:right">
-        <span class="badge">${escapeHtml(tx.status)}</span>
-        <div class="meta" style="margin-top:6px;">${escapeHtml(new Date(tx.created_at).toLocaleString('en-IN'))}</div>
-      </div>
-    </div>
-    <table>
-      <tr><td class="label">Tournament</td><td>${escapeHtml(tournamentTitle)}</td></tr>
-      <tr><td class="label">Category</td><td>${escapeHtml(tx.category_name)}</td></tr>
-      <tr><td class="label">Player Name</td><td>${escapeHtml(tx.player_name)}</td></tr>
-      <tr><td class="label">Email</td><td>${escapeHtml(tx.player_email || '—')}</td></tr>
-      <tr><td class="label">Registration ID</td><td>${escapeHtml(tx.registration_id)}</td></tr>
-      <tr><td class="label">Ledger / Order ID</td><td>${escapeHtml(tx.order_id)} (${escapeHtml(tx.id)})</td></tr>
-      <tr><td class="label">Payment ID / Gateway</td><td>${escapeHtml(tx.payment_id || 'Pending')} • ${escapeHtml(tx.gateway.toUpperCase())}</td></tr>
-      <tr><td class="label">Server Verification</td><td>${tx.verified_by_server ? 'Server-Verified Ledger Entry' : 'Awaiting Gateway Verification'}</td></tr>
-      <tr><td class="label">Amount</td><td class="amount">₹${Number(tx.amount_inr || 0).toLocaleString('en-IN')}</td></tr>
-    </table>
-    <div class="foot">
-      <span>Chess Knight Club • chessknightclub.in</span>
-      <button class="no-print" onclick="window.print()" style="padding:6px 14px;background:#111;color:#fff;border:none;border-radius:6px;cursor:pointer;">Print / Save PDF</button>
-    </div>
-  </div>
-</body>
-</html>`;
-    win.document.write(html);
-    win.document.close();
   };
 
   const handleSaveExpense = async (e: React.FormEvent) => {

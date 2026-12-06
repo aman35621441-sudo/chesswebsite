@@ -37,6 +37,9 @@ const ContactPage = lazy(() =>
 const DownloadAppPage = lazy(() =>
   import('../pages/DownloadAppPage').then((m) => ({ default: m.DownloadAppPage }))
 );
+const VerifyPortalPage = lazy(() =>
+  import('../pages/VerifyPortalPage').then((m) => ({ default: m.VerifyPortalPage }))
+);
 const PastEventsPage = lazy(() =>
   import('../pages/PublicExtraPages').then((m) => ({ default: m.PastEventsPage }))
 );
@@ -124,6 +127,8 @@ function ExternalRedirect({ to }: { to: string }) {
 }
 
 const prod = isProductionHost();
+const isVerifyHost =
+  typeof window !== 'undefined' && window.location.hostname.startsWith('verify.');
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -135,7 +140,8 @@ createRoot(document.getElementById('root')!).render(
           <Suspense fallback={<PageLoader />}>
             <Routes>
               <Route element={<MainLayout />}>
-                <Route index element={<HomePage />} />
+                <Route index element={isVerifyHost ? <VerifyPortalPage /> : <HomePage />} />
+                <Route path="verify" element={<VerifyPortalPage />} />
                 <Route path="about" element={<AboutPage />} />
                 <Route path="events" element={<TournamentsPage />} />
                 <Route path="tournaments" element={<TournamentsPage />} />

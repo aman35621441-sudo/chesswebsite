@@ -330,6 +330,50 @@ export const ckcService = {
     return data.registration;
   },
 
+  async createRazorpayOrder(params: {
+    amount: number;
+    currency?: string;
+    receipt?: string;
+  }): Promise<{ order_id: string; amount: number; currency: string; key_id: string }> {
+    return apiRequest('/api/create-order', {
+      method: 'POST',
+      body: JSON.stringify(params),
+    });
+  },
+
+  async verifyRazorpayPayment(params: {
+    razorpay_order_id: string;
+    razorpay_payment_id: string;
+    razorpay_signature: string;
+    registrationId?: string;
+  }): Promise<{ ok: boolean; verified: boolean; order_id: string; payment_id: string }> {
+    return apiRequest('/api/verify-payment', {
+      method: 'POST',
+      body: JSON.stringify(params),
+    });
+  },
+
+  getApiBaseUrl(): string {
+    return API_BASE;
+  },
+
+  async retryRazorpayOrder(params: {
+    registrationId: string;
+    email?: string;
+  }): Promise<{
+    alreadyPaid?: boolean;
+    reconciled?: boolean;
+    order_id: string;
+    amount?: number;
+    currency?: string;
+    key_id?: string;
+  }> {
+    return apiRequest('/api/payments/retry-order', {
+      method: 'POST',
+      body: JSON.stringify(params),
+    });
+  },
+
   async getRegistrationDraft(tournamentId: string): Promise<TournamentRegistrationDraft | null> {
     if (!ckcService.getSession()) return null;
     try {

@@ -39,10 +39,9 @@ export interface Env {
   ZOHO_SMTP_USER?: string;
   ZOHO_SMTP_PASS?: string;
   CKC_BUSINESS_EMAIL?: string;
+  RAZORPAY_KEY_ID?: string;
   RAZORPAY_KEY_SECRET?: string;
-  CASHFREE_CLIENT_SECRET?: string;
-  PHONEPE_SALT_KEY?: string;
-  PAYU_SALT?: string;
+  RAZORPAY_WEBHOOK_SECRET?: string;
   LICHESS_API_TOKEN?: string;
   CKC_RELEASES_BUCKET?: R2BucketLike;
   R2_PUBLIC_BASE_URL?: string;
@@ -438,19 +437,50 @@ async function handleApi(request: Request, env: Env, ctx?: ExecutionContext): Pr
     );
   }
 
-  // Public Downtime Status (Edge cached 60s, purged on admin downtime update)
+  // Public Downtime Status (never cached so enable/disable takes effect immediately)
   if (path === '/api/downtime' && method === 'GET') {
-    return cachedPublicJson(
-      request,
-      url.origin,
-      '/api/downtime',
-      60,
-      async () => {
-        const { active, downtime } = await getActiveDowntime(sb);
-        return { downtime: { ...downtime, active } };
+    const { active, downtime } = await getActiveDowntime(sb);
+    return new Response(JSON.stringify({ downtime: { ...downtime, active } }), {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store, no-cache, must-revalidate',
       },
-      ctx
-    );
+    });
+  }
+
+  // Enforce Scheduled Downtime / Maintenance Mode on non-admin public/player APIs
+  {
+    const { active: downtimeActive, downtime: dt } = await getActiveDowntime(sb);
+    const isExemptPath =
+      path === '/api/health' ||
+      path === '/api/downtime' ||
+      path.startsWith('/api/auth/') ||
+      path.startsWith('/api/admin/') ||
+      path.startsWith('/api/payments/') ||
+      path === '/api/verify-payment' ||
+      path.startsWith('/api/verify') ||
+      path.startsWith('/api/app/releases/');
+    if (downtimeActive && !isExemptPath) {
+      const authCheck = await getAuthUser(request, env).catch(() => null);
+      const isPrivileged = authCheck && authCheck.role !== 'player';
+      if (!isPrivileged) {
+        return new Response(
+          JSON.stringify({
+            error: dt.message || 'Chess Knight Club is currently undergoing scheduled maintenance.',
+            maintenance: true,
+            downtime: { ...dt, active: true },
+          }),
+          {
+            status: 503,
+            headers: {
+              'Content-Type': 'application/json; charset=utf-8',
+              'Cache-Control': 'no-store',
+            },
+          }
+        );
+      }
+    }
   }
 
   // Mobile App Hybrid Release & Update Management (Public)
@@ -905,17 +935,16 @@ async function handleApi(request: Request, env: Env, ctx?: ExecutionContext): Pr
       .trim()
       .toLowerCase();
     const hasLiveOnlineGateway = Boolean(
-      env.RAZORPAY_KEY_SECRET?.trim() ||
-        env.CASHFREE_CLIENT_SECRET?.trim() ||
-        env.PHONEPE_SALT_KEY?.trim() ||
-        env.PAYU_SALT?.trim()
+      env.RAZORPAY_KEY_ID?.trim() && env.RAZORPAY_KEY_SECRET?.trim()
     );
     const requestedGateway =
       !rawGateway || rawGateway === 'pending'
         ? hasLiveOnlineGateway
           ? 'razorpay'
           : 'offline'
-        : rawGateway;
+        : rawGateway === 'cashfree' || rawGateway === 'phonepe' || rawGateway === 'payu'
+          ? 'razorpay'
+          : rawGateway;
     const isOfflineMode =
       ['offline', 'venue', 'cash', 'upi', 'bank_transfer', 'pending'].includes(requestedGateway) ||
       !hasLiveOnlineGateway;
@@ -924,9 +953,6 @@ async function handleApi(request: Request, env: Env, ctx?: ExecutionContext): Pr
     if (
       ![
         'razorpay',
-        'cashfree',
-        'phonepe',
-        'payu',
         'offline',
         'venue',
         'cash',
@@ -1163,9 +1189,7 @@ async function handleApi(request: Request, env: Env, ctx?: ExecutionContext): Pr
           error.message ?? ''
         ))
     ) {
-      const legacyGateway = ['razorpay', 'cashfree', 'phonepe', 'payu'].includes(requestedGateway)
-        ? requestedGateway
-        : 'razorpay';
+      const legacyGateway = requestedGateway === 'razorpay' ? 'razorpay' : 'razorpay';
       const legacyPayload: Record<string, unknown> = {
         ...insertPayload,
         preferred_gateway: legacyGateway,
@@ -1237,28 +1261,479 @@ async function handleApi(request: Request, env: Env, ctx?: ExecutionContext): Pr
     );
   }
 
-  // Verify Tournament Payment Signature
-  if (path === '/api/payments/verify' && method === 'POST') {
+  // Create Razorpay Order (Standard Web Checkout)
+  if (path === '/api/create-order' && method === 'POST') {
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const amount = Math.round(Number(b.amount ?? 0));
+    const currency = String(b.currency ?? 'INR').trim().toUpperCase() || 'INR';
+    const receipt = String(b.receipt ?? `ckc_rcpt_${Date.now()}`).trim().slice(0, 40);
+
+    if (!Number.isFinite(amount) || amount < 100) {
+      return json({ error: 'Amount must be at least 100 paise (INR 1).' }, 400);
+    }
+
+    const keyId = env.RAZORPAY_KEY_ID?.trim();
+    const keySecret = env.RAZORPAY_KEY_SECRET?.trim();
+    if (!keyId || !keySecret) {
+      return json({ error: 'Razorpay credentials are not configured on server.' }, 401);
+    }
+
+    const basicAuth = Buffer.from(`${keyId}:${keySecret}`, 'utf8').toString('base64');
+    try {
+      const rzpRes = await fetch('https://api.razorpay.com/v1/orders', {
+        method: 'POST',
+        headers: {
+          Authorization: `Basic ${basicAuth}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ amount, currency, receipt }),
+      });
+
+      const rzpBody = (await rzpRes.json().catch(() => ({}))) as {
+        id?: string;
+        amount?: number;
+        currency?: string;
+        error?: { description?: string };
+      };
+
+      if (rzpRes.status === 401 || rzpRes.status === 403) {
+        return json(
+          { error: rzpBody.error?.description ?? 'Razorpay authentication failed.' },
+          401
+        );
+      }
+      if (!rzpRes.ok || !rzpBody.id) {
+        return json(
+          { error: rzpBody.error?.description ?? 'Failed to create Razorpay order.' },
+          500
+        );
+      }
+
+      return json({
+        order_id: rzpBody.id,
+        amount: rzpBody.amount ?? amount,
+        currency: rzpBody.currency ?? currency,
+        key_id: keyId,
+      });
+    } catch (err) {
+      return json(
+        { error: err instanceof Error ? err.message : 'Razorpay API request failed.' },
+        500
+      );
+    }
+  }
+
+  // Retry / Resume Pending or Failed Razorpay Payment (Req 01 — Idempotent, No Duplicate Registrations)
+  if (path === '/api/payments/retry-order' && method === 'POST') {
     const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const registrationId = String(b.registrationId ?? '').trim();
-    const orderId = String(b.orderId ?? '').trim();
-    const paymentId = String(b.paymentId ?? '').trim();
-    const signature = String(b.signature ?? '').trim();
-    if (!registrationId || !orderId || !paymentId || !signature) {
+    if (!registrationId) {
+      return json({ error: 'registrationId is required.' }, 400);
+    }
+    const auth = await getAuthUser(request, env);
+    const { data: reg, error: regErr } = await sb
+      .from('tournament_registrations')
+      .select('*')
+      .eq('id', registrationId)
+      .maybeSingle();
+    if (regErr || !reg) {
+      return json({ error: 'Registration not found.' }, 404);
+    }
+    const r = reg as {
+      id: string;
+      user_id?: string | null;
+      email: string;
+      player_name: string;
+      phone: string;
+      tournament_id: string;
+      category_name: string;
+      entry_fee_inr: number;
+      order_id?: string | null;
+      payment_status: string;
+      registration_status: string;
+    };
+    const reqEmail = String(b.email ?? '').trim().toLowerCase();
+    const isOwner =
+      (auth && (auth.role !== 'player' || auth.sub === r.user_id || auth.email.toLowerCase() === r.email.toLowerCase())) ||
+      (reqEmail && reqEmail === r.email.toLowerCase());
+    if (!isOwner) {
+      return json({ error: 'Not authorized to retry payment for this registration.' }, 403);
+    }
+    if (r.payment_status === 'paid_verified') {
+      return json({ alreadyPaid: true, order_id: r.order_id, registration: r });
+    }
+
+    const keyId = env.RAZORPAY_KEY_ID?.trim();
+    const keySecret = env.RAZORPAY_KEY_SECRET?.trim();
+    if (!keyId || !keySecret) {
+      return json({ error: 'Razorpay credentials are not configured on server.' }, 401);
+    }
+    const basicAuth = Buffer.from(`${keyId}:${keySecret}`, 'utf8').toString('base64');
+    const amountPaise = Math.max(100, Math.round(Number(r.entry_fee_inr ?? 0) * 100));
+    const existingOrderId = String(r.order_id ?? '').trim();
+
+    if (existingOrderId.startsWith('order_')) {
+      const checkRes = await fetch(`https://api.razorpay.com/v1/orders/${encodeURIComponent(existingOrderId)}`, {
+        headers: { Authorization: `Basic ${basicAuth}` },
+      }).catch(() => null);
+      if (checkRes && checkRes.ok) {
+        const ordData = (await checkRes.json().catch(() => ({}))) as {
+          id?: string;
+          status?: string;
+          amount?: number;
+          currency?: string;
+        };
+        if (ordData.status === 'paid') {
+          await sb
+            .from('tournament_registrations')
+            .update({ payment_status: 'paid_verified', registration_status: 'confirmed', preferred_gateway: 'razorpay' })
+            .eq('id', r.id);
+          return json({ alreadyPaid: true, reconciled: true, order_id: existingOrderId });
+        }
+        if ((ordData.status === 'created' || ordData.status === 'attempted') && Number(ordData.amount) === amountPaise) {
+          return json({
+            order_id: existingOrderId,
+            amount: ordData.amount,
+            currency: ordData.currency || 'INR',
+            key_id: keyId,
+            reused: true,
+          });
+        }
+      }
+    }
+
+    const createRes = await fetch('https://api.razorpay.com/v1/orders', {
+      method: 'POST',
+      headers: { Authorization: `Basic ${basicAuth}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        amount: amountPaise,
+        currency: 'INR',
+        receipt: `${r.id}`.slice(0, 40),
+      }),
+    });
+    const newOrd = (await createRes.json().catch(() => ({}))) as {
+      id?: string;
+      amount?: number;
+      currency?: string;
+      error?: { description?: string };
+    };
+    if (!createRes.ok || !newOrd.id) {
+      return json({ error: newOrd.error?.description || 'Failed to create replacement Razorpay order.' }, 500);
+    }
+    await sb
+      .from('tournament_registrations')
+      .update({ order_id: newOrd.id, preferred_gateway: 'razorpay', payment_status: 'pending_payment' })
+      .eq('id', r.id);
+
+    return json({
+      order_id: newOrd.id,
+      amount: newOrd.amount ?? amountPaise,
+      currency: newOrd.currency ?? 'INR',
+      key_id: keyId,
+      reused: false,
+    });
+  }
+
+  // Razorpay Server Webhook Reconciliation (Req 01 — Always active even during maintenance)
+  if (path === '/api/payments/razorpay/webhook' && method === 'POST') {
+    const rawBody = await request.text();
+    const sigHeader = request.headers.get('x-razorpay-signature') || '';
+    const webhookSecret = env.RAZORPAY_WEBHOOK_SECRET?.trim() || env.RAZORPAY_KEY_SECRET?.trim();
+    if (!webhookSecret || !sigHeader) {
+      return json({ error: 'Webhook signature verification failed.' }, 400);
+    }
+    const expectedSig = crypto.createHmac('sha256', webhookSecret).update(rawBody).digest('hex');
+    const a = Buffer.from(sigHeader);
+    const bBuf = Buffer.from(expectedSig);
+    if (a.length !== bBuf.length || !crypto.timingSafeEqual(a, bBuf)) {
+      return json({ error: 'Invalid webhook signature.' }, 400);
+    }
+    const payload = JSON.parse(rawBody || '{}') as {
+      event?: string;
+      payload?: {
+        payment?: { entity?: { id?: string; order_id?: string; status?: string } };
+        order?: { entity?: { id?: string; status?: string } };
+      };
+    };
+    const event = payload.event || '';
+    const payEnt = payload.payload?.payment?.entity;
+    const ordEnt = payload.payload?.order?.entity;
+    const orderId = payEnt?.order_id || ordEnt?.id || '';
+    const paymentId = payEnt?.id || '';
+
+    if (orderId) {
+      if (event === 'payment.captured' || event === 'order.paid') {
+        await sb
+          .from('tournament_registrations')
+          .update({
+            payment_status: 'paid_verified',
+            registration_status: 'confirmed',
+            ...(paymentId ? { payment_id: paymentId } : {}),
+            preferred_gateway: 'razorpay',
+          })
+          .eq('order_id', orderId);
+      } else if (event === 'payment.failed') {
+        await sb
+          .from('tournament_registrations')
+          .update({ payment_status: 'payment_failed' })
+          .eq('order_id', orderId)
+          .neq('payment_status', 'paid_verified');
+      } else if (event === 'refund.processed') {
+        await sb
+          .from('tournament_registrations')
+          .update({ payment_status: 'refunded', registration_status: 'cancelled' })
+          .eq('order_id', orderId);
+      }
+    }
+    return json({ ok: true, event, orderId: orderId || null });
+  }
+
+  // Authenticated Branded CKC Receipt Endpoint (Req 12 & Req 19 — Never exposed unauthenticated)
+  if ((path.startsWith('/api/payments/receipt/') || path.startsWith('/api/admin/registrations/') && path.endsWith('/receipt')) && method === 'GET') {
+    const auth = await getAuthUser(request, env);
+    if (!auth) return json({ error: 'Authentication required.' }, 401);
+    const regId = decodeURIComponent(
+      path
+        .replace('/api/payments/receipt/', '')
+        .replace('/api/admin/registrations/', '')
+        .replace('/receipt', '')
+    ).trim();
+    const { data: reg } = await sb
+      .from('tournament_registrations')
+      .select('*')
+      .eq('id', regId)
+      .maybeSingle();
+    if (!reg) return json({ error: 'Receipt record not found.' }, 404);
+    const r = reg as Record<string, unknown>;
+    const isAdminOrStaff = auth.role !== 'player';
+    const isOwner = auth.sub === r.user_id || auth.email.toLowerCase() === String(r.email ?? '').toLowerCase();
+    if (!isAdminOrStaff && !isOwner) {
+      return json({ error: 'Not authorized to access this private receipt.' }, 403);
+    }
+    const year = new Date(String(r.created_at ?? Date.now())).getFullYear();
+    const receiptNo = `CKC-RCPT-${year}-${String(r.id).slice(-6).toUpperCase()}`;
+    const feePaid = Number(r.entry_fee_inr ?? 0);
+    const discountInr = Number(r.discount_inr ?? 0);
+    const originalFee = feePaid + discountInr;
+    const html = `<!doctype html><html><head><meta charset="utf-8"/><title>${receiptNo}</title><style>body{font-family:Inter,system-ui,sans-serif;background:#F5F7F9;padding:32px;color:#171717}.sheet{max-width:680px;margin:0 auto;background:#fff;border:1px solid #E5E7EB;border-top:5px solid #C8A45D;border-radius:16px;padding:32px}.head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #EEE;padding-bottom:18px}.brand{display:flex;align-items:center;gap:12px}.brand img{width:46px;height:46px;border-radius:10px;object-fit:cover}.title{font-size:20px;font-weight:800}.sub{font-size:12px;color:#6B7280}.badge{background:#E5F8EE;color:#059669;padding:5px 12px;border-radius:999px;font-size:11px;font-weight:800;text-transform:uppercase}table{width:100%;border-collapse:collapse;margin-top:20px;font-size:13px}td{padding:10px 6px;border-bottom:1px solid #F3F4F6}td.lbl{color:#6B7280;width:42%;font-weight:600}.total{font-size:20px;font-weight:800;color:#171717}.foot{margin-top:24px;display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#6B7280}@media print{.noprint{display:none}body{background:#fff;padding:0}}</style></head><body><div class="sheet"><div class="head"><div class="brand"><img src="https://www.chessknightclub.in/images/ckc-logo.jpg" alt="CKC"/><div><div class="title">Chess Knight Club</div><div class="sub">Official Registration &amp; Payment Receipt • business@chessknightclub.in</div></div></div><div style="text-align:right"><span class="badge">${String(r.payment_status ?? 'pending')}</span><div class="sub" style="margin-top:6px">${receiptNo}</div></div></div><table><tr><td class="lbl">Issue Date</td><td>${new Date(String(r.created_at ?? Date.now())).toLocaleString('en-IN')}</td></tr><tr><td class="lbl">Player Name</td><td>${String(r.player_name ?? '')}</td></tr><tr><td class="lbl">CKC Player ID</td><td>${String(r.ckc_player_id ?? 'Guest / Pending')}</td></tr><tr><td class="lbl">Registration ID</td><td>${String(r.id)}</td></tr><tr><td class="lbl">Tournament &amp; Category</td><td>${String(r.tournament_id)} — ${String(r.category_name)}</td></tr><tr><td class="lbl">Original Entry Fee</td><td>INR ${originalFee.toLocaleString('en-IN')}</td></tr><tr><td class="lbl">Coupon Discount${r.coupon_code ? ` (${String(r.coupon_code)})` : ''}</td><td>- INR ${discountInr.toLocaleString('en-IN')}</td></tr><tr><td class="lbl">Razorpay Order / Payment ID</td><td>${String(r.order_id ?? '—')} / ${String(r.payment_id ?? 'Pending')}</td></tr><tr><td class="lbl">Final Amount Paid</td><td class="total">INR ${feePaid.toLocaleString('en-IN')}</td></tr></table><div class="foot"><span>Tax Notice: Non-GST Club Event Entry Receipt</span><button class="noprint" onclick="window.print()" style="padding:8px 16px;background:#171717;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer">Print / Save PDF</button></div></div></body></html>`;
+    if (url.searchParams.get('format') === 'html') {
+      return new Response(html, {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'private, no-store',
+        },
+      });
+    }
+    return new Response(JSON.stringify({ receiptNo, html, registration: r }), {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'private, no-store',
+      },
+    });
+  }
+
+  // Public Verification Portal Lookup (Req 06 — Minimal Disclosure, Rate-Safe, No PII)
+  if (path === '/api/verify/lookup' && method === 'GET') {
+    const code = (url.searchParams.get('code') || '').trim();
+    const docType = (url.searchParams.get('type') || 'auto').trim().toLowerCase();
+    if (!code || code.length < 3 || code.length > 120) {
+      return json({ status: 'invalid', error: 'Enter a valid Verification Code or CKC ID.' }, 400);
+    }
+
+    // 1. CKC Player / Membership / Staff ID lookup
+    if (docType === 'auto' || docType === 'player' || docType === 'staff' || docType === 'membership') {
+      const { data: u } = await sb
+        .from('users')
+        .select('ckc_player_id, full_name, role, designation, department, player_id_status, is_active, created_at')
+        .ilike('ckc_player_id', code)
+        .maybeSingle();
+      if (u) {
+        const usr = u as Record<string, unknown>;
+        const active = Boolean(usr.is_active);
+        const idStatus = String(usr.player_id_status ?? 'active').toLowerCase();
+        const status = !active || idStatus === 'revoked' ? 'revoked' : idStatus === 'expired' ? 'expired' : 'verified';
+        return json({
+          status,
+          recordType: usr.role === 'player' ? 'CKC Player ID & Membership' : 'CKC Official Staff ID',
+          documentId: usr.ckc_player_id,
+          holderName: usr.full_name,
+          roleOrCategory: usr.role === 'player' ? 'Registered Club Member' : String(usr.designation || usr.role || 'Official').toUpperCase(),
+          issuedAt: usr.created_at,
+          details: {
+            status: idStatus,
+            department: usr.department || null,
+          },
+        });
+      }
+    }
+
+    // 2. Tournament Registration / Event Pass lookup
+    if (docType === 'auto' || docType === 'pass' || docType === 'registration') {
+      const { data: reg } = await sb
+        .from('tournament_registrations')
+        .select('id, tournament_id, category_name, player_name, ckc_player_id, registration_status, payment_status, pass_revoked, created_at')
+        .eq('id', code)
+        .maybeSingle();
+      if (reg) {
+        const r = reg as Record<string, unknown>;
+        const revoked = Boolean(r.pass_revoked) || r.registration_status === 'cancelled' || r.registration_status === 'withdrawn';
+        const verified = !revoked && r.payment_status === 'paid_verified';
+        return json({
+          status: revoked ? 'revoked' : verified ? 'verified' : 'invalid',
+          recordType: 'Tournament Event Pass',
+          documentId: r.id,
+          holderName: r.player_name,
+          tournamentName: r.tournament_id,
+          roleOrCategory: r.category_name,
+          issuedAt: r.created_at,
+          details: {
+            ckcPlayerId: r.ckc_player_id || null,
+            registrationStatus: r.registration_status,
+            paymentStatus: r.payment_status,
+          },
+        });
+      }
+    }
+
+    // 3. Tournament / Academy Certificate lookup
+    if (docType === 'auto' || docType === 'certificate') {
+      const [{ data: tCert }, { data: aCert }] = await Promise.all([
+        sb
+          .from('tournament_results')
+          .select('id, certificate_code, player_name, tournament_id, category_name, position_label, rank, issued_at, created_at')
+          .ilike('certificate_code', code)
+          .maybeSingle(),
+        sb
+          .from('academy_certificates')
+          .select('id, certificate_code, student_name, course_title, status, issued_at')
+          .ilike('certificate_code', code)
+          .maybeSingle(),
+      ]);
+      if (tCert) {
+        const c = tCert as Record<string, unknown>;
+        return json({
+          status: 'verified',
+          recordType: 'Tournament Certificate',
+          documentId: c.certificate_code || c.id,
+          holderName: c.player_name,
+          tournamentName: c.tournament_id,
+          roleOrCategory: `${String(c.category_name ?? '')} • ${String(c.position_label || `Rank #${c.rank ?? ''}`)}`,
+          issuedAt: c.issued_at || c.created_at,
+        });
+      }
+      if (aCert) {
+        const c = aCert as Record<string, unknown>;
+        return json({
+          status: c.status === 'revoked' ? 'revoked' : 'verified',
+          recordType: 'CKC Academy Certificate',
+          documentId: c.certificate_code || c.id,
+          holderName: c.student_name,
+          tournamentName: c.course_title,
+          roleOrCategory: 'Academy Completion',
+          issuedAt: c.issued_at,
+        });
+      }
+    }
+
+    return json({ status: 'invalid', error: 'No matching CKC verification record found.' }, 404);
+  }
+
+  // Public Tournament Prospectus PDF (Req 17)
+  if (path.startsWith('/api/tournaments/') && path.endsWith('/prospectus') && method === 'GET') {
+    const tid = decodeURIComponent(path.replace('/api/tournaments/', '').replace('/prospectus', ''));
+    const { data: tRow } = await sb
+      .from('tournaments')
+      .select('id, prospectus_path, prospectus_file_name, prospectus_enabled')
+      .eq('id', tid)
+      .maybeSingle();
+    const row = tRow as { prospectus_path?: string | null; prospectus_file_name?: string | null; prospectus_enabled?: boolean } | null;
+    if (!row || !row.prospectus_enabled || !row.prospectus_path) {
+      return json({ error: 'Prospectus is not currently published for this tournament.' }, 404);
+    }
+    const dl = await sb.storage.from('ckc-tournament-media').download(row.prospectus_path);
+    if (dl.error || !dl.data) return json({ error: 'Unable to load prospectus PDF.' }, 404);
+    const buf = await dl.data.arrayBuffer();
+    return new Response(buf, {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': `inline; filename="${row.prospectus_file_name || `${tid}-prospectus.pdf`}"`,
+        'Cache-Control': 'public, max-age=300, must-revalidate',
+      },
+    });
+  }
+
+  // Verify Razorpay Payment Signature (Standard Checkout & Registration)
+  if ((path === '/api/verify-payment' || path === '/api/payments/verify') && method === 'POST') {
+    const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const registrationId = String(b.registrationId ?? '').trim();
+    const orderId = String(b.razorpay_order_id ?? b.orderId ?? '').trim();
+    const paymentId = String(b.razorpay_payment_id ?? b.paymentId ?? '').trim();
+    const signature = String(b.razorpay_signature ?? b.signature ?? '').trim();
+
+    if (!orderId || !paymentId || !signature) {
       return json(
-        { error: 'registrationId, orderId, paymentId, and signature are all required.' },
+        { verified: false, error: 'razorpay_order_id, razorpay_payment_id, and razorpay_signature are required.' },
         400
       );
+    }
+
+    const secret = env.RAZORPAY_KEY_SECRET?.trim();
+    if (!secret) {
+      return json(
+        { verified: false, error: 'Razorpay key secret is not configured on server.' },
+        401
+      );
+    }
+
+    const expected = crypto
+      .createHmac('sha256', secret)
+      .update(`${orderId}|${paymentId}`)
+      .digest('hex');
+
+    const a = Buffer.from(signature);
+    const bBuf = Buffer.from(expected);
+    const valid = a.length === bBuf.length && crypto.timingSafeEqual(a, bBuf);
+    if (!valid) {
+      return json({ verified: false, error: 'Invalid RAZORPAY payment signature.' }, 400);
+    }
+
+    if (registrationId) {
+      await sb
+        .from('tournament_registrations')
+        .update({
+          order_id: orderId,
+          payment_id: paymentId,
+          payment_status: 'paid_verified',
+          registration_status: 'confirmed',
+          preferred_gateway: 'razorpay',
+        })
+        .eq('id', registrationId);
+    }
+
+    if (path === '/api/verify-payment') {
+      return json({
+        ok: true,
+        verified: true,
+        order_id: orderId,
+        payment_id: paymentId,
+        registrationId: registrationId || null,
+      });
+    }
+
+    if (!registrationId) {
+      return json({ error: 'registrationId is required for /api/payments/verify.' }, 400);
     }
 
     const { data: reg } = await sb
       .from('tournament_registrations')
       .select('*')
       .eq('id', registrationId)
-      .eq('order_id', orderId)
       .maybeSingle();
     if (!reg) {
-      return json({ error: 'Matching registration and orderId not found.' }, 404);
+      return json({ error: 'Matching registration not found.' }, 404);
     }
     const rRow = reg as {
       id: string;
@@ -1268,46 +1743,7 @@ async function handleApi(request: Request, env: Env, ctx?: ExecutionContext): Pr
       category_name: string;
       entry_fee_inr: number;
     };
-    const gateway = String(rRow.preferred_gateway ?? 'razorpay').toLowerCase();
-
-    let expected = '';
-    if (gateway === 'razorpay') {
-      const secret = env.RAZORPAY_KEY_SECRET?.trim();
-      if (!secret) {
-        return json(
-          { verified: false, error: 'Cannot verify RAZORPAY payment: secret is not configured in Worker secrets.' },
-          400
-        );
-      }
-      expected = crypto.createHmac('sha256', secret).update(`${orderId}|${paymentId}`).digest('hex');
-    } else if (gateway === 'cashfree') {
-      const secret = env.CASHFREE_CLIENT_SECRET?.trim();
-      if (!secret) {
-        return json(
-          { verified: false, error: 'Cannot verify CASHFREE payment: secret is not configured in Worker secrets.' },
-          400
-        );
-      }
-      expected = crypto.createHmac('sha256', secret).update(`${orderId}|${paymentId}`).digest('base64');
-    } else if (gateway === 'phonepe') {
-      const secret = env.PHONEPE_SALT_KEY?.trim();
-      if (!secret) {
-        return json(
-          { verified: false, error: 'Cannot verify PHONEPE payment: salt key is not configured in Worker secrets.' },
-          400
-        );
-      }
-      expected = crypto.createHash('sha256').update(`${orderId}|${paymentId}${secret}`).digest('hex');
-    } else {
-      return json({ verified: false, error: `Gateway ${gateway.toUpperCase()} server verification is not configured.` }, 400);
-    }
-
-    const a = Buffer.from(signature);
-    const bBuf = Buffer.from(expected);
-    const valid = a.length === bBuf.length && crypto.timingSafeEqual(a, bBuf);
-    if (!valid) {
-      return json({ verified: false, error: `Invalid ${gateway.toUpperCase()} payment signature.` }, 400);
-    }
+    const gateway = 'razorpay';
 
     const verifiedAt = new Date().toISOString();
     const { error } = await sb
@@ -2017,6 +2453,18 @@ async function handleApi(request: Request, env: Env, ctx?: ExecutionContext): Pr
       .single();
     if (error) return json({ error: error.message }, 400);
     return json({ submission: data }, 201);
+  }
+
+  // Enforce strict portal separation: Admin accounts cannot access player-only endpoints
+  if (path.startsWith('/api/player/')) {
+    const auth = await getAuthUser(request, env);
+    if (!auth) return json({ error: 'Authentication required.' }, 401);
+    if (auth.role === 'admin') {
+      return json(
+        { error: 'Administrator accounts must use the Admin Panel, not Player Portal.' },
+        403
+      );
+    }
   }
 
   // Player Portal (scoped queries + explicit non-secret columns — never publicly cached)

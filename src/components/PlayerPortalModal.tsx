@@ -841,9 +841,45 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
                         <p className="font-semibold text-white">{r.tournament_id} — {r.category_name}</p>
                         <p className="font-mono-id text-[11px] text-zinc-400">Order: {r.order_id} • {formatDateTime(r.created_at)}</p>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="rounded-full bg-white/10 px-2.5 py-1 font-mono-id uppercase">{r.registration_status}</span>
                         <span className="rounded-full bg-white/10 px-2.5 py-1 font-mono-id uppercase">{r.payment_status}</span>
+                        {(r.payment_status === 'pending_payment' || String(r.payment_status) === 'payment_failed') && Number(r.entry_fee_inr ?? 0) > 0 && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                const ord = await ckcService.retryRazorpayOrder({ registrationId: r.id, email: profile.email });
+                                if (ord.alreadyPaid) {
+                                  await loadPortal();
+                                  return;
+                                }
+                                const Rzp = (window as unknown as { Razorpay?: new (opts: Record<string, unknown>) => { on: (e: string, cb: () => void) => void; open: () => void } }).Razorpay;
+                                if (!Rzp) return;
+                                const rzp = new Rzp({
+                                  key: import.meta.env.VITE_RAZORPAY_KEY_ID || ord.key_id,
+                                  amount: ord.amount,
+                                  currency: ord.currency || 'INR',
+                                  name: 'Chess Knight Club',
+                                  description: `${r.tournament_id} — ${r.category_name}`,
+                                  order_id: ord.order_id,
+                                  prefill: { name: profile.fullName, email: profile.email, contact: profile.phone },
+                                  theme: { color: '#C8A45D' },
+                                  handler: async (resp: { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature: string }) => {
+                                    await ckcService.verifyRazorpayPayment({ ...resp, registrationId: r.id });
+                                    await loadPortal();
+                                  },
+                                });
+                                rzp.open();
+                              } catch (err) {
+                                setError(err instanceof Error ? err.message : 'Unable to resume Razorpay payment.');
+                              }
+                            }}
+                            className="rounded-full bg-[#C8A45D] px-3 py-1 text-[11px] font-bold text-black hover:bg-[#DFBE7D]"
+                          >
+                            {String(r.payment_status) === 'payment_failed' ? 'Retry Payment' : 'Pay Now'}
+                          </button>
+                        )}
                       </div>
                     </div>
                   ))

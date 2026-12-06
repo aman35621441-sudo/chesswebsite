@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Activity,
   ArrowLeft,
@@ -29,7 +29,6 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { ThemeToggle } from '../components/ThemeToggle';
 import { getAdminRoutePath, getPublicUrl, isAdminSubdomain } from '../lib/domains';
 import { ckcService } from '../services/ckcService';
 import {
@@ -57,6 +56,7 @@ interface NavItem {
 export function AdminLayout() {
   const { session, signOut } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [overview, setOverview] = useState<AdminOverviewResponse | null>(null);
@@ -159,20 +159,55 @@ export function AdminLayout() {
 
   if (!session) return null;
 
+  const overviewPath = getAdminRoutePath('');
+  const isOverviewRoute =
+    location.pathname === overviewPath ||
+    location.pathname === `${overviewPath}/` ||
+    location.pathname === '/admin' ||
+    location.pathname === '/admin/';
+
+  const userInitials = (session.user.fullName || session.user.username || 'CKC')
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || '')
+    .join('');
+
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-black text-white">
+    <div className="fixed inset-0 z-50 flex flex-col bg-[#F7F8FC] text-[#101828]">
       {/* Top Bar */}
-      <header className="relative z-20 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-black/90 px-4 py-3 backdrop-blur-2xl sm:px-6">
+      <header className="relative z-20 flex flex-wrap items-center justify-between gap-3 border-b border-[#EAECF0] bg-white px-4 py-3 sm:px-6">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => setSidebarCollapsed((c) => !c)}
-            className="hidden rounded-xl border border-white/15 bg-white/[0.06] p-2 text-zinc-200 transition-colors hover:border-white/40 hover:text-white md:inline-flex"
+            className="hidden rounded-xl border border-[#EAECF0] bg-[#F9FAFB] p-2 text-[#475467] transition-colors hover:border-[#D0D5DD] hover:text-[#101828] md:inline-flex"
             title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
             {sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
           </button>
 
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#6D4AFF] text-sm font-bold text-white shadow-sm">
+              ♞
+            </div>
+            <div>
+              <div className="flex items-center gap-1.5 text-sm">
+                <span className="font-display font-bold text-[#101828]">
+                  CKC {session.user.role === 'admin' ? 'Admin' : 'Staff'}
+                </span>
+                <ChevronRight className="h-3.5 w-3.5 text-[#98A2B3]" />
+                <span className="font-semibold text-[#6D4AFF]">
+                  {isOverviewRoute ? 'Dashboard' : 'Workspace'}
+                </span>
+              </div>
+              <p className="font-mono-id text-[10px] text-[#667085]">
+                {session.user.username ?? session.user.email} • {session.user.role.toUpperCase()}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => {
@@ -182,47 +217,48 @@ export function AdminLayout() {
                 navigate('/');
               }
             }}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-white hover:border-white/50 hover:bg-white/12"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#EAECF0] bg-white px-3 py-2 text-xs font-semibold text-[#344054] shadow-2xs transition-colors hover:bg-[#F9FAFB]"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Website
+            <ArrowLeft className="h-3.5 w-3.5 text-[#667085]" />
+            <span className="hidden sm:inline">Website</span>
           </button>
 
-          <div>
-            <div className="flex items-center gap-1.5 text-xs">
-              <span className="font-display font-bold text-white">
-                CKC {session.user.role === 'admin' ? 'Admin' : 'Staff'}
-              </span>
-              <ChevronRight className="h-3.5 w-3.5 text-zinc-500" />
-              <span className="font-semibold text-white">Panel</span>
-            </div>
-            <p className="font-mono-id text-[10px] text-zinc-400">
-              {session.user.username ?? session.user.email} • {session.user.role.toUpperCase()}
-            </p>
-          </div>
-        </div>
+          {canAccess('inquiries') && (
+            <button
+              type="button"
+              onClick={() => navigate(getAdminRoutePath('/inquiries'))}
+              title="Contact Inquiries"
+              className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#EAECF0] bg-white text-[#475467] shadow-2xs transition-colors hover:bg-[#F9FAFB] hover:text-[#101828]"
+            >
+              <Mail className="h-4 w-4" />
+              {unreadInquiriesCount > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#6D4AFF] px-1 text-[9px] font-bold text-white">
+                  {unreadInquiriesCount}
+                </span>
+              )}
+            </button>
+          )}
 
-        <div className="flex items-center gap-2">
           {/* Notifications */}
           <div className="relative">
             <button
               type="button"
               onClick={() => setShowNotifications((s) => !s)}
-              className="relative inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-white hover:border-white/50"
+              className="relative inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-[#EAECF0] bg-white px-2.5 text-xs font-semibold text-[#475467] shadow-2xs transition-colors hover:bg-[#F9FAFB] hover:text-[#101828]"
               aria-label="Open notifications"
             >
-              <Bell className="h-3.5 w-3.5" />
+              <Bell className="h-4 w-4" />
               {totalAlerts > 0 && (
-                <span className="font-mono-id rounded-full bg-white px-1.5 py-0.5 text-[10px] font-bold text-black">
+                <span className="font-mono-id rounded-full bg-[#F3EEFF] px-1.5 py-0.5 text-[10px] font-bold text-[#6D4AFF]">
                   {totalAlerts}
                 </span>
               )}
             </button>
             {showNotifications && (
-              <div className="liquid-glass-modal absolute right-0 mt-2 w-80 rounded-2xl p-4 shadow-2xl z-50">
-                <div className="flex items-center justify-between border-b border-white/10 pb-2">
-                  <span className="font-display text-xs font-bold text-white">Live Panel Alerts</span>
-                  <button type="button" onClick={() => setShowNotifications(false)} className="text-zinc-400 hover:text-white">
+              <div className="absolute right-0 z-50 mt-2 w-80 rounded-2xl border border-[#EAECF0] bg-white p-4 shadow-xl">
+                <div className="flex items-center justify-between border-b border-[#F2F4F7] pb-2">
+                  <span className="font-display text-xs font-bold text-[#101828]">Live Panel Alerts</span>
+                  <button type="button" onClick={() => setShowNotifications(false)} className="text-[#667085] hover:text-[#101828]">
                     <X className="h-4 w-4" />
                   </button>
                 </div>
@@ -230,23 +266,23 @@ export function AdminLayout() {
                   <button
                     type="button"
                     onClick={() => { navigate(getAdminRoutePath('/inquiries')); setShowNotifications(false); }}
-                    className="liquid-glass-subtle flex w-full items-center justify-between rounded-xl p-2.5 text-left"
+                    className="flex w-full items-center justify-between rounded-xl border border-[#F2F4F7] bg-[#F9FAFB] p-2.5 text-left text-[#344054] hover:bg-[#F3EEFF]"
                   >
                     <span>Unread Contact Inquiries</span>
-                    <strong className="font-mono-id text-white">{unreadInquiriesCount}</strong>
+                    <strong className="font-mono-id text-[#6D4AFF]">{unreadInquiriesCount}</strong>
                   </button>
                   <button
                     type="button"
                     onClick={() => { navigate(getAdminRoutePath('/registrations')); setShowNotifications(false); }}
-                    className="liquid-glass-subtle flex w-full items-center justify-between rounded-xl p-2.5 text-left"
+                    className="flex w-full items-center justify-between rounded-xl border border-[#F2F4F7] bg-[#F9FAFB] p-2.5 text-left text-[#344054] hover:bg-[#F3EEFF]"
                   >
                     <span>Pending Tournament Payments</span>
-                    <strong className="font-mono-id text-amber-300">{pendingRegCount}</strong>
+                    <strong className="font-mono-id text-amber-600">{pendingRegCount}</strong>
                   </button>
                   <button
                     type="button"
                     onClick={() => { navigate(getAdminRoutePath('/notifications')); setShowNotifications(false); }}
-                    className="w-full rounded-xl border border-white/15 bg-white/5 py-2 text-center text-[11px] font-semibold text-white hover:bg-white/10"
+                    className="w-full rounded-xl bg-[#6D4AFF] py-2 text-center text-[11px] font-semibold text-white hover:bg-[#5B35F5]"
                   >
                     View All Notifications →
                   </button>
@@ -255,42 +291,53 @@ export function AdminLayout() {
             )}
           </div>
 
-          <ThemeToggle />
-
-          <button
-            type="button"
-            onClick={() => navigate('/forgot-password')}
-            title="Reset password via email OTP"
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-white hover:border-white/50"
-          >
-            <KeyRound className="h-3.5 w-3.5" />
-            <span className="hidden md:inline">Reset Password</span>
-          </button>
-
           <button
             type="button"
             onClick={() => void loadOverview()}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-white hover:border-white/50"
+            title="Refresh data"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#EAECF0] bg-white px-3 text-xs font-semibold text-[#344054] shadow-2xs transition-colors hover:bg-[#F9FAFB]"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-3.5 w-3.5 text-[#667085] ${loading ? 'animate-spin' : ''}`} />
             <span className="hidden sm:inline">Refresh</span>
           </button>
 
           <button
             type="button"
+            onClick={() => navigate('/forgot-password')}
+            title="Reset password via email OTP"
+            className="hidden h-9 items-center gap-1.5 rounded-xl border border-[#EAECF0] bg-white px-3 text-xs font-semibold text-[#344054] shadow-2xs transition-colors hover:bg-[#F9FAFB] lg:inline-flex"
+          >
+            <KeyRound className="h-3.5 w-3.5 text-[#667085]" />
+            <span>Reset Password</span>
+          </button>
+
+          <div className="hidden items-center gap-2 rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-2.5 py-1 sm:flex">
+            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#6D4AFF] text-[11px] font-bold text-white">
+              {userInitials || 'CK'}
+            </div>
+            <div className="text-left leading-tight">
+              <p className="text-xs font-semibold text-[#101828]">
+                {session.user.fullName || session.user.username}
+              </p>
+              <p className="text-[10px] capitalize text-[#667085]">{session.user.role}</p>
+            </div>
+          </div>
+
+          <button
+            type="button"
             onClick={() => { signOut(); navigate('/'); }}
-            className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-black hover:bg-zinc-200"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#101828] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#1D2939]"
           >
             <LogOut className="h-3.5 w-3.5" />
-            Sign Out
+            <span className="hidden sm:inline">Sign Out</span>
           </button>
         </div>
       </header>
 
       {feedback && (
-        <div className="z-30 mx-4 mt-2 flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-950/50 px-4 py-2 text-xs font-medium text-emerald-200">
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
+        <div className="z-30 mx-4 mt-2 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-medium text-emerald-800">
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
           {feedback}
         </div>
       )}
@@ -299,7 +346,7 @@ export function AdminLayout() {
       <div className="flex flex-1 overflow-hidden">
         {/* Sidebar */}
         <aside
-          className={`hidden shrink-0 overflow-y-auto border-r border-white/10 bg-black/70 p-3 backdrop-blur-xl transition-all duration-200 md:block ${
+          className={`hidden shrink-0 overflow-y-auto border-r border-[#EAECF0] bg-white p-3 transition-all duration-200 md:block ${
             sidebarCollapsed ? 'w-[74px]' : 'w-64'
           }`}
         >
@@ -314,7 +361,7 @@ export function AdminLayout() {
               return (
                 <div key={group.groupLabel}>
                   {!sidebarCollapsed && (
-                    <p className="mb-1.5 px-2.5 font-mono-id text-[10px] font-semibold uppercase tracking-[0.18em] text-zinc-500">
+                    <p className="mb-1.5 px-2.5 font-mono-id text-[10px] font-semibold uppercase tracking-[0.16em] text-[#98A2B3]">
                       {group.groupLabel}
                     </p>
                   )}
@@ -332,19 +379,29 @@ export function AdminLayout() {
                               sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'
                             } rounded-xl py-2.5 text-left text-xs font-semibold transition-colors ${
                               isActive
-                                ? 'bg-white text-black shadow-[0_0_20px_rgba(255,255,255,0.2)]'
-                                : 'text-zinc-200 hover:bg-white/10 hover:text-white'
+                                ? 'bg-[#F3EEFF] text-[#6D4AFF]'
+                                : 'text-[#475467] hover:bg-[#F9FAFB] hover:text-[#101828]'
                             }`
                           }
                         >
-                          <span className="flex items-center gap-2.5">
-                            <Icon className="h-4 w-4 shrink-0" />
-                            {!sidebarCollapsed && <span>{item.label}</span>}
-                          </span>
-                          {!sidebarCollapsed && typeof item.badge === 'number' && (
-                            <span className="rounded-full bg-white/10 px-2 py-0.5 font-mono-id text-[10px] text-zinc-200">
-                              {item.badge}
-                            </span>
+                          {({ isActive }) => (
+                            <>
+                              <span className="flex items-center gap-2.5">
+                                <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-[#6D4AFF]' : 'text-[#667085]'}`} />
+                                {!sidebarCollapsed && <span>{item.label}</span>}
+                              </span>
+                              {!sidebarCollapsed && typeof item.badge === 'number' && (
+                                <span
+                                  className={`rounded-full px-2 py-0.5 font-mono-id text-[10px] font-semibold ${
+                                    isActive
+                                      ? 'bg-white text-[#6D4AFF]'
+                                      : 'bg-[#F2F4F7] text-[#475467]'
+                                  }`}
+                                >
+                                  {item.badge}
+                                </span>
+                              )}
+                            </>
                           )}
                         </NavLink>
                       );
@@ -357,8 +414,8 @@ export function AdminLayout() {
         </aside>
 
         {/* Mobile tab strip */}
-        <div className="flex-1 overflow-hidden flex flex-col">
-          <div className="flex flex-wrap gap-1.5 border-b border-white/10 bg-black/50 p-2 md:hidden">
+        <div className="flex flex-1 flex-col overflow-hidden">
+          <div className="flex flex-wrap gap-1.5 border-b border-[#EAECF0] bg-white p-2 md:hidden">
             {navGroups.flatMap((g) => g.items)
               .filter(
                 (i) =>
@@ -372,7 +429,9 @@ export function AdminLayout() {
                   end={item.path === getAdminRoutePath('')}
                   className={({ isActive }) =>
                     `rounded-full px-3 py-1.5 text-xs font-semibold ${
-                      isActive ? 'bg-white text-black' : 'border border-white/15 bg-black/50 text-zinc-200'
+                      isActive
+                        ? 'bg-[#6D4AFF] text-white'
+                        : 'border border-[#EAECF0] bg-[#F9FAFB] text-[#475467]'
                     }`
                   }
                 >
@@ -381,8 +440,12 @@ export function AdminLayout() {
               ))}
           </div>
 
-          {/* Content Area */}
-          <main className="flex-1 overflow-y-auto p-4 sm:p-6">
+          {/* Content Area: light canvas on Overview, dark surface on legacy sub-panels */}
+          <main
+            className={`flex-1 overflow-y-auto p-4 sm:p-6 ${
+              isOverviewRoute ? 'bg-[#F7F8FC] text-[#101828]' : 'bg-[#0B0F17] text-white'
+            }`}
+          >
             <Outlet context={{ overview, canAccess, showToast, reloadOverview: loadOverview }} />
           </main>
         </div>

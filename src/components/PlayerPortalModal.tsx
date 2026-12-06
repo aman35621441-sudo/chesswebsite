@@ -41,7 +41,6 @@ import { CLUB_INFO } from '../data/clubData';
 import { ckcService } from '../services/ckcService';
 import { InteractiveChessboard } from './InteractiveChessboard';
 import { PasswordInput } from './PasswordInput';
-import { ThemeToggle } from './ThemeToggle';
 import { buildOfficialCertificateHtml } from '../lib/certificateTemplate';
 import {
   AuthSession,
@@ -461,30 +460,33 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex bg-black/80 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex bg-black/60 backdrop-blur-md"
       role="dialog"
       aria-modal="true"
       aria-label="CKC Player Portal"
     >
-      <div className="mx-auto flex h-full w-full max-w-[1440px] flex-col overflow-hidden bg-zinc-950/95 text-white md:my-4 md:h-[calc(100vh-2rem)] md:rounded-3xl md:border md:border-white/15 md:shadow-2xl">
+      <div className="mx-auto flex h-full w-full max-w-[1440px] flex-col overflow-hidden bg-[#F7F8FC] text-[#101828] md:my-4 md:h-[calc(100vh-2rem)] md:rounded-3xl md:border md:border-[#EAECF0] md:shadow-2xl">
         {/* Top Bar */}
-        <header className="flex items-center justify-between gap-3 border-b border-white/10 bg-black/60 px-4 py-3 sm:px-6">
+        <header className="flex items-center justify-between gap-3 border-b border-[#EAECF0] bg-white px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
-              className="rounded-lg border border-white/15 bg-white/5 p-2 text-white md:hidden"
+              className="rounded-xl border border-[#EAECF0] bg-[#F9FAFB] p-2 text-[#475467] md:hidden"
               aria-label="Toggle portal menu"
             >
               <Menu className="h-4 w-4" />
             </button>
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#6D4AFF] text-sm font-bold text-white shadow-sm">
+              ♞
+            </div>
             <div>
-              <p className="font-mono-id text-[10px] uppercase tracking-[0.22em] text-zinc-400">
+              <p className="font-mono-id text-[10px] uppercase tracking-[0.2em] text-[#667085]">
                 Chess Knight Club • Player Portal
               </p>
-              <h2 className="font-display text-lg font-bold text-white sm:text-xl">
+              <h2 className="font-display text-base font-bold text-[#101828] sm:text-lg">
                 {profile.fullName}{' '}
-                <span className="ml-2 rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 font-mono-id text-xs font-semibold text-white">
+                <span className="ml-1.5 rounded-full bg-[#F3EEFF] px-2.5 py-0.5 font-mono-id text-[11px] font-semibold text-[#6D4AFF]">
                   {profile.ckcPlayerId}
                 </span>
               </h2>
@@ -492,20 +494,27 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
-            <ThemeToggle />
+            <button
+              type="button"
+              onClick={() => setActiveTab('notifications')}
+              title="Notifications"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#EAECF0] bg-white text-[#475467] shadow-2xs hover:bg-[#F9FAFB] hover:text-[#101828]"
+            >
+              <Bell className="h-4 w-4" />
+            </button>
             <button
               type="button"
               onClick={() => void loadPortal()}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/15 disabled:opacity-50"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#EAECF0] bg-white px-3 text-xs font-semibold text-[#344054] shadow-2xs hover:bg-[#F9FAFB] disabled:opacity-50"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`h-3.5 w-3.5 text-[#667085] ${loading ? 'animate-spin' : ''}`} />
               <span className="hidden sm:inline">Refresh</span>
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="rounded-full border border-white/20 bg-white/5 p-2 text-zinc-300 hover:bg-white/15 hover:text-white"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#EAECF0] bg-white text-[#667085] hover:bg-[#F9FAFB] hover:text-[#101828]"
               aria-label="Close Player Portal"
             >
               <X className="h-4 w-4" />
@@ -519,11 +528,11 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
           <aside
             className={`${
               mobileMenuOpen ? 'block' : 'hidden'
-            } w-full shrink-0 overflow-y-auto border-r border-white/10 bg-black/50 p-3 md:block md:w-72`}
+            } w-full shrink-0 overflow-y-auto border-r border-[#EAECF0] bg-white p-3 md:block md:w-72`}
           >
             {PLAYER_NAV_GROUPS.map((grp) => (
               <div key={grp.group} className="mb-4">
-                <p className="px-2.5 pb-1 font-mono-id text-[10px] font-semibold uppercase tracking-[0.18em] text-zinc-500">
+                <p className="px-2.5 pb-1 font-mono-id text-[10px] font-semibold uppercase tracking-[0.16em] text-[#98A2B3]">
                   {grp.group}
                 </p>
                 <div className="space-y-0.5">
@@ -539,13 +548,13 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
                           setMobileMenuOpen(false);
                           setError('');
                         }}
-                        className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors ${
+                        className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs font-semibold transition-colors ${
                           active
-                            ? 'bg-white text-black font-bold'
-                            : 'text-zinc-300 hover:bg-white/10 hover:text-white'
+                            ? 'bg-[#F3EEFF] text-[#6D4AFF]'
+                            : 'text-[#475467] hover:bg-[#F9FAFB] hover:text-[#101828]'
                         }`}
                       >
-                        <Icon className="h-3.5 w-3.5 shrink-0" />
+                        <Icon className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-[#6D4AFF]' : 'text-[#667085]'}`} />
                         <span className="truncate">{item.label}</span>
                       </button>
                     );
@@ -556,123 +565,323 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
           </aside>
 
           {/* Main Content */}
-          <main className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-6">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
-              <h3 className="font-display text-xl font-bold text-white">{currentTabLabel}</h3>
-              {toast && (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-semibold text-emerald-300">
-                  <CheckCircle2 className="h-3.5 w-3.5" /> {toast}
-                </span>
-              )}
-            </div>
+          <main className="min-w-0 flex-1 overflow-y-auto bg-[#F7F8FC] p-4 sm:p-6">
+            {activeTab !== 'dashboard' && (
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[#EAECF0] pb-3">
+                <h3 className="font-display text-xl font-bold text-[#101828]">{currentTabLabel}</h3>
+                {toast && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">
+                    <CheckCircle2 className="h-3.5 w-3.5" /> {toast}
+                  </span>
+                )}
+              </div>
+            )}
 
             {error && (
-              <div className="mb-4 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-300">
+              <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700">
                 {error}
               </div>
             )}
 
-            {/* 1. DASHBOARD */}
-            {activeTab === 'dashboard' && (
-              <div className="space-y-6">
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                  {[
-                    { label: 'Total Tournaments Played', value: stats?.totalTournamentsPlayed ?? 0 },
-                    { label: 'Upcoming Tournaments', value: stats?.upcomingTournaments ?? 0 },
-                    { label: 'Confirmed Registrations', value: stats?.confirmedRegistrations ?? 0 },
-                    { label: 'Pending Payments', value: stats?.pendingPayments ?? 0 },
-                    { label: 'Total Wins', value: stats?.totalWins ?? 0 },
-                    { label: 'Total Draws', value: stats?.totalDraws ?? 0 },
-                    { label: 'Total Losses', value: stats?.totalLosses ?? 0 },
-                    {
-                      label: 'Best Tournament Rank',
-                      value: stats?.bestTournamentRank ? `#${stats.bestTournamentRank}` : '—',
-                    },
-                    { label: 'Total Medals', value: stats?.totalMedals ?? 0 },
-                    { label: 'Certificates Earned', value: stats?.certificatesEarned ?? 0 },
-                    { label: 'Academy Courses Enrolled', value: stats?.academyCoursesEnrolled ?? 0 },
-                    { label: 'Learning Progress', value: `${stats?.learningProgressPct ?? 0}%` },
-                  ].map((card) => (
-                    <div
-                      key={card.label}
-                      className="liquid-glass-subtle rounded-2xl border border-white/12 p-4"
-                    >
-                      <p className="text-[11px] font-medium text-zinc-400">{card.label}</p>
-                      <p className="mt-1 font-display text-2xl font-bold text-white">{card.value}</p>
-                    </div>
-                  ))}
-                </div>
+            {/* 1. DASHBOARD (Salesly SaaS UI) */}
+            {activeTab === 'dashboard' && (() => {
+              const totalGames = Math.max(
+                1,
+                (stats?.totalWins ?? 0) + (stats?.totalDraws ?? 0) + (stats?.totalLosses ?? 0)
+              );
+              const winPct = Math.round(((stats?.totalWins ?? 0) / totalGames) * 100);
+              const drawPct = Math.round(((stats?.totalDraws ?? 0) / totalGames) * 100);
+              const lossPct = Math.max(0, 100 - winPct - drawPct);
+              const firstName = (profile.fullName || 'Player').trim().split(/\s+/)[0] || 'Player';
+              const todayStr = new Intl.DateTimeFormat('en-US', {
+                weekday: 'long',
+                month: 'long',
+                day: '2-digit',
+                year: 'numeric',
+              }).format(new Date());
 
-                <div className="grid gap-4 lg:grid-cols-2">
-                  <div className="liquid-glass-subtle rounded-2xl border border-white/12 p-4">
-                    <div className="mb-3 flex items-center justify-between">
-                      <h4 className="font-semibold text-white">Recent Registrations</h4>
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab('registrations')}
-                        className="text-xs text-zinc-300 underline hover:text-white"
-                      >
-                        View all
-                      </button>
-                    </div>
-                    {(portal?.registrations ?? []).length === 0 ? (
-                      <p className="text-xs text-zinc-400">No tournament registrations yet.</p>
-                    ) : (
-                      <div className="space-y-2">
-                        {portal!.registrations.slice(0, 4).map((r) => (
-                          <div
-                            key={r.id}
-                            className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-2 text-xs"
-                          >
-                            <div>
-                              <p className="font-semibold text-white">{r.category_name}</p>
-                              <p className="font-mono-id text-[10px] text-zinc-400">{r.order_id}</p>
-                            </div>
-                            <span className="rounded-full bg-white/10 px-2.5 py-0.5 font-mono-id text-[10px] uppercase">
-                              {r.payment_status}
-                            </span>
-                          </div>
-                        ))}
+              return (
+                <div className="space-y-6">
+                  {/* Greeting + CTA */}
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <p className="text-xs font-medium text-[#667085]">{todayStr}</p>
+                      <div className="mt-1 flex flex-wrap items-center gap-2">
+                        <h3 className="font-display text-2xl font-bold tracking-tight text-[#101828]">
+                          Welcome Back, {firstName}!
+                        </h3>
+                        <span className="rounded-full bg-[#F3EEFF] px-2.5 py-0.5 text-[11px] font-semibold text-[#6D4AFF]">
+                          Player • {profile.ckcPlayerId}
+                        </span>
                       </div>
-                    )}
-                  </div>
-
-                  <div className="liquid-glass-subtle rounded-2xl border border-white/12 p-4">
-                    <h4 className="mb-3 font-semibold text-white">Quick Actions</h4>
-                    <div className="grid grid-cols-2 gap-2 text-xs">
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {toast && (
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">
+                          <CheckCircle2 className="h-3.5 w-3.5" /> {toast}
+                        </span>
+                      )}
                       <button
                         type="button"
                         onClick={() => setActiveTab('tournaments')}
-                        className="rounded-xl bg-white px-3 py-2.5 font-bold text-black hover:bg-zinc-200"
+                        className="inline-flex items-center gap-2 rounded-xl bg-[#6D4AFF] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#5B35F5]"
                       >
+                        <Trophy className="h-3.5 w-3.5" />
                         Browse Tournaments
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab('event_pass')}
-                        className="rounded-xl border border-white/20 bg-white/10 px-3 py-2.5 font-semibold text-white hover:bg-white/20"
-                      >
-                        View Event QR Pass
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab('certificates')}
-                        className="rounded-xl border border-white/20 bg-white/10 px-3 py-2.5 font-semibold text-white hover:bg-white/20"
-                      >
-                        My Certificates
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab('support')}
-                        className="rounded-xl border border-white/20 bg-white/10 px-3 py-2.5 font-semibold text-white hover:bg-white/20"
-                      >
-                        Help &amp; Support
                       </button>
                     </div>
                   </div>
+
+                  {/* 4-Column Salesly KPI Cards */}
+                  <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    {[
+                      {
+                        label: 'Confirmed Entries',
+                        value: stats?.confirmedRegistrations ?? 0,
+                        badge: `${stats?.upcomingTournaments ?? 0} upcoming`,
+                        footer: `${stats?.totalTournamentsPlayed ?? 0} tournaments played`,
+                        icon: Trophy,
+                        iconBg: 'bg-[#F3EEFF] text-[#6D4AFF]',
+                        tab: 'registrations' as PlayerTabId,
+                      },
+                      {
+                        label: 'Total Wins',
+                        value: stats?.totalWins ?? 0,
+                        badge: `${winPct}% win`,
+                        footer: `${stats?.bestTournamentRank ? `Best rank #${stats.bestTournamentRank}` : 'View chess record'}`,
+                        icon: TrendingUp,
+                        iconBg: 'bg-[#ECFDF3] text-[#12B76A]',
+                        tab: 'chess_record' as PlayerTabId,
+                      },
+                      {
+                        label: 'Pending Payments',
+                        value: stats?.pendingPayments ?? 0,
+                        badge: `${(stats?.pendingPayments ?? 0) === 0 ? 'All clear' : 'Action'}`,
+                        footer: 'Resume or view receipts',
+                        icon: Receipt,
+                        iconBg: 'bg-[#FFFAEB] text-[#F59E0B]',
+                        tab: 'payments' as PlayerTabId,
+                      },
+                      {
+                        label: 'Learning Progress',
+                        value: `${stats?.learningProgressPct ?? 0}%`,
+                        badge: `${stats?.academyCoursesEnrolled ?? 0} courses`,
+                        footer: `${stats?.certificatesEarned ?? 0} certificates earned`,
+                        icon: GraduationCap,
+                        iconBg: 'bg-[#EFF8FF] text-[#0EA5E9]',
+                        tab: 'learning_progress' as PlayerTabId,
+                      },
+                    ].map((card) => {
+                      const Icon = card.icon;
+                      return (
+                        <div
+                          key={card.label}
+                          className="flex flex-col justify-between rounded-2xl border border-[#EAECF0] bg-white shadow-[0_1px_3px_rgba(16,24,40,0.04)]"
+                        >
+                          <div className="p-4">
+                            <div className="flex items-start gap-3">
+                              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${card.iconBg}`}>
+                                <Icon className="h-5 w-5" />
+                              </span>
+                              <div className="min-w-0 flex-1">
+                                <p className="text-xs font-medium text-[#667085]">{card.label}</p>
+                                <div className="mt-1 flex items-baseline justify-between gap-2">
+                                  <p className="font-display text-2xl font-bold text-[#101828]">{card.value}</p>
+                                  <span className="rounded-full bg-[#ECFDF3] px-2 py-0.5 text-[10px] font-semibold text-[#027A48]">
+                                    ↗ {card.badge}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setActiveTab(card.tab)}
+                            className="flex w-full items-center justify-between border-t border-[#F2F4F7] px-4 py-2.5 text-left text-xs font-medium text-[#667085] hover:bg-[#F9FAFB] hover:text-[#101828]"
+                          >
+                            <span className="truncate">{card.footer}</span>
+                            <span className="text-[#98A2B3]">→</span>
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Analytics + Match Mix */}
+                  <div className="grid gap-5 lg:grid-cols-12">
+                    <div className="rounded-2xl border border-[#EAECF0] bg-white p-5 shadow-[0_1px_3px_rgba(16,24,40,0.04)] lg:col-span-8">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <h4 className="font-display text-base font-bold text-[#101828]">
+                            Performance &amp; Activity Curve
+                          </h4>
+                          <p className="text-xs text-[#667085]">
+                            Wins {stats?.totalWins ?? 0} • Draws {stats?.totalDraws ?? 0} • Losses {stats?.totalLosses ?? 0}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('chess_record')}
+                          className="rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-1.5 text-xs font-semibold text-[#344054] hover:bg-[#F3EEFF] hover:text-[#6D4AFF]"
+                        >
+                          Full Record →
+                        </button>
+                      </div>
+                      <svg viewBox="0 0 600 170" className="mt-4 h-44 w-full overflow-visible">
+                        <defs>
+                          <linearGradient id="playerPurpleArea" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="#6D4AFF" stopOpacity="0.28" />
+                            <stop offset="100%" stopColor="#6D4AFF" stopOpacity="0.01" />
+                          </linearGradient>
+                        </defs>
+                        {[35, 75, 115, 155].map((y) => (
+                          <line key={y} x1="10" y1={y} x2="590" y2={y} stroke="#F2F4F7" strokeDasharray="4 4" />
+                        ))}
+                        {(() => {
+                          const w = Math.max(20, 140 - Math.min(100, (stats?.totalWins ?? 0) * 14));
+                          const m = Math.max(25, 130 - Math.min(90, (stats?.confirmedRegistrations ?? 0) * 18));
+                          const lp = Math.max(20, 120 - Math.min(90, (stats?.learningProgressPct ?? 0) * 0.9));
+                          const d = `M 20 140 C 110 130, 160 ${m}, 240 ${m} C 320 ${m}, 370 ${w}, 440 ${w} C 500 ${w}, 540 ${lp}, 580 ${lp}`;
+                          const area = `${d} L 580 160 L 20 160 Z`;
+                          return (
+                            <>
+                              <path d={area} fill="url(#playerPurpleArea)" />
+                              <path d={d} fill="none" stroke="#6D4AFF" strokeWidth="2.5" strokeLinecap="round" />
+                              <circle cx="580" cy={lp} r="5" fill="#FFFFFF" stroke="#6D4AFF" strokeWidth="2.5" />
+                            </>
+                          );
+                        })()}
+                      </svg>
+                    </div>
+
+                    <div className="flex flex-col justify-between rounded-2xl border border-[#EAECF0] bg-white p-5 shadow-[0_1px_3px_rgba(16,24,40,0.04)] lg:col-span-4">
+                      <div>
+                        <h4 className="font-display text-base font-bold text-[#101828]">Match Outcomes</h4>
+                        <p className="text-xs text-[#667085]">Win / Draw / Loss distribution</p>
+                        <div className="mt-5 grid h-40 grid-cols-3 items-end gap-3 border-b border-[#F2F4F7] pb-3">
+                          {[
+                            { label: 'Wins', pct: winPct, pill: 'bg-[#6D4AFF] text-white', bar: 'bg-[#6D4AFF]', dot: 'border-[#6D4AFF]' },
+                            { label: 'Draws', pct: drawPct, pill: 'bg-[#0EA5E9] text-white', bar: 'bg-[#0EA5E9]', dot: 'border-[#0EA5E9]' },
+                            { label: 'Losses', pct: lossPct, pill: 'bg-[#F59E0B] text-white', bar: 'bg-[#F59E0B]', dot: 'border-[#F59E0B]' },
+                          ].map((o) => (
+                            <div key={o.label} className="flex h-full flex-col items-center justify-end">
+                              <span className={`mb-2 rounded-full px-2 py-0.5 text-[10px] font-bold ${o.pill}`}>
+                                {o.pct}%
+                              </span>
+                              <div style={{ height: `${Math.max(22, o.pct)}%` }} className="flex flex-col items-center justify-between">
+                                <span className={`h-2.5 w-2.5 rounded-full border-2 bg-white ${o.dot}`} />
+                                <div className="h-full w-0.5 bg-[#EAECF0]" />
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="mt-3 grid grid-cols-3 gap-2 text-center text-[11px] font-semibold text-[#344054]">
+                        <div><div className="mb-1 h-2 rounded-full bg-[#6D4AFF]" />Wins ({stats?.totalWins ?? 0})</div>
+                        <div><div className="mb-1 h-2 rounded-full bg-[#0EA5E9]" />Draws ({stats?.totalDraws ?? 0})</div>
+                        <div><div className="mb-1 h-2 rounded-full bg-[#F59E0B]" />Losses ({stats?.totalLosses ?? 0})</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Bottom Row: Recent Registrations + Milestones & Quick Actions */}
+                  <div className="grid gap-5 lg:grid-cols-12">
+                    <div className="rounded-2xl border border-[#EAECF0] bg-white p-5 shadow-[0_1px_3px_rgba(16,24,40,0.04)] lg:col-span-7">
+                      <div className="mb-3 flex items-center justify-between">
+                        <h4 className="font-display text-base font-bold text-[#101828]">Recent Registrations</h4>
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('registrations')}
+                          className="rounded-xl border border-[#EAECF0] bg-white px-3 py-1 text-xs font-semibold text-[#344054] hover:bg-[#F9FAFB]"
+                        >
+                          View All →
+                        </button>
+                      </div>
+                      {(portal?.registrations ?? []).length === 0 ? (
+                        <p className="py-6 text-center text-xs text-[#667085]">No tournament registrations yet.</p>
+                      ) : (
+                        <div className="space-y-2">
+                          {portal!.registrations.slice(0, 4).map((r) => {
+                            const paid = r.payment_status === 'paid_verified';
+                            return (
+                              <div
+                                key={r.id}
+                                className="flex items-center justify-between rounded-xl border border-[#F2F4F7] bg-[#F9FAFB] px-3.5 py-2.5 text-xs"
+                              >
+                                <div>
+                                  <p className="font-semibold text-[#101828]">{r.category_name}</p>
+                                  <p className="font-mono-id text-[10px] text-[#667085]">{r.order_id}</p>
+                                </div>
+                                <span
+                                  className={`rounded-full px-2.5 py-0.5 font-mono-id text-[10px] font-semibold uppercase ${
+                                    paid ? 'bg-[#ECFDF3] text-[#027A48]' : 'bg-[#FFFAEB] text-[#B54708]'
+                                  }`}
+                                >
+                                  {paid ? 'Paid Verified' : r.payment_status}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="rounded-2xl border border-[#EAECF0] bg-white p-5 shadow-[0_1px_3px_rgba(16,24,40,0.04)] lg:col-span-5">
+                      <h4 className="font-display text-base font-bold text-[#101828]">Milestones &amp; Quick Actions</h4>
+                      <div className="mt-4 space-y-3">
+                        {[
+                          { label: 'Medals & Trophies', val: stats?.totalMedals ?? 0, pct: Math.min(100, (stats?.totalMedals ?? 0) * 20) },
+                          { label: 'Certificates Earned', val: stats?.certificatesEarned ?? 0, pct: Math.min(100, (stats?.certificatesEarned ?? 0) * 25) },
+                          { label: 'Learning Progress', val: `${stats?.learningProgressPct ?? 0}%`, pct: stats?.learningProgressPct ?? 0 },
+                        ].map((m) => (
+                          <div key={m.label} className="space-y-1">
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="font-medium text-[#475467]">{m.label}</span>
+                              <span className="font-mono-id font-bold text-[#101828]">{m.val}</span>
+                            </div>
+                            <div className="h-2 w-full overflow-hidden rounded-full bg-[#F3EEFF]">
+                              <div style={{ width: `${Math.max(4, m.pct)}%` }} className="h-full rounded-full bg-[#6D4AFF]" />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="mt-5 grid grid-cols-2 gap-2 text-xs">
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('event_pass')}
+                          className="rounded-xl bg-[#6D4AFF] px-3 py-2.5 font-semibold text-white hover:bg-[#5B35F5]"
+                        >
+                          View Event QR Pass
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('certificates')}
+                          className="rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2.5 font-semibold text-[#344054] hover:bg-[#F3EEFF] hover:text-[#6D4AFF]"
+                        >
+                          My Certificates
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('academy')}
+                          className="rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2.5 font-semibold text-[#344054] hover:bg-[#F3EEFF] hover:text-[#6D4AFF]"
+                        >
+                          CKC Academy
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('support')}
+                          className="rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2.5 font-semibold text-[#344054] hover:bg-[#F3EEFF] hover:text-[#6D4AFF]"
+                        >
+                          Help &amp; Support
+                        </button>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
+
+            <div className={activeTab === 'dashboard' ? '' : 'rounded-2xl bg-[#0B0F17] p-5 text-white'}>
 
             {/* 2. MY PROFILE */}
             {activeTab === 'profile' && (
@@ -1789,6 +1998,7 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
                 </button>
               </div>
             )}
+            </div>
           </main>
         </div>
       </div>

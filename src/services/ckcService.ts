@@ -756,6 +756,12 @@ export const ckcService = {
       });
     },
 
+    deleteRegistration(id: string): Promise<{ ok: boolean; deletedId: string }> {
+      return apiRequest(`/api/admin/registrations/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      });
+    },
+
     updateRegistrationStatus(
       id: string,
       paymentStatus: 'pending_payment' | 'paid_verified' | 'cancelled'

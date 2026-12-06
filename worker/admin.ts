@@ -1271,6 +1271,52 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
     return json({ ok: true });
   }
 
+  if (path.startsWith('/api/admin/registrations/') && method === 'DELETE') {
+    if (!hasPanelAccess(auth, 'registrations')) return json({ error: 'Permission denied.' }, 403);
+    const clean = path.replace('/api/admin/registrations/', '');
+    const id = decodeURIComponent(clean.split('/')[0]);
+    if (!id) return json({ error: 'Registration ID is required.' }, 400);
+
+    const { data: existing, error: fetchErr } = await sb
+      .from('tournament_registrations')
+      .select('id, player_name, email, ckc_player_id, tournament_id, category_name, payment_status')
+      .eq('id', id)
+      .maybeSingle();
+    if (fetchErr) return json({ error: fetchErr.message }, 400);
+    if (!existing) return json({ error: 'Registration not found.' }, 404);
+
+    const { data: pairings, error: pairingErr } = await sb
+      .from('tournament_pairings')
+      .select('id')
+      .or(`white_registration_id.eq.${id},black_registration_id.eq.${id}`)
+      .limit(1);
+    if (!pairingErr && pairings && pairings.length > 0) {
+      return json(
+        {
+          error:
+            'Cannot delete a registration that already has tournament pairings. Withdraw the player or reset round pairings first.',
+        },
+        409
+      );
+    }
+
+    await sb.from('coupon_redemptions').delete().eq('registration_id', id);
+    await sb.from('tournament_seating').delete().eq('registration_id', id);
+
+    const { error: delErr } = await sb.from('tournament_registrations').delete().eq('id', id);
+    if (delErr) return json({ error: delErr.message }, 400);
+
+    await writeAudit(
+      sb,
+      auth,
+      'registration.deleted',
+      'tournament_registration',
+      id,
+      `Deleted registration ${id} (${String(existing.player_name || '')}, ${String(existing.category_name || '')}, ${String(existing.payment_status || '')})`
+    );
+    return json({ ok: true, deletedId: id });
+  }
+
   // 5. FINANCE
   if (path === '/api/admin/finance' && method === 'GET') {
     if (!hasPanelAccess(auth, 'finance')) return json({ error: 'Permission denied.' }, 403);

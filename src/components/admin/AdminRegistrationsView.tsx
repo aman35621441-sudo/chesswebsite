@@ -6,6 +6,7 @@ import {
   Eye,
   Plus,
   Printer,
+  Trash2,
   X,
   XCircle,
 } from 'lucide-react';
@@ -106,6 +107,7 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
 
   const [inspectReg, setInspectReg] = useState<AdminRegistrationRow | null>(null);
   const [editingReg, setEditingReg] = useState<AdminRegistrationRow | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [offlinePayReg, setOfflinePayReg] = useState<AdminRegistrationRow | null>(null);
   const [offlineForm, setOfflineForm] = useState({
     amountInr: 400,
@@ -239,6 +241,27 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
       await onRefresh();
     } catch (err) {
       onError(err instanceof Error ? err.message : 'Failed to update registration.');
+    }
+  };
+
+  const handleDeleteRegistration = async (reg: AdminRegistrationRow) => {
+    const confirmed = window.confirm(
+      `Permanently delete registration for ${reg.player_name} (${reg.category_name})? This cannot be undone.`
+    );
+    if (!confirmed) return;
+
+    onError('');
+    setDeletingId(reg.id);
+    try {
+      await ckcService.adminApi.deleteRegistration(reg.id);
+      if (inspectReg?.id === reg.id) setInspectReg(null);
+      if (editingReg?.id === reg.id) setEditingReg(null);
+      onToast(`Deleted registration for ${reg.player_name}.`);
+      await onRefresh();
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Failed to delete registration.');
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -731,6 +754,16 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
                           <XCircle className="h-3.5 w-3.5" />
                         </button>
                       )}
+                      <button
+                        type="button"
+                        disabled={deletingId === r.id}
+                        onClick={() => void handleDeleteRegistration(r)}
+                        title="Delete Registration"
+                        aria-label={`Delete registration for ${r.player_name}`}
+                        className="rounded-lg border border-red-500/40 bg-red-500/15 p-1.5 text-red-300 hover:bg-red-500/25 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
                     </div>
                   </td>
                 </tr>

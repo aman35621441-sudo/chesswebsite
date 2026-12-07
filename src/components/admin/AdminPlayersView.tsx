@@ -272,19 +272,19 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search name, CKC ID, email, phone, district, state..."
-            className="liquid-glass-input w-72 rounded-xl px-3.5 py-2 text-xs"
+            className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-72 rounded-xl px-3.5 py-2 text-xs"
           />
           <select
             value={filter}
             onChange={(e) => setFilter(e.target.value as PlayerFilter)}
-            className="liquid-glass-input rounded-xl px-3 py-2 text-xs"
+            className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2 text-xs"
           >
-            <option value="all" className="bg-zinc-950 text-white">All Accounts ({players.length})</option>
-            <option value="players_only" className="bg-zinc-950 text-white">Players Only</option>
-            <option value="active" className="bg-zinc-950 text-white">Active</option>
-            <option value="suspended" className="bg-zinc-950 text-white">Suspended</option>
-            <option value="verified" className="bg-zinc-950 text-white">ID Verified</option>
-            <option value="pending_verification" className="bg-zinc-950 text-white">Pending Verification</option>
+            <option value="all" className="bg-[#F9FAFB] text-[#101828]">All Accounts ({players.length})</option>
+            <option value="players_only" className="bg-[#F9FAFB] text-[#101828]">Players Only</option>
+            <option value="active" className="bg-[#F9FAFB] text-[#101828]">Active</option>
+            <option value="suspended" className="bg-[#F9FAFB] text-[#101828]">Suspended</option>
+            <option value="verified" className="bg-[#F9FAFB] text-[#101828]">ID Verified</option>
+            <option value="pending_verification" className="bg-[#F9FAFB] text-[#101828]">Pending Verification</option>
           </select>
         </div>
 
@@ -292,7 +292,7 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
           <button
             type="button"
             onClick={exportPlayersCsv}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/[0.06] px-3.5 py-2 text-xs font-semibold text-white hover:border-white/50"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#EAECF0] bg-white/[0.06] px-3.5 py-2 text-xs font-semibold text-[#101828] hover:border-[#D0D5DD]"
           >
             <Download className="h-3.5 w-3.5" />
             Export Players CSV
@@ -300,7 +300,7 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
           <button
             type="button"
             onClick={() => setShowAddPlayer(true)}
-            className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-black hover:bg-zinc-200"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#6D4AFF] px-4 py-2 text-xs font-bold text-[#101828] hover:bg-zinc-200"
           >
             <Plus className="h-3.5 w-3.5" />
             Add Player
@@ -309,9 +309,9 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
       </div>
 
       {/* Player Table */}
-      <div className="liquid-glass overflow-x-auto rounded-2xl">
+      <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] overflow-x-auto rounded-2xl">
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-white/10 bg-black/50 text-[11px] uppercase text-zinc-400">
+          <thead className="border-b border-[#EAECF0] bg-[#F9FAFB] text-[11px] uppercase text-[#667085]">
             <tr>
               <th className="px-4 py-3">Permanent CKC ID</th>
               <th className="px-4 py-3">Player &amp; Account</th>
@@ -322,7 +322,7 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
               <th className="px-4 py-3">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/10">
+          <tbody className="divide-y divide-[#EAECF0]">
             {filtered.map((p) => (
               <tr
                 key={p.id}
@@ -330,48 +330,48 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
                   p.isActive === false ? 'opacity-65' : ''
                 }`}
               >
-                <td className="font-mono-id whitespace-nowrap px-4 py-3 font-bold text-white">
+                <td className="font-mono-id whitespace-nowrap px-4 py-3 font-bold text-[#101828]">
                   {p.ckcPlayerId}
                 </td>
                 <td className="px-4 py-3">
-                  <p className="font-semibold text-white">{p.fullName}</p>
+                  <p className="font-semibold text-[#101828]">{p.fullName}</p>
                   <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px]">
-                    <span className="uppercase text-zinc-400">{p.role}</span>
+                    <span className="uppercase text-[#667085]">{p.role}</span>
                     <span
                       className={`rounded-full px-2 py-0.2 font-semibold ${
                         p.isActive === false
-                          ? 'bg-rose-500/20 text-rose-300'
-                          : 'bg-emerald-500/20 text-emerald-300'
+                          ? 'bg-rose-50 text-rose-700'
+                          : 'bg-emerald-50 text-emerald-700'
                       }`}
                     >
                       {p.isActive === false ? 'Suspended' : 'Active'}
                     </span>
-                    <span className="text-zinc-400">• {p.playerIdStatus}</span>
+                    <span className="text-[#667085]">• {p.playerIdStatus}</span>
                   </div>
                 </td>
-                <td className="px-4 py-3 text-[11px] text-zinc-200">
+                <td className="px-4 py-3 text-[11px] text-[#344054]">
                   <p>F: {p.fatherName || '—'}</p>
                   <p>M: {p.motherName || '—'}</p>
                 </td>
                 <td className="font-mono-id px-4 py-3 text-[11px]">
-                  <p className="text-white">{p.dateOfBirth || '—'}</p>
-                  <p className="text-zinc-400">{p.aadhaarMasked || '—'}</p>
+                  <p className="text-[#101828]">{p.dateOfBirth || '—'}</p>
+                  <p className="text-[#667085]">{p.aadhaarMasked || '—'}</p>
                 </td>
-                <td className="px-4 py-3 text-[11px] text-zinc-200">
+                <td className="px-4 py-3 text-[11px] text-[#344054]">
                   {p.district || p.state
                     ? `${p.district ?? ''}, ${p.state ?? ''}`
                     : p.city || '—'}
                 </td>
                 <td className="px-4 py-3 text-[11px]">
-                  <p className="text-white">{p.email}</p>
-                  <p className="text-zinc-400">{p.phone || '—'}</p>
+                  <p className="text-[#101828]">{p.email}</p>
+                  <p className="text-[#667085]">{p.phone || '—'}</p>
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => void openProfile(p)}
-                      className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold text-white hover:border-white/50"
+                      className="inline-flex items-center gap-1 rounded-full border border-[#EAECF0] bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold text-[#101828] hover:border-[#D0D5DD]"
                     >
                       <Eye className="h-3 w-3" />
                       Profile
@@ -379,7 +379,7 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setEditingPlayer(p)}
-                      className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-black hover:bg-zinc-200"
+                      className="inline-flex items-center gap-1 rounded-full bg-[#6D4AFF] px-2.5 py-1 text-[11px] font-bold text-[#101828] hover:bg-zinc-200"
                     >
                       <Edit3 className="h-3 w-3" />
                       Edit
@@ -389,7 +389,7 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
                         type="button"
                         onClick={() => void handleVerifyAccount(p)}
                         title="Verify Account"
-                        className="rounded-full border border-emerald-500/40 bg-emerald-500/15 p-1 text-emerald-300"
+                        className="rounded-full border border-emerald-200 bg-emerald-50 p-1 text-emerald-700"
                       >
                         <ShieldCheck className="h-3.5 w-3.5" />
                       </button>
@@ -400,8 +400,8 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
                       title={p.isActive === false ? 'Reactivate Player' : 'Suspend Player'}
                       className={`rounded-full border p-1 ${
                         p.isActive === false
-                          ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-                          : 'border-rose-500/40 bg-rose-500/15 text-rose-300'
+                          ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                          : 'border-rose-200 bg-rose-50 text-rose-700'
                       }`}
                     >
                       {p.isActive === false ? (
@@ -416,7 +416,7 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
             ))}
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-xs text-zinc-400">
+                <td colSpan={7} className="px-4 py-8 text-center text-xs text-[#667085]">
                   No player accounts match the selected filter.
                 </td>
               </tr>
@@ -427,30 +427,30 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
 
       {/* COMPLETE PLAYER PROFILE + HISTORY DRAWER/MODAL */}
       {selectedPlayer && (
-        <div className="fixed inset-0 z-[65] flex items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-md">
-          <div className="liquid-glass-modal relative my-8 max-h-[88vh] w-full max-w-3xl overflow-y-auto rounded-3xl p-6 text-white shadow-2xl">
+        <div className="fixed inset-0 z-[65] flex items-center justify-center overflow-y-auto bg-black/40 p-4 backdrop-blur-md">
+          <div className="bg-white border border-[#EAECF0] shadow-xl text-[#101828] relative my-8 max-h-[88vh] w-full max-w-3xl overflow-y-auto rounded-3xl p-6 text-[#101828] shadow-2xl">
             <button
               type="button"
               onClick={() => setSelectedPlayer(null)}
-              className="absolute right-4 top-4 rounded p-1.5 text-zinc-400 hover:text-white"
+              className="absolute right-4 top-4 rounded p-1.5 text-[#667085] hover:text-[#101828]"
             >
               <X className="h-5 w-5" />
             </button>
 
             <div className="flex flex-wrap items-center justify-between gap-3 pr-8">
               <div>
-                <p className="font-mono-id text-xs font-semibold text-zinc-300">
+                <p className="font-mono-id text-xs font-semibold text-[#475467]">
                   Permanent Unique ID: {selectedPlayer.ckcPlayerId} (Immutable)
                 </p>
-                <h4 className="mt-1 font-display text-2xl font-bold text-white">
+                <h4 className="mt-1 font-display text-2xl font-bold text-[#101828]">
                   {selectedPlayer.fullName}
                 </h4>
               </div>
               <span
                 className={`rounded-full px-3 py-1 font-mono-id text-[10px] font-bold uppercase ${
                   selectedPlayer.isActive === false
-                    ? 'bg-rose-500/20 text-rose-300'
-                    : 'bg-emerald-500/20 text-emerald-300'
+                    ? 'bg-rose-50 text-rose-700'
+                    : 'bg-emerald-50 text-emerald-700'
                 }`}
               >
                 {selectedPlayer.isActive === false ? 'Suspended' : 'Active'} •{' '}
@@ -458,7 +458,7 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
               </span>
             </div>
 
-            <div className="mt-4 flex flex-wrap gap-2 border-b border-white/10 pb-3 text-xs">
+            <div className="mt-4 flex flex-wrap gap-2 border-b border-[#EAECF0] pb-3 text-xs">
               {(
                 [
                   { id: 'kyc', label: 'KYC & Admin Notes' },
@@ -482,8 +482,8 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
                   onClick={() => setProfileTab(tab.id)}
                   className={`rounded-full px-3.5 py-1.5 font-semibold ${
                     profileTab === tab.id
-                      ? 'bg-white text-black'
-                      : 'border border-white/15 bg-white/[0.05] text-zinc-300'
+                      ? 'bg-[#6D4AFF] text-white'
+                      : 'border border-[#EAECF0] bg-white/[0.05] text-[#475467]'
                   }`}
                 >
                   {tab.label}
@@ -494,40 +494,40 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
             {profileTab === 'kyc' && (
               <div className="mt-4 space-y-4 text-xs">
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="liquid-glass-subtle rounded-xl p-3 text-zinc-200">
-                    <p><strong className="text-white">Father&apos;s Name:</strong> {selectedPlayer.fatherName || '—'}</p>
-                    <p className="mt-1"><strong className="text-white">Mother&apos;s Name:</strong> {selectedPlayer.motherName || '—'}</p>
-                    <p className="mt-1"><strong className="text-white">DOB:</strong> {selectedPlayer.dateOfBirth || '—'}</p>
-                    <p className="mt-1"><strong className="text-white">Aadhaar:</strong> {selectedPlayer.aadhaarMasked || '—'}</p>
+                  <div className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-xl p-3 text-[#344054]">
+                    <p><strong className="text-[#101828]">Father&apos;s Name:</strong> {selectedPlayer.fatherName || '—'}</p>
+                    <p className="mt-1"><strong className="text-[#101828]">Mother&apos;s Name:</strong> {selectedPlayer.motherName || '—'}</p>
+                    <p className="mt-1"><strong className="text-[#101828]">DOB:</strong> {selectedPlayer.dateOfBirth || '—'}</p>
+                    <p className="mt-1"><strong className="text-[#101828]">Aadhaar:</strong> {selectedPlayer.aadhaarMasked || '—'}</p>
                   </div>
-                  <div className="liquid-glass-subtle rounded-xl p-3 text-zinc-200">
-                    <p><strong className="text-white">Email:</strong> {selectedPlayer.email}</p>
-                    <p className="mt-1"><strong className="text-white">Phone:</strong> {selectedPlayer.phone || '—'}</p>
-                    <p className="mt-1"><strong className="text-white">District / State:</strong> {selectedPlayer.district || '—'}, {selectedPlayer.state || '—'}</p>
-                    <p className="mt-1"><strong className="text-white">Address:</strong> {selectedPlayer.address || '—'}</p>
+                  <div className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-xl p-3 text-[#344054]">
+                    <p><strong className="text-[#101828]">Email:</strong> {selectedPlayer.email}</p>
+                    <p className="mt-1"><strong className="text-[#101828]">Phone:</strong> {selectedPlayer.phone || '—'}</p>
+                    <p className="mt-1"><strong className="text-[#101828]">District / State:</strong> {selectedPlayer.district || '—'}, {selectedPlayer.state || '—'}</p>
+                    <p className="mt-1"><strong className="text-[#101828]">Address:</strong> {selectedPlayer.address || '—'}</p>
                   </div>
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="liquid-glass-subtle rounded-xl p-3">
-                    <p className="mb-2 font-semibold text-white">Player Photo</p>
+                  <div className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-xl p-3">
+                    <p className="mb-2 font-semibold text-[#101828]">Player Photo</p>
                     {selectedPlayer.photoUploaded && !failedImages.player ? (
                       <img
                         src={ckcService.adminApi.getUploadUrl(selectedPlayer.id, 'player_photo')}
                         alt="Uploaded player"
                         onError={() => setFailedImages((prev) => ({ ...prev, player: true }))}
-                        className="h-40 w-full rounded bg-black/60 object-contain"
+                        className="h-40 w-full rounded bg-[#F9FAFB] object-contain"
                       />
                     ) : (
-                      <p className="text-zinc-400">
+                      <p className="text-[#667085]">
                         {failedImages.player
                           ? 'Image file unavailable (uploaded before cloud image storage was enabled).'
                           : 'No photo uploaded.'}
                       </p>
                     )}
                   </div>
-                  <div className="liquid-glass-subtle rounded-xl p-3">
-                    <p className="mb-2 font-semibold text-white">Aadhaar Card Document</p>
+                  <div className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-xl p-3">
+                    <p className="mb-2 font-semibold text-[#101828]">Aadhaar Card Document</p>
                     {selectedPlayer.aadhaarUploaded && !failedImages.aadhaar ? (
                       selectedPlayer.aadhaarPhotoPath?.startsWith('data:application/pdf') ||
                       selectedPlayer.aadhaarPhotoPath?.endsWith('.pdf') ? (
@@ -535,7 +535,7 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
                           href={ckcService.adminApi.getUploadUrl(selectedPlayer.id, 'aadhaar_photo')}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-block rounded-full bg-white px-3 py-2 font-bold text-black"
+                          className="inline-block rounded-full bg-[#6D4AFF] px-3 py-2 font-bold text-[#101828]"
                         >
                           Open Uploaded Aadhaar PDF
                         </a>
@@ -544,11 +544,11 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
                           src={ckcService.adminApi.getUploadUrl(selectedPlayer.id, 'aadhaar_photo')}
                           alt="Uploaded Aadhaar"
                           onError={() => setFailedImages((prev) => ({ ...prev, aadhaar: true }))}
-                          className="h-40 w-full rounded bg-black/60 object-contain"
+                          className="h-40 w-full rounded bg-[#F9FAFB] object-contain"
                         />
                       )
                     ) : (
-                      <p className="text-zinc-400">
+                      <p className="text-[#667085]">
                         {failedImages.aadhaar
                           ? 'Document file unavailable (uploaded before cloud image storage was enabled).'
                           : 'No Aadhaar document uploaded.'}
@@ -557,8 +557,8 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
                   </div>
                 </div>
 
-                <div className="liquid-glass-subtle rounded-xl p-3">
-                  <label className="block font-semibold text-white">
+                <div className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-xl p-3">
+                  <label className="block font-semibold text-[#101828]">
                     Administrative Notes
                   </label>
                   <textarea
@@ -566,12 +566,12 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
                     value={noteInput}
                     onChange={(e) => setNoteInput(e.target.value)}
                     placeholder="Internal remarks about player eligibility, verification, or conduct..."
-                    className="liquid-glass-input mt-1.5 w-full rounded-xl px-3 py-2"
+                    className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1.5 w-full rounded-xl px-3 py-2"
                   />
                   <button
                     type="button"
                     onClick={() => void handleSaveNotes()}
-                    className="mt-2 rounded-full bg-white px-4 py-1.5 text-xs font-bold text-black hover:bg-zinc-200"
+                    className="mt-2 rounded-full bg-[#6D4AFF] px-4 py-1.5 text-xs font-bold text-[#101828] hover:bg-zinc-200"
                   >
                     Save Administrative Note
                   </button>
@@ -580,7 +580,7 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
             )}
 
             {profileTab !== 'kyc' && loadingHistory && (
-              <div className="flex items-center gap-2 py-8 text-xs text-zinc-400">
+              <div className="flex items-center gap-2 py-8 text-xs text-[#667085]">
                 <RefreshCw className="h-4 w-4 animate-spin" />
                 Loading live database history...
               </div>
@@ -589,25 +589,25 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
             {profileTab === 'registrations' && !loadingHistory && (
               <div className="mt-4 space-y-2.5 text-xs">
                 {(history?.registrations?.length ?? 0) === 0 ? (
-                  <p className="text-zinc-400">No tournament registrations for this player.</p>
+                  <p className="text-[#667085]">No tournament registrations for this player.</p>
                 ) : (
                   (history?.registrations ?? []).map((r) => (
                     <div
                       key={r.id}
-                      className="liquid-glass-subtle flex flex-wrap items-center justify-between gap-2 rounded-xl p-3"
+                      className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] flex flex-wrap items-center justify-between gap-2 rounded-xl p-3"
                     >
                       <div>
-                        <p className="font-semibold text-white">
+                        <p className="font-semibold text-[#101828]">
                           {r.tournament_id ?? 'mind-masters-open-s2'} — {r.category_name}
                         </p>
-                        <p className="font-mono-id text-[10px] text-zinc-400">
+                        <p className="font-mono-id text-[10px] text-[#667085]">
                           {new Date(r.created_at).toLocaleString('en-IN')} • Status:{' '}
                           {r.registration_status ?? 'pending'}
                         </p>
                       </div>
                       <div className="text-right font-mono-id">
-                        <p className="font-bold text-white">₹{r.entry_fee_inr}</p>
-                        <p className="text-[10px] text-zinc-300">{r.payment_status}</p>
+                        <p className="font-bold text-[#101828]">₹{r.entry_fee_inr}</p>
+                        <p className="text-[10px] text-[#475467]">{r.payment_status}</p>
                       </div>
                     </div>
                   ))
@@ -618,22 +618,22 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
             {profileTab === 'payments' && !loadingHistory && (
               <div className="mt-4 space-y-2.5 text-xs">
                 {(history?.transactions?.length ?? 0) === 0 ? (
-                  <p className="text-zinc-400">No ledger transactions found for this player.</p>
+                  <p className="text-[#667085]">No ledger transactions found for this player.</p>
                 ) : (
                   (history?.transactions ?? []).map((tx) => (
                     <div
                       key={tx.id}
-                      className="liquid-glass-subtle flex flex-wrap items-center justify-between gap-2 rounded-xl p-3"
+                      className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] flex flex-wrap items-center justify-between gap-2 rounded-xl p-3"
                     >
                       <div>
-                        <p className="font-semibold text-white">{tx.category_name}</p>
-                        <p className="font-mono-id text-[10px] text-zinc-400">
+                        <p className="font-semibold text-[#101828]">{tx.category_name}</p>
+                        <p className="font-mono-id text-[10px] text-[#667085]">
                           Order: {tx.order_id} • {(tx.gateway ?? 'razorpay').toUpperCase()}
                         </p>
                       </div>
                       <div className="text-right font-mono-id">
-                        <p className="font-bold text-white">₹{tx.amount_inr}</p>
-                        <p className="text-[10px] text-zinc-300">{tx.status}</p>
+                        <p className="font-bold text-[#101828]">₹{tx.amount_inr}</p>
+                        <p className="text-[10px] text-[#475467]">{tx.status}</p>
                       </div>
                     </div>
                   ))
@@ -644,18 +644,18 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
             {profileTab === 'academy' && !loadingHistory && (
               <div className="mt-4 space-y-2.5 text-xs">
                 {(history?.waitlist?.length ?? 0) === 0 ? (
-                  <p className="text-zinc-400">No Academy enrollments or waitlist entries.</p>
+                  <p className="text-[#667085]">No Academy enrollments or waitlist entries.</p>
                 ) : (
                   (history?.waitlist ?? []).map((w) => (
                     <div
                       key={w.id}
-                      className="liquid-glass-subtle flex items-center justify-between rounded-xl p-3"
+                      className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] flex items-center justify-between rounded-xl p-3"
                     >
                       <div>
-                        <p className="font-semibold text-white">{w.program_id}</p>
-                        <p className="text-[11px] text-zinc-400">{w.notes || 'Waitlist applicant'}</p>
+                        <p className="font-semibold text-[#101828]">{w.program_id}</p>
+                        <p className="text-[11px] text-[#667085]">{w.notes || 'Waitlist applicant'}</p>
                       </div>
-                      <span className="font-mono-id rounded-full border border-white/20 px-2.5 py-0.5 text-[10px] uppercase">
+                      <span className="font-mono-id rounded-full border border-[#EAECF0] px-2.5 py-0.5 text-[10px] uppercase">
                         {w.status}
                       </span>
                     </div>
@@ -669,22 +669,22 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
 
       {/* EDIT PLAYER MODAL */}
       {editingPlayer && (
-        <div className="fixed inset-0 z-[65] flex items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-md">
+        <div className="fixed inset-0 z-[65] flex items-center justify-center overflow-y-auto bg-black/40 p-4 backdrop-blur-md">
           <form
             onSubmit={handleSavePlayerEdit}
-            className="liquid-glass-modal relative my-8 w-full max-w-lg space-y-3 rounded-3xl p-6 text-xs text-white shadow-2xl"
+            className="bg-white border border-[#EAECF0] shadow-xl text-[#101828] relative my-8 w-full max-w-lg space-y-3 rounded-3xl p-6 text-xs text-[#101828] shadow-2xl"
           >
             <button
               type="button"
               onClick={() => setEditingPlayer(null)}
-              className="absolute right-4 top-4 rounded p-1.5 text-zinc-400 hover:text-white"
+              className="absolute right-4 top-4 rounded p-1.5 text-[#667085] hover:text-[#101828]"
             >
               <X className="h-5 w-5" />
             </button>
             <h4 className="font-display text-lg font-bold">
               Edit Player • {editingPlayer.ckcPlayerId}
             </h4>
-            <p className="text-[11px] text-zinc-400">
+            <p className="text-[11px] text-[#667085]">
               Permanent CKC Player ID is locked by database constraints to prevent duplicates.
             </p>
             <div className="grid grid-cols-2 gap-3">
@@ -695,7 +695,7 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
                   setEditingPlayer({ ...editingPlayer, firstName: e.target.value })
                 }
                 placeholder="First Name"
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
               <input
                 type="text"
@@ -704,7 +704,7 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
                   setEditingPlayer({ ...editingPlayer, lastName: e.target.value })
                 }
                 placeholder="Last Name"
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
               <input
                 type="text"
@@ -713,7 +713,7 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
                   setEditingPlayer({ ...editingPlayer, fatherName: e.target.value })
                 }
                 placeholder="Father's Name"
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
               <input
                 type="text"
@@ -722,7 +722,7 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
                   setEditingPlayer({ ...editingPlayer, motherName: e.target.value })
                 }
                 placeholder="Mother's Name"
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
               <input
                 type="text"
@@ -731,7 +731,7 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
                   setEditingPlayer({ ...editingPlayer, dateOfBirth: e.target.value })
                 }
                 placeholder="DD/MM/YYYY"
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
               <input
                 type="text"
@@ -740,7 +740,7 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
                   setEditingPlayer({ ...editingPlayer, phone: e.target.value })
                 }
                 placeholder="Phone"
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
               <input
                 type="text"
@@ -749,7 +749,7 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
                   setEditingPlayer({ ...editingPlayer, district: e.target.value })
                 }
                 placeholder="District"
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
               <input
                 type="text"
@@ -758,7 +758,7 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
                   setEditingPlayer({ ...editingPlayer, state: e.target.value })
                 }
                 placeholder="State"
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
             </div>
             <textarea
@@ -768,7 +768,7 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
                 setEditingPlayer({ ...editingPlayer, address: e.target.value })
               }
               placeholder="Address"
-              className="liquid-glass-input w-full rounded-xl px-3 py-2"
+              className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2"
             />
             <textarea
               rows={2}
@@ -777,7 +777,7 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
                 setEditingPlayer({ ...editingPlayer, adminNotes: e.target.value })
               }
               placeholder="Administrative Notes"
-              className="liquid-glass-input w-full rounded-xl px-3 py-2"
+              className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2"
             />
             <div className="grid grid-cols-2 gap-3">
               <select
@@ -788,12 +788,12 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
                     playerIdStatus: e.target.value as PlayerProfile['playerIdStatus'],
                   })
                 }
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               >
-                <option value="verified" className="bg-zinc-950 text-white">verified</option>
-                <option value="pending_verification" className="bg-zinc-950 text-white">pending_verification</option>
+                <option value="verified" className="bg-[#F9FAFB] text-[#101828]">verified</option>
+                <option value="pending_verification" className="bg-[#F9FAFB] text-[#101828]">pending_verification</option>
               </select>
-              <label className="flex items-center gap-2 rounded-xl border border-white/15 px-3 py-2">
+              <label className="flex items-center gap-2 rounded-xl border border-[#EAECF0] px-3 py-2">
                 <input
                   type="checkbox"
                   checked={editingPlayer.isActive !== false}
@@ -806,7 +806,7 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
             </div>
             <button
               type="submit"
-              className="w-full rounded-full bg-white py-2.5 text-xs font-bold text-black hover:bg-zinc-200"
+              className="w-full rounded-full bg-[#6D4AFF] py-2.5 text-xs font-bold text-[#101828] hover:bg-zinc-200"
             >
               Save Player Changes
             </button>
@@ -816,15 +816,15 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
 
       {/* ADD PLAYER MODAL */}
       {showAddPlayer && (
-        <div className="fixed inset-0 z-[65] flex items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-md">
+        <div className="fixed inset-0 z-[65] flex items-center justify-center overflow-y-auto bg-black/40 p-4 backdrop-blur-md">
           <form
             onSubmit={handleCreatePlayer}
-            className="liquid-glass-modal relative my-8 w-full max-w-lg space-y-3 rounded-3xl p-6 text-xs text-white shadow-2xl"
+            className="bg-white border border-[#EAECF0] shadow-xl text-[#101828] relative my-8 w-full max-w-lg space-y-3 rounded-3xl p-6 text-xs text-[#101828] shadow-2xl"
           >
             <button
               type="button"
               onClick={() => setShowAddPlayer(false)}
-              className="absolute right-4 top-4 rounded p-1.5 text-zinc-400 hover:text-white"
+              className="absolute right-4 top-4 rounded p-1.5 text-[#667085] hover:text-[#101828]"
             >
               <X className="h-5 w-5" />
             </button>
@@ -837,7 +837,7 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
                 onChange={(e) =>
                   setNewPlayerForm({ ...newPlayerForm, firstName: e.target.value })
                 }
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
               <input
                 required
@@ -846,7 +846,7 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
                 onChange={(e) =>
                   setNewPlayerForm({ ...newPlayerForm, lastName: e.target.value })
                 }
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
               <input
                 required
@@ -856,7 +856,7 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
                 onChange={(e) =>
                   setNewPlayerForm({ ...newPlayerForm, email: e.target.value })
                 }
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
               <PasswordInput
                 required
@@ -865,7 +865,7 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
                 onChange={(e) =>
                   setNewPlayerForm({ ...newPlayerForm, password: e.target.value })
                 }
-                className="liquid-glass-input w-full rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2"
               />
               <input
                 placeholder="Phone"
@@ -873,7 +873,7 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
                 onChange={(e) =>
                   setNewPlayerForm({ ...newPlayerForm, phone: e.target.value })
                 }
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
               <input
                 placeholder="DOB (DD/MM/YYYY)"
@@ -881,7 +881,7 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
                 onChange={(e) =>
                   setNewPlayerForm({ ...newPlayerForm, dateOfBirth: e.target.value })
                 }
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
               <input
                 placeholder="District"
@@ -889,7 +889,7 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
                 onChange={(e) =>
                   setNewPlayerForm({ ...newPlayerForm, district: e.target.value })
                 }
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
               <input
                 placeholder="State"
@@ -897,7 +897,7 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
                 onChange={(e) =>
                   setNewPlayerForm({ ...newPlayerForm, state: e.target.value })
                 }
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
               <input
                 placeholder="Father's Name"
@@ -905,7 +905,7 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
                 onChange={(e) =>
                   setNewPlayerForm({ ...newPlayerForm, fatherName: e.target.value })
                 }
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
               <input
                 placeholder="Mother's Name"
@@ -913,7 +913,7 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
                 onChange={(e) =>
                   setNewPlayerForm({ ...newPlayerForm, motherName: e.target.value })
                 }
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
             </div>
             <input
@@ -922,15 +922,15 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
               onChange={(e) =>
                 setNewPlayerForm({ ...newPlayerForm, address: e.target.value })
               }
-              className="liquid-glass-input w-full rounded-xl px-3 py-2"
+              className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2"
             />
-            <div className="liquid-glass-subtle rounded-xl border border-dashed border-white/25 p-3">
+            <div className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-xl border border-dashed border-[#EAECF0] p-3">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <p className="font-semibold text-white">Player Photo (Optional)</p>
-                  <p className="text-[11px] text-zinc-400">JPG, PNG, or WEBP (max 2.5 MB)</p>
+                  <p className="font-semibold text-[#101828]">Player Photo (Optional)</p>
+                  <p className="text-[11px] text-[#667085]">JPG, PNG, or WEBP (max 2.5 MB)</p>
                 </div>
-                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/25 bg-white/[0.06] px-3 py-1.5 font-semibold text-white hover:border-white/50 hover:bg-white/15">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#EAECF0] bg-white/[0.06] px-3 py-1.5 font-semibold text-[#101828] hover:border-[#D0D5DD] hover:bg-[#F2F4F7]">
                   <Upload className="h-3.5 w-3.5" />
                   <span>{newPlayerForm.playerPhotoDataUrl ? 'Change' : 'Upload Photo'}</span>
                   <input
@@ -964,15 +964,15 @@ export const AdminPlayersView: React.FC<AdminPlayersViewProps> = ({
                   <img
                     src={newPlayerForm.playerPhotoDataUrl}
                     alt="Player preview"
-                    className="h-9 w-9 rounded border border-white/25 object-cover"
+                    className="h-9 w-9 rounded border border-[#EAECF0] object-cover"
                   />
-                  <span className="truncate text-[11px] text-zinc-200">{newPlayerPhotoName}</span>
+                  <span className="truncate text-[11px] text-[#344054]">{newPlayerPhotoName}</span>
                 </div>
               )}
             </div>
             <button
               type="submit"
-              className="w-full rounded-full bg-white py-2.5 text-xs font-bold text-black hover:bg-zinc-200"
+              className="w-full rounded-full bg-[#6D4AFF] py-2.5 text-xs font-bold text-[#101828] hover:bg-zinc-200"
             >
               Create Player &amp; Issue Unique CKC ID
             </button>

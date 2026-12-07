@@ -426,8 +426,8 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                 onClick={() => setSubTab(t.id as AcademySubTab)}
                 className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
                   subTab === t.id
-                    ? 'bg-white text-black'
-                    : 'border border-white/15 bg-white/5 text-zinc-300 hover:bg-white/10'
+                    ? 'bg-[#6D4AFF] text-white'
+                    : 'border border-[#EAECF0] bg-[#F9FAFB] text-[#475467] hover:bg-[#F2F4F7]'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" /> {t.label}
@@ -439,7 +439,7 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
           type="button"
           onClick={() => void load()}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-white hover:bg-white/10"
+          className="inline-flex items-center gap-1.5 rounded-full border border-[#EAECF0] bg-[#F9FAFB] px-3 py-1.5 text-xs text-[#101828] hover:bg-[#F2F4F7]"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
         </button>
@@ -448,9 +448,9 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
       {/* LIVE RTMP STUDIO */}
       {subTab === 'live_studio' && (
         <div className="grid gap-4 lg:grid-cols-2">
-          <div className="liquid-glass rounded-2xl p-5 space-y-3 text-xs">
+          <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-5 space-y-3 text-xs">
             <div className="flex items-center justify-between">
-              <h4 className="font-display text-base font-bold text-white">
+              <h4 className="font-display text-base font-bold text-[#101828]">
                 Coach Live Class RTMP Studio
               </h4>
               {selectedBatch && (
@@ -458,7 +458,7 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                   className={`rounded-full px-2.5 py-0.5 font-mono-id text-[10px] font-bold uppercase ${
                     selectedBatch.live_status === 'live'
                       ? 'bg-rose-500 text-white animate-pulse'
-                      : 'bg-white/10 text-zinc-300'
+                      : 'bg-[#F9FAFB] text-[#475467]'
                   }`}
                 >
                   {selectedBatch.live_status}
@@ -467,20 +467,20 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
             </div>
 
             {batches.length === 0 ? (
-              <p className="text-zinc-400">
+              <p className="text-[#667085]">
                 Create a Course and a Batch first to configure and start a Live RTMP class.
               </p>
             ) : (
               <>
                 <div>
-                  <label className="text-zinc-400">Select Batch *</label>
+                  <label className="text-[#667085]">Select Batch *</label>
                   <select
                     value={selectedBatchId}
                     onChange={(e) => handleSelectStudioBatch(e.target.value)}
-                    className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2 text-xs"
+                    className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2 text-xs"
                   >
                     {batches.map((b) => (
-                      <option key={b.id} value={b.id} className="bg-zinc-950 text-white">
+                      <option key={b.id} value={b.id} className="bg-[#F9FAFB] text-[#101828]">
                         {b.name} — Coach: {b.coach_name} ({b.live_status})
                       </option>
                     ))}
@@ -488,12 +488,12 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                 </div>
 
                 <div>
-                  <label className="text-zinc-400">RTMP Ingest Server URL (for OBS / Larix / Prism)</label>
+                  <label className="text-[#667085]">RTMP Ingest Server URL (for OBS / Larix / Prism)</label>
                   <div className="mt-1 flex gap-2">
                     <input
                       value={rtmpIngestUrl}
                       onChange={(e) => setRtmpIngestUrl(e.target.value)}
-                      className="liquid-glass-input font-mono-id w-full rounded-xl px-3 py-2 text-xs"
+                      className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none font-mono-id w-full rounded-xl px-3 py-2 text-xs"
                     />
                     <button
                       type="button"
@@ -501,7 +501,7 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                         void navigator.clipboard.writeText(rtmpIngestUrl);
                         onToast('RTMP URL copied!');
                       }}
-                      className="rounded-xl border border-white/20 bg-white/10 px-3 text-white"
+                      className="rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 text-[#101828]"
                     >
                       <Copy className="h-3.5 w-3.5" />
                     </button>
@@ -509,18 +509,18 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                 </div>
 
                 <div>
-                  <label className="text-zinc-400">RTMP Stream Key (Coach Only — Never Shown to Students)</label>
+                  <label className="text-[#667085]">RTMP Stream Key (Coach Only — Never Shown to Students)</label>
                   <div className="mt-1 flex gap-2">
                     <input
                       type={showKey ? 'text' : 'password'}
                       value={rtmpStreamKey}
                       onChange={(e) => setRtmpStreamKey(e.target.value)}
-                      className="liquid-glass-input font-mono-id w-full rounded-xl px-3 py-2 text-xs"
+                      className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none font-mono-id w-full rounded-xl px-3 py-2 text-xs"
                     />
                     <button
                       type="button"
                       onClick={() => setShowKey((s) => !s)}
-                      className="rounded-xl border border-white/20 bg-white/10 px-3 text-white"
+                      className="rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 text-[#101828]"
                     >
                       {showKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                     </button>
@@ -530,7 +530,7 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                         void navigator.clipboard.writeText(rtmpStreamKey);
                         onToast('Stream Key copied!');
                       }}
-                      className="rounded-xl border border-white/20 bg-white/10 px-3 text-white"
+                      className="rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 text-[#101828]"
                     >
                       <Copy className="h-3.5 w-3.5" />
                     </button>
@@ -538,33 +538,33 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                 </div>
 
                 <div>
-                  <label className="text-zinc-400">Student Playback URL (HLS .m3u8 or Cloudflare/YouTube Embed URL)</label>
+                  <label className="text-[#667085]">Student Playback URL (HLS .m3u8 or Cloudflare/YouTube Embed URL)</label>
                   <input
                     value={playbackUrl}
                     onChange={(e) => setPlaybackUrl(e.target.value)}
                     placeholder="https://customer-xxx.cloudflarestream.com/.../manifest/video.m3u8"
-                    className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2 text-xs"
+                    className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2 text-xs"
                   />
                 </div>
 
                 <div>
-                  <label className="text-zinc-400">Live Session Topic</label>
+                  <label className="text-[#667085]">Live Session Topic</label>
                   <input
                     value={liveTopic}
                     onChange={(e) => setLiveTopic(e.target.value)}
                     placeholder="e.g. Sicilian Defense & Tactical Motifs"
-                    className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2 text-xs"
+                    className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2 text-xs"
                   />
                 </div>
 
                 <div>
-                  <label className="text-zinc-400">Coach Notes / PGN / Homework</label>
+                  <label className="text-[#667085]">Coach Notes / PGN / Homework</label>
                   <textarea
                     rows={2}
                     value={liveNotes}
                     onChange={(e) => setLiveNotes(e.target.value)}
                     placeholder="Notes shown to enrolled students during the live class..."
-                    className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2 text-xs"
+                    className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2 text-xs"
                   />
                 </div>
 
@@ -579,14 +579,14 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                   <button
                     type="button"
                     onClick={() => void handleLiveAction('scheduled')}
-                    className="rounded-full border border-white/25 bg-white/10 px-4 py-2 font-semibold text-white hover:bg-white/20"
+                    className="rounded-full border border-[#EAECF0] bg-[#F9FAFB] px-4 py-2 font-semibold text-[#101828] hover:bg-[#F2F4F7]"
                   >
                     Save Schedule
                   </button>
                   <button
                     type="button"
                     onClick={() => void handleLiveAction('ended')}
-                    className="rounded-full border border-white/25 bg-black px-4 py-2 font-semibold text-zinc-300 hover:text-white"
+                    className="rounded-full border border-[#D0D5DD] bg-white px-4 py-2 font-semibold text-[#344054] hover:bg-[#F9FAFB] hover:text-[#101828]"
                   >
                     End Class
                   </button>
@@ -598,7 +598,7 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                         .then((r) => onToast(`Sent class reminder to ${r.sentCount}/${r.totalEnrolled} students.`))
                         .catch((e) => onError(e instanceof Error ? e.message : 'Failed to send reminders.'));
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-4 py-2 font-semibold text-white hover:bg-white/20"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#EAECF0] bg-[#F9FAFB] px-4 py-2 font-semibold text-[#101828] hover:bg-[#F2F4F7]"
                   >
                     <Mail className="h-3.5 w-3.5" /> Email Class Reminder
                   </button>
@@ -607,9 +607,9 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
             )}
           </div>
 
-          <div className="liquid-glass rounded-2xl p-5 text-xs space-y-3">
-            <h4 className="font-display text-base font-bold text-white">How RTMP Live Class Works</h4>
-            <ol className="list-decimal list-inside space-y-2 text-zinc-300">
+          <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-5 text-xs space-y-3">
+            <h4 className="font-display text-base font-bold text-[#101828]">How RTMP Live Class Works</h4>
+            <ol className="list-decimal list-inside space-y-2 text-[#475467]">
               <li>Select your Batch and copy the <strong>RTMP Ingest URL</strong> &amp; <strong>Stream Key</strong> into OBS Studio / Streamlabs / Larix.</li>
               <li>Paste your public/unlisted <strong>HLS (.m3u8)</strong> or embed playback URL into <strong>Student Playback URL</strong>.</li>
               <li>Click <strong>Go Live Now</strong>. Only students enrolled in that batch will immediately see the live video player &amp; coach notes inside their Student Portal.</li>
@@ -622,16 +622,16 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
       {/* COURSES */}
       {subTab === 'courses' && (
         <div className="grid gap-4 lg:grid-cols-2">
-          <form onSubmit={handleCreateCourse} className="liquid-glass rounded-2xl p-5 space-y-3.5 text-xs">
+          <form onSubmit={handleCreateCourse} className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-5 space-y-3.5 text-xs">
             <div className="flex items-center justify-between">
-              <h4 className="font-display text-base font-bold text-white flex items-center gap-1.5">
+              <h4 className="font-display text-base font-bold text-[#101828] flex items-center gap-1.5">
                 <Plus className="h-4 w-4" /> {editingCourseId ? 'Edit Academy Course' : 'Create Academy Course'}
               </h4>
               {editingCourseId && (
                 <button
                   type="button"
                   onClick={resetCourseForm}
-                  className="rounded-full border border-white/20 px-3 py-1 text-[11px] text-zinc-300 hover:text-white"
+                  className="rounded-full border border-[#EAECF0] px-3 py-1 text-[11px] text-[#475467] hover:text-[#101828]"
                 >
                   Cancel Edit
                 </button>
@@ -639,7 +639,7 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
             </div>
 
             <div>
-              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">
+              <label className="mb-1 block text-[11px] font-semibold text-[#475467]">
                 Course Title *
               </label>
               <input
@@ -647,43 +647,43 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                 placeholder="e.g. Chess 1200 Mastery Course"
                 value={courseTitle}
                 onChange={(e) => setCourseTitle(e.target.value)}
-                className="liquid-glass-input w-full rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">
+                <label className="mb-1 block text-[11px] font-semibold text-[#475467]">
                   Skill Level
                 </label>
                 <select
                   value={courseLevel}
                   onChange={(e) => setCourseLevel(e.target.value)}
-                  className="liquid-glass-input w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2"
                 >
-                  <option value="Beginner" className="bg-zinc-950">Beginner</option>
-                  <option value="Intermediate" className="bg-zinc-950">Intermediate</option>
-                  <option value="Advanced" className="bg-zinc-950">Advanced</option>
-                  <option value="Masterclass" className="bg-zinc-950">Masterclass</option>
+                  <option value="Beginner" className="bg-[#F9FAFB]">Beginner</option>
+                  <option value="Intermediate" className="bg-[#F9FAFB]">Intermediate</option>
+                  <option value="Advanced" className="bg-[#F9FAFB]">Advanced</option>
+                  <option value="Masterclass" className="bg-[#F9FAFB]">Masterclass</option>
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">
+                <label className="mb-1 block text-[11px] font-semibold text-[#475467]">
                   Course Status
                 </label>
                 <select
                   value={courseStatus}
                   onChange={(e) => setCourseStatus(e.target.value)}
-                  className="liquid-glass-input w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2"
                 >
-                  <option value="active" className="bg-zinc-950">Active (Open)</option>
-                  <option value="upcoming" className="bg-zinc-950">Upcoming</option>
-                  <option value="archived" className="bg-zinc-950">Archived</option>
+                  <option value="active" className="bg-[#F9FAFB]">Active (Open)</option>
+                  <option value="upcoming" className="bg-[#F9FAFB]">Upcoming</option>
+                  <option value="archived" className="bg-[#F9FAFB]">Archived</option>
                 </select>
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">
+                <label className="mb-1 block text-[11px] font-semibold text-[#475467]">
                   Course Price (₹ INR) *
                 </label>
                 <input
@@ -693,11 +693,11 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                   placeholder="1500"
                   value={courseFee}
                   onChange={(e) => setCourseFee(Number(e.target.value))}
-                  className="liquid-glass-input w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">
+                <label className="mb-1 block text-[11px] font-semibold text-[#475467]">
                   Original / MRP Price (₹ INR, Optional)
                 </label>
                 <input
@@ -706,12 +706,12 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                   placeholder="e.g. 2500"
                   value={courseMrp}
                   onChange={(e) => setCourseMrp(e.target.value)}
-                  className="liquid-glass-input w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">
+                <label className="mb-1 block text-[11px] font-semibold text-[#475467]">
                   Duration (Weeks)
                 </label>
                 <input
@@ -720,11 +720,11 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                   placeholder="4"
                   value={courseWeeks}
                   onChange={(e) => setCourseWeeks(Number(e.target.value))}
-                  className="liquid-glass-input w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">
+                <label className="mb-1 block text-[11px] font-semibold text-[#475467]">
                   Total Live / Video Sessions
                 </label>
                 <input
@@ -733,12 +733,12 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                   placeholder="12"
                   value={courseSessions}
                   onChange={(e) => setCourseSessions(Number(e.target.value))}
-                  className="liquid-glass-input w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">
+                <label className="mb-1 block text-[11px] font-semibold text-[#475467]">
                   Lead Coach / Instructor (Optional)
                 </label>
                 <input
@@ -746,24 +746,24 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                   placeholder="e.g. IM / FM Coach Name"
                   value={courseCoachName}
                   onChange={(e) => setCourseCoachName(e.target.value)}
-                  className="liquid-glass-input w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">
+                <label className="mb-1 block text-[11px] font-semibold text-[#475467]">
                   Course Expiry / Enrollment Deadline
                 </label>
                 <input
                   type="date"
                   value={courseExpiryDate}
                   onChange={(e) => setCourseExpiryDate(e.target.value)}
-                  className="liquid-glass-input w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2"
                 />
               </div>
             </div>
 
             <div>
-              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">
+              <label className="mb-1 block text-[11px] font-semibold text-[#475467]">
                 Course Banner Image (Paste URL or Upload Image)
               </label>
               <div className="flex flex-wrap items-center gap-2">
@@ -772,9 +772,9 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                   placeholder="https://... or upload image below"
                   value={courseBannerUrl}
                   onChange={(e) => setCourseBannerUrl(e.target.value)}
-                  className="liquid-glass-input flex-1 rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none flex-1 rounded-xl px-3 py-2"
                 />
-                <label className="cursor-pointer rounded-xl border border-white/25 bg-white/10 px-3 py-2 text-[11px] font-semibold text-white hover:bg-white/20">
+                <label className="cursor-pointer rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[11px] font-semibold text-[#101828] hover:bg-[#F2F4F7]">
                   Upload Banner
                   <input
                     type="file"
@@ -796,13 +796,13 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                 <img
                   src={courseBannerUrl}
                   alt="Course banner preview"
-                  className="mt-2 h-28 w-full rounded-xl border border-white/15 object-cover"
+                  className="mt-2 h-28 w-full rounded-xl border border-[#EAECF0] object-cover"
                 />
               )}
             </div>
 
             <div>
-              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">
+              <label className="mb-1 block text-[11px] font-semibold text-[#475467]">
                 Course Description &amp; Syllabus Overview
               </label>
               <textarea
@@ -810,55 +810,55 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                 placeholder="Describe what students will learn, eligibility, and prerequisites..."
                 value={courseDesc}
                 onChange={(e) => setCourseDesc(e.target.value)}
-                className="liquid-glass-input w-full rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2"
               />
             </div>
 
-            <label className="flex items-center gap-2 text-[11px] text-zinc-200">
+            <label className="flex items-center gap-2 text-[11px] text-[#344054]">
               <input
                 type="checkbox"
                 checked={coursePublished}
                 onChange={(e) => setCoursePublished(e.target.checked)}
-                className="rounded border-white/30 bg-black"
+                className="rounded border-[#D0D5DD] bg-white text-[#6D4AFF]"
               />
               Publish course on Website &amp; Student Portal
             </label>
 
-            <button type="submit" className="rounded-full bg-white px-5 py-2 font-bold text-black hover:bg-zinc-200">
+            <button type="submit" className="rounded-full bg-[#6D4AFF] px-5 py-2 font-bold text-[#101828] hover:bg-zinc-200">
               {editingCourseId ? 'Save Course Changes' : 'Create Course'}
             </button>
           </form>
 
           <div className="space-y-3">
             {courses.map((c) => (
-              <div key={c.id} className="liquid-glass overflow-hidden rounded-2xl text-xs">
+              <div key={c.id} className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] overflow-hidden rounded-2xl text-xs">
                 {c.banner_url && (
                   <img
                     src={c.banner_url}
                     alt={c.title}
-                    className="h-32 w-full object-cover border-b border-white/10"
+                    className="h-32 w-full object-cover border-b border-[#EAECF0]"
                   />
                 )}
                 <div className="p-4">
-                  <div className="flex items-start justify-between gap-2 font-semibold text-white">
+                  <div className="flex items-start justify-between gap-2 font-semibold text-[#101828]">
                     <div>
                       <span>{c.title} ({c.level})</span>
                       {c.coach_name && (
-                        <p className="text-[11px] font-normal text-zinc-400">Coach: {c.coach_name}</p>
+                        <p className="text-[11px] font-normal text-[#667085]">Coach: {c.coach_name}</p>
                       )}
                     </div>
                     <div className="text-right">
                       <span>₹{c.fee_inr}</span>
                       {c.mrp_inr && c.mrp_inr > c.fee_inr && (
-                        <span className="ml-1.5 text-[11px] text-zinc-400 line-through">₹{c.mrp_inr}</span>
+                        <span className="ml-1.5 text-[11px] text-[#667085] line-through">₹{c.mrp_inr}</span>
                       )}
                     </div>
                   </div>
-                  <p className="mt-1 text-zinc-400">
+                  <p className="mt-1 text-[#667085]">
                     {c.duration_weeks} weeks • {c.sessions_count} sessions
                     {c.expiry_date ? ` • Expires: ${c.expiry_date}` : ''}
                     {' • '}
-                    <span className={c.status === 'active' ? 'text-emerald-300 font-semibold' : 'text-amber-300'}>
+                    <span className={c.status === 'active' ? 'text-emerald-700 font-semibold' : 'text-amber-700'}>
                       {c.status === 'active' ? 'Started / Active' : c.status}
                     </span>
                     {!c.is_published ? ' • Draft' : ''}
@@ -869,7 +869,7 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                       onClick={() => void handleStartCourse(c.id, c.status)}
                       className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold ${
                         c.status === 'active'
-                          ? 'border border-amber-400/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
+                          ? 'border border-amber-400/40 bg-amber-50 text-amber-700 hover:bg-amber-50'
                           : 'bg-emerald-500 text-black hover:bg-emerald-400'
                       }`}
                     >
@@ -893,14 +893,14 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                         setCourseStatus(c.status || 'active');
                         setCoursePublished(c.is_published !== false);
                       }}
-                      className="rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[11px] font-semibold text-white hover:bg-white/20"
+                      className="rounded-full border border-[#EAECF0] bg-[#F9FAFB] px-3 py-1 text-[11px] font-semibold text-[#101828] hover:bg-[#F2F4F7]"
                     >
                       Edit Course
                     </button>
                     <button
                       type="button"
                       onClick={() => void handleDeleteCourse(c.id, c.title)}
-                      className="inline-flex items-center gap-1 rounded-full border border-rose-500/35 bg-rose-500/10 px-3 py-1 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/20"
+                      className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-50"
                     >
                       <Trash2 className="h-3 w-3" />
                       Delete
@@ -916,34 +916,34 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
       {/* BATCHES & COACHES */}
       {subTab === 'batches' && (
         <div className="grid gap-4 lg:grid-cols-2">
-          <form onSubmit={handleCreateBatch} className="liquid-glass rounded-2xl p-5 space-y-3 text-xs">
-            <h4 className="font-display text-base font-bold text-white flex items-center gap-1.5">
+          <form onSubmit={handleCreateBatch} className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-5 space-y-3 text-xs">
+            <h4 className="font-display text-base font-bold text-[#101828] flex items-center gap-1.5">
               <Plus className="h-4 w-4" /> Create Batch &amp; Assign Coach
             </h4>
             {batchFormError && (
-              <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-200">
+              <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] text-rose-700">
                 {batchFormError}
               </div>
             )}
             <div>
-              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Course *</label>
-              <select value={batchCourseId || courses[0]?.id || ''} onChange={(e) => setBatchCourseId(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2">
-                <option value="" className="bg-zinc-950">Select Course *</option>
+              <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Course *</label>
+              <select value={batchCourseId || courses[0]?.id || ''} onChange={(e) => setBatchCourseId(e.target.value)} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2">
+                <option value="" className="bg-[#F9FAFB]">Select Course *</option>
                 {courses.map((c) => (
-                  <option key={c.id} value={c.id} className="bg-zinc-950">{c.title}</option>
+                  <option key={c.id} value={c.id} className="bg-[#F9FAFB]">{c.title}</option>
                 ))}
               </select>
               {courses.length === 0 && (
-                <p className="mt-1 text-[11px] text-amber-300">No courses found. Create a course in the Courses tab first.</p>
+                <p className="mt-1 text-[11px] text-amber-700">No courses found. Create a course in the Courses tab first.</p>
               )}
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Batch Name *</label>
-              <input required placeholder="e.g. Evening Batch A" value={batchName} onChange={(e) => setBatchName(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+              <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Batch Name *</label>
+              <input required placeholder="e.g. Evening Batch A" value={batchName} onChange={(e) => setBatchName(e.target.value)} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2" />
             </div>
             {(data?.coaches?.length ?? 0) > 0 && (
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Quick-Assign Existing Coach (Optional)</label>
+                <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Quick-Assign Existing Coach (Optional)</label>
                 <select
                   value=""
                   onChange={(e) => {
@@ -953,11 +953,11 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                       setCoachEmail(selected.email);
                     }
                   }}
-                  className="liquid-glass-input w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2"
                 >
-                  <option value="" className="bg-zinc-950">-- Pick Registered Coach / Staff --</option>
+                  <option value="" className="bg-[#F9FAFB]">-- Pick Registered Coach / Staff --</option>
                   {(data?.coaches ?? []).map((ch) => (
-                    <option key={ch.id} value={ch.id} className="bg-zinc-950">
+                    <option key={ch.id} value={ch.id} className="bg-[#F9FAFB]">
                       {ch.fullName} ({ch.email})
                     </option>
                   ))}
@@ -966,51 +966,51 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
             )}
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Coach Name *</label>
-                <input required placeholder="Coach full name" value={coachName} onChange={(e) => setCoachName(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+                <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Coach Name *</label>
+                <input required placeholder="Coach full name" value={coachName} onChange={(e) => setCoachName(e.target.value)} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2" />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Coach Email</label>
-                <input type="email" placeholder="coach@chessknightclub.in" value={coachEmail} onChange={(e) => setCoachEmail(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+                <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Coach Email</label>
+                <input type="email" placeholder="coach@chessknightclub.in" value={coachEmail} onChange={(e) => setCoachEmail(e.target.value)} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2" />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Class Schedule</label>
-                <input placeholder="e.g. Mon/Wed/Fri 6 PM" value={scheduleText} onChange={(e) => setScheduleText(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+                <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Class Schedule</label>
+                <input placeholder="e.g. Mon/Wed/Fri 6 PM" value={scheduleText} onChange={(e) => setScheduleText(e.target.value)} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2" />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Batch Start Date</label>
-                <input type="date" value={batchStartDate} onChange={(e) => setBatchStartDate(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+                <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Batch Start Date</label>
+                <input type="date" value={batchStartDate} onChange={(e) => setBatchStartDate(e.target.value)} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2" />
               </div>
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Maximum Seats</label>
-              <input type="number" min={1} placeholder="20" value={maxSeats} onChange={(e) => setMaxSeats(Number(e.target.value))} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+              <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Maximum Seats</label>
+              <input type="number" min={1} placeholder="20" value={maxSeats} onChange={(e) => setMaxSeats(Number(e.target.value))} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2" />
             </div>
-            <button type="submit" disabled={creatingBatch} className="rounded-full bg-white px-5 py-2 font-bold text-black disabled:opacity-50">
+            <button type="submit" disabled={creatingBatch} className="rounded-full bg-[#6D4AFF] px-5 py-2 font-bold text-[#101828] disabled:opacity-50">
               {creatingBatch ? 'Creating Batch...' : 'Create Batch'}
             </button>
           </form>
 
           <div className="space-y-2">
             {batches.map((b) => (
-              <div key={b.id} className="liquid-glass rounded-2xl p-4 text-xs">
-                <div className="flex items-center justify-between gap-2 font-semibold text-white">
+              <div key={b.id} className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-4 text-xs">
+                <div className="flex items-center justify-between gap-2 font-semibold text-[#101828]">
                   <span>{b.name}</span>
                   <div className="flex items-center gap-2">
-                    <span className="rounded-full border border-white/15 px-2 py-0.5 text-[10px] uppercase">{b.live_status}</span>
+                    <span className="rounded-full border border-[#EAECF0] px-2 py-0.5 text-[10px] uppercase">{b.live_status}</span>
                     <button
                       type="button"
                       onClick={() => void handleDeleteBatch(b.id, b.name)}
-                      className="rounded-full border border-rose-500/35 bg-rose-500/10 p-1 text-rose-300 hover:bg-rose-500/20"
+                      className="rounded-full border border-rose-200 bg-rose-50 p-1 text-rose-700 hover:bg-rose-50"
                       title="Delete batch"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>
-                <p className="mt-1 text-zinc-300">Coach: {b.coach_name} • {b.schedule_text}</p>
+                <p className="mt-1 text-[#475467]">Coach: {b.coach_name} • {b.schedule_text}</p>
               </div>
             ))}
           </div>
@@ -1020,46 +1020,46 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
       {/* ENROLLMENTS */}
       {subTab === 'enrollments' && (
         <div className="grid gap-4 lg:grid-cols-2">
-          <form onSubmit={handleEnroll} className="liquid-glass rounded-2xl p-5 space-y-3 text-xs">
-            <h4 className="font-display text-base font-bold text-white">Enroll Student in Batch</h4>
+          <form onSubmit={handleEnroll} className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-5 space-y-3 text-xs">
+            <h4 className="font-display text-base font-bold text-[#101828]">Enroll Student in Batch</h4>
             <div>
-              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Batch *</label>
-              <select required value={enrollBatchId} onChange={(e) => setEnrollBatchId(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2">
-                <option value="" className="bg-zinc-950">Select Batch *</option>
+              <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Batch *</label>
+              <select required value={enrollBatchId} onChange={(e) => setEnrollBatchId(e.target.value)} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2">
+                <option value="" className="bg-[#F9FAFB]">Select Batch *</option>
                 {batches.map((b) => (
-                  <option key={b.id} value={b.id} className="bg-zinc-950">{b.name} ({b.coach_name})</option>
+                  <option key={b.id} value={b.id} className="bg-[#F9FAFB]">{b.name} ({b.coach_name})</option>
                 ))}
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Student Full Name *</label>
-              <input required placeholder="e.g. Aarav Sharma" value={studentName} onChange={(e) => setStudentName(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+              <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Student Full Name *</label>
+              <input required placeholder="e.g. Aarav Sharma" value={studentName} onChange={(e) => setStudentName(e.target.value)} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2" />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Student Email *</label>
-              <input required type="email" placeholder="student@example.com" value={studentEmail} onChange={(e) => setStudentEmail(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+              <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Student Email *</label>
+              <input required type="email" placeholder="student@example.com" value={studentEmail} onChange={(e) => setStudentEmail(e.target.value)} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2" />
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Phone / WhatsApp</label>
-                <input placeholder="+91 98XXXXXXXX" value={studentPhone} onChange={(e) => setStudentPhone(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+                <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Phone / WhatsApp</label>
+                <input placeholder="+91 98XXXXXXXX" value={studentPhone} onChange={(e) => setStudentPhone(e.target.value)} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2" />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">CKC Player ID (Optional)</label>
-                <input placeholder="CKC-2026-0001" value={studentCkcId} onChange={(e) => setStudentCkcId(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+                <label className="mb-1 block text-[11px] font-semibold text-[#475467]">CKC Player ID (Optional)</label>
+                <input placeholder="CKC-2026-0001" value={studentCkcId} onChange={(e) => setStudentCkcId(e.target.value)} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2" />
               </div>
             </div>
-            <button type="submit" className="rounded-full bg-white px-5 py-2 font-bold text-black">Enroll Student</button>
+            <button type="submit" className="rounded-full bg-[#6D4AFF] px-5 py-2 font-bold text-[#101828]">Enroll Student</button>
           </form>
 
           <div className="space-y-2">
             {enrollments.map((e) => (
-              <div key={e.id} className="liquid-glass rounded-2xl p-4 text-xs flex justify-between">
+              <div key={e.id} className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-4 text-xs flex justify-between">
                 <div>
-                  <p className="font-semibold text-white">{e.student_name}</p>
-                  <p className="text-zinc-400">{e.student_email} • {e.ckc_player_id || 'No CKC ID'}</p>
+                  <p className="font-semibold text-[#101828]">{e.student_name}</p>
+                  <p className="text-[#667085]">{e.student_email} • {e.ckc_player_id || 'No CKC ID'}</p>
                 </div>
-                <span className="rounded-full bg-white/10 px-2.5 py-1 h-fit uppercase">{e.enrollment_status}</span>
+                <span className="rounded-full bg-[#F9FAFB] px-2.5 py-1 h-fit uppercase">{e.enrollment_status}</span>
               </div>
             ))}
           </div>
@@ -1068,29 +1068,29 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
 
       {/* ATTENDANCE */}
       {subTab === 'attendance' && (
-        <div className="liquid-glass rounded-2xl p-5 space-y-4 text-xs">
+        <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-5 space-y-4 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="font-semibold text-white">Mark &amp; Export Attendance</p>
-            <button type="button" onClick={exportAttendanceCsv} className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 font-semibold text-white">
+            <p className="font-semibold text-[#101828]">Mark &amp; Export Attendance</p>
+            <button type="button" onClick={exportAttendanceCsv} className="inline-flex items-center gap-1.5 rounded-full border border-[#EAECF0] bg-[#F9FAFB] px-3 py-1.5 font-semibold text-[#101828]">
               <Download className="h-3.5 w-3.5" /> Export CSV
             </button>
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Select Batch</label>
-              <select value={attBatchId} onChange={(e) => setAttBatchId(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2">
+              <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Select Batch</label>
+              <select value={attBatchId} onChange={(e) => setAttBatchId(e.target.value)} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2">
                 {batches.map((b) => (
-                  <option key={b.id} value={b.id} className="bg-zinc-950">{b.name}</option>
+                  <option key={b.id} value={b.id} className="bg-[#F9FAFB]">{b.name}</option>
                 ))}
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Session Date</label>
-              <input type="date" value={attDate} onChange={(e) => setAttDate(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+              <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Session Date</label>
+              <input type="date" value={attDate} onChange={(e) => setAttDate(e.target.value)} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2" />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Session Topic</label>
-              <input placeholder="e.g. Sicilian Defense Basics" value={attTopic} onChange={(e) => setAttTopic(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+              <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Session Topic</label>
+              <input placeholder="e.g. Sicilian Defense Basics" value={attTopic} onChange={(e) => setAttTopic(e.target.value)} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2" />
             </div>
           </div>
 
@@ -1102,10 +1102,10 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                   (a) => a.enrollment_id === enr.id && a.session_date === attDate
                 );
                 return (
-                  <div key={enr.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/5 px-3 py-2">
+                  <div key={enr.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#F9FAFB] px-3 py-2">
                     <div>
-                      <p className="font-semibold text-white">{enr.student_name}</p>
-                      <p className="text-zinc-400">{enr.student_email} {todayRec ? `• Today: ${todayRec.status.toUpperCase()}` : ''}</p>
+                      <p className="font-semibold text-[#101828]">{enr.student_name}</p>
+                      <p className="text-[#667085]">{enr.student_email} {todayRec ? `• Today: ${todayRec.status.toUpperCase()}` : ''}</p>
                     </div>
                     <div className="flex gap-1.5">
                       {(['present', 'late', 'absent', 'excused'] as const).map((st) => (
@@ -1113,7 +1113,7 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                           key={st}
                           type="button"
                           onClick={() => void handleMarkAttendance(enr.id, st)}
-                          className="rounded-full border border-white/20 bg-white/10 px-3 py-1 capitalize text-white hover:bg-white hover:text-black"
+                          className="rounded-full border border-[#EAECF0] bg-[#6D4AFF]/10 px-3 py-1 capitalize text-[#101828] hover:bg-white hover:text-[#101828]"
                         >
                           {st}
                         </button>
@@ -1138,20 +1138,20 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                   .then(() => { setModTitle(''); onToast('Module added.'); return load(); })
                   .catch((err) => onError(err instanceof Error ? err.message : 'Failed.'));
               }}
-              className="liquid-glass rounded-2xl p-4 space-y-2.5"
+              className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-4 space-y-2.5"
             >
-              <h4 className="font-display text-sm font-bold text-white">1. Add Course Module</h4>
+              <h4 className="font-display text-sm font-bold text-[#101828]">1. Add Course Module</h4>
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Course *</label>
-                <select required value={modCourseId} onChange={(e) => setModCourseId(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2">
-                  {courses.map((c) => <option key={c.id} value={c.id} className="bg-zinc-950">{c.title}</option>)}
+                <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Course *</label>
+                <select required value={modCourseId} onChange={(e) => setModCourseId(e.target.value)} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2">
+                  {courses.map((c) => <option key={c.id} value={c.id} className="bg-[#F9FAFB]">{c.title}</option>)}
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Module Title *</label>
-                <input required placeholder="e.g. Module 1: Opening Principles" value={modTitle} onChange={(e) => setModTitle(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+                <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Module Title *</label>
+                <input required placeholder="e.g. Module 1: Opening Principles" value={modTitle} onChange={(e) => setModTitle(e.target.value)} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2" />
               </div>
-              <button type="submit" className="rounded-full bg-white px-4 py-1.5 font-bold text-black">Add Module</button>
+              <button type="submit" className="rounded-full bg-[#6D4AFF] px-4 py-1.5 font-bold text-[#101828]">Add Module</button>
             </form>
 
             <form
@@ -1172,69 +1172,69 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                   .then(() => { setLesTitle(''); setLesObjective(''); setLesContent(''); setLesVideoUrl(''); onToast('Lesson added.'); return load(); })
                   .catch((err) => onError(err instanceof Error ? err.message : 'Failed.'));
               }}
-              className="liquid-glass rounded-2xl p-4 space-y-2.5"
+              className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-4 space-y-2.5"
             >
-              <h4 className="font-display text-sm font-bold text-white">2. Add Lesson</h4>
+              <h4 className="font-display text-sm font-bold text-[#101828]">2. Add Lesson</h4>
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Module *</label>
-                <select required value={lesModuleId} onChange={(e) => setLesModuleId(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2">
-                  <option value="" className="bg-zinc-950">Select Module *</option>
-                  {modules.map((m) => <option key={m.id} value={m.id} className="bg-zinc-950">{m.title}</option>)}
+                <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Module *</label>
+                <select required value={lesModuleId} onChange={(e) => setLesModuleId(e.target.value)} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2">
+                  <option value="" className="bg-[#F9FAFB]">Select Module *</option>
+                  {modules.map((m) => <option key={m.id} value={m.id} className="bg-[#F9FAFB]">{m.title}</option>)}
                 </select>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Lesson Title *</label>
-                  <input required placeholder="e.g. Controlling the Center" value={lesTitle} onChange={(e) => setLesTitle(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+                  <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Lesson Title *</label>
+                  <input required placeholder="e.g. Controlling the Center" value={lesTitle} onChange={(e) => setLesTitle(e.target.value)} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2" />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Lesson Type</label>
-                  <select value={lesType} onChange={(e) => setLesType(e.target.value as 'video' | 'live' | 'text' | 'interactive')} className="liquid-glass-input w-full rounded-xl px-3 py-2">
-                    <option value="video" className="bg-zinc-950">Video</option>
-                    <option value="live" className="bg-zinc-950">Live</option>
-                    <option value="text" className="bg-zinc-950">Text / Notes</option>
-                    <option value="interactive" className="bg-zinc-950">Interactive / PGN</option>
+                  <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Lesson Type</label>
+                  <select value={lesType} onChange={(e) => setLesType(e.target.value as 'video' | 'live' | 'text' | 'interactive')} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2">
+                    <option value="video" className="bg-[#F9FAFB]">Video</option>
+                    <option value="live" className="bg-[#F9FAFB]">Live</option>
+                    <option value="text" className="bg-[#F9FAFB]">Text / Notes</option>
+                    <option value="interactive" className="bg-[#F9FAFB]">Interactive / PGN</option>
                   </select>
                 </div>
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Learning Objective</label>
-                <input placeholder="What the student will master" value={lesObjective} onChange={(e) => setLesObjective(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+                <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Learning Objective</label>
+                <input placeholder="What the student will master" value={lesObjective} onChange={(e) => setLesObjective(e.target.value)} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2" />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Video / Resource URL (Optional)</label>
-                <input placeholder="https://..." value={lesVideoUrl} onChange={(e) => setLesVideoUrl(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+                <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Video / Resource URL (Optional)</label>
+                <input placeholder="https://..." value={lesVideoUrl} onChange={(e) => setLesVideoUrl(e.target.value)} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2" />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Lesson Content / Notes</label>
-                <textarea rows={2} placeholder="Lesson notes or PGN commentary..." value={lesContent} onChange={(e) => setLesContent(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+                <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Lesson Content / Notes</label>
+                <textarea rows={2} placeholder="Lesson notes or PGN commentary..." value={lesContent} onChange={(e) => setLesContent(e.target.value)} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2" />
               </div>
-              <button type="submit" className="rounded-full bg-white px-4 py-1.5 font-bold text-black">Add Lesson</button>
+              <button type="submit" className="rounded-full bg-[#6D4AFF] px-4 py-1.5 font-bold text-[#101828]">Add Lesson</button>
             </form>
           </div>
 
           <div className="space-y-2">
             {modules.map((m) => (
-              <div key={m.id} className="liquid-glass rounded-2xl p-4 space-y-2">
+              <div key={m.id} className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-4 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="font-semibold text-white">{m.title}</p>
+                  <p className="font-semibold text-[#101828]">{m.title}</p>
                   <button
                     type="button"
                     onClick={() => void handleDeleteModule(m.id, m.title)}
-                    className="inline-flex items-center gap-1 rounded-full border border-rose-500/35 bg-rose-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-rose-300 hover:bg-rose-500/20"
+                    className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-[10px] font-semibold text-rose-700 hover:bg-rose-50"
                   >
                     <Trash2 className="h-3 w-3" /> Delete Module
                   </button>
                 </div>
                 {lessons.filter((l) => l.module_id === m.id).map((l) => (
-                  <div key={l.id} className="flex items-center justify-between gap-2 rounded-lg bg-white/5 px-3 py-1.5 text-zinc-300">
+                  <div key={l.id} className="flex items-center justify-between gap-2 rounded-lg bg-[#F9FAFB] px-3 py-1.5 text-[#475467]">
                     <span>{l.title} ({l.lesson_type})</span>
                     <div className="flex items-center gap-2">
                       <span>{l.duration_minutes}m</span>
                       <button
                         type="button"
                         onClick={() => void handleDeleteLesson(l.id, l.title)}
-                        className="text-rose-300 hover:text-rose-200"
+                        className="text-rose-700 hover:text-rose-700"
                         title="Delete lesson"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -1267,53 +1267,53 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                 .then(() => { setAsgTitle(''); setAsgInstructions(''); onToast('Assignment created.'); return load(); })
                 .catch((err) => onError(err instanceof Error ? err.message : 'Failed.'));
             }}
-            className="liquid-glass rounded-2xl p-4 space-y-2.5 h-fit"
+            className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-4 space-y-2.5 h-fit"
           >
-            <h4 className="font-display text-sm font-bold text-white">Create Homework / Assignment</h4>
+            <h4 className="font-display text-sm font-bold text-[#101828]">Create Homework / Assignment</h4>
             <div>
-              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Batch *</label>
-              <select required value={asgBatchId} onChange={(e) => setAsgBatchId(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2">
-                {batches.map((b) => <option key={b.id} value={b.id} className="bg-zinc-950">{b.name}</option>)}
+              <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Batch *</label>
+              <select required value={asgBatchId} onChange={(e) => setAsgBatchId(e.target.value)} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2">
+                {batches.map((b) => <option key={b.id} value={b.id} className="bg-[#F9FAFB]">{b.name}</option>)}
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Assignment Title *</label>
-              <input required placeholder="e.g. Endgame Rook & Pawn Study" value={asgTitle} onChange={(e) => setAsgTitle(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+              <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Assignment Title *</label>
+              <input required placeholder="e.g. Endgame Rook & Pawn Study" value={asgTitle} onChange={(e) => setAsgTitle(e.target.value)} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2" />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Submission Deadline</label>
-              <input type="date" value={asgDueDate} onChange={(e) => setAsgDueDate(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+              <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Submission Deadline</label>
+              <input type="date" value={asgDueDate} onChange={(e) => setAsgDueDate(e.target.value)} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2" />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Instructions / Puzzle / PGN *</label>
-              <textarea rows={3} required placeholder="Enter homework instructions or PGN..." value={asgInstructions} onChange={(e) => setAsgInstructions(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+              <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Instructions / Puzzle / PGN *</label>
+              <textarea rows={3} required placeholder="Enter homework instructions or PGN..." value={asgInstructions} onChange={(e) => setAsgInstructions(e.target.value)} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2" />
             </div>
-            <button type="submit" className="rounded-full bg-white px-4 py-1.5 font-bold text-black">Assign Homework</button>
+            <button type="submit" className="rounded-full bg-[#6D4AFF] px-4 py-1.5 font-bold text-[#101828]">Assign Homework</button>
           </form>
 
           <div className="space-y-3">
-            <h4 className="font-semibold text-white">Student Submissions ({submissions.length})</h4>
+            <h4 className="font-semibold text-[#101828]">Student Submissions ({submissions.length})</h4>
             {submissions.map((s) => (
-              <div key={s.id} className="liquid-glass rounded-2xl p-4 space-y-2">
+              <div key={s.id} className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-4 space-y-2">
                 <div className="flex justify-between">
-                  <strong className="text-white">{s.student_name}</strong>
+                  <strong className="text-[#101828]">{s.student_name}</strong>
                   <span className="uppercase font-mono-id text-[10px]">{s.status}</span>
                 </div>
-                <p className="text-zinc-300">{s.submission_text}</p>
-                {s.pgn_text && <p className="font-mono-id text-[11px] text-zinc-400">PGN: {s.pgn_text}</p>}
+                <p className="text-[#475467]">{s.submission_text}</p>
+                {s.pgn_text && <p className="font-mono-id text-[11px] text-[#667085]">PGN: {s.pgn_text}</p>}
                 <div className="flex gap-2 pt-1">
                   <input
                     type="number"
                     placeholder="Marks / 10"
                     value={gradeMarks[s.id] ?? s.marks_awarded ?? ''}
                     onChange={(e) => setGradeMarks({ ...gradeMarks, [s.id]: Number(e.target.value) })}
-                    className="liquid-glass-input w-24 rounded-lg px-2 py-1"
+                    className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-24 rounded-lg px-2 py-1"
                   />
                   <input
                     placeholder="Coach feedback..."
                     value={gradeFeedback[s.id] ?? s.coach_feedback ?? ''}
                     onChange={(e) => setGradeFeedback({ ...gradeFeedback, [s.id]: e.target.value })}
-                    className="liquid-glass-input w-full rounded-lg px-2 py-1"
+                    className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-lg px-2 py-1"
                   />
                   <button
                     type="button"
@@ -1325,7 +1325,7 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                         })
                         .then(() => { onToast('Graded!'); return load(); });
                     }}
-                    className="rounded-lg bg-white px-3 py-1 font-bold text-black"
+                    className="rounded-lg bg-[#6D4AFF] px-3 py-1 font-bold text-[#101828]"
                   >
                     Grade
                   </button>
@@ -1347,35 +1347,35 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                 .then(() => { setPuzTitle(''); onToast('Puzzle added.'); return load(); })
                 .catch((err) => onError(err instanceof Error ? err.message : 'Failed.'));
             }}
-            className="liquid-glass rounded-2xl p-4 space-y-2.5"
+            className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-4 space-y-2.5"
           >
-            <h4 className="font-display text-sm font-bold text-white">Add Tactical Puzzle</h4>
+            <h4 className="font-display text-sm font-bold text-[#101828]">Add Tactical Puzzle</h4>
             <div>
-              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Puzzle Title *</label>
-              <input required placeholder="e.g. Scholar's Mate" value={puzTitle} onChange={(e) => setPuzTitle(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+              <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Puzzle Title *</label>
+              <input required placeholder="e.g. Scholar's Mate" value={puzTitle} onChange={(e) => setPuzTitle(e.target.value)} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2" />
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Tactical Motif</label>
-                <select value={puzMotif} onChange={(e) => setPuzMotif(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2">
-                  <option value="fork" className="bg-zinc-950">Fork</option>
-                  <option value="pin" className="bg-zinc-950">Pin</option>
-                  <option value="skewer" className="bg-zinc-950">Skewer</option>
-                  <option value="mate_in_1" className="bg-zinc-950">Mate in 1</option>
-                  <option value="mate_in_2" className="bg-zinc-950">Mate in 2</option>
+                <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Tactical Motif</label>
+                <select value={puzMotif} onChange={(e) => setPuzMotif(e.target.value)} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2">
+                  <option value="fork" className="bg-[#F9FAFB]">Fork</option>
+                  <option value="pin" className="bg-[#F9FAFB]">Pin</option>
+                  <option value="skewer" className="bg-[#F9FAFB]">Skewer</option>
+                  <option value="mate_in_1" className="bg-[#F9FAFB]">Mate in 1</option>
+                  <option value="mate_in_2" className="bg-[#F9FAFB]">Mate in 2</option>
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Solution Move (UCI) *</label>
-                <input required placeholder="e.g. h5f7" value={puzMove} onChange={(e) => setPuzMove(e.target.value)} className="liquid-glass-input w-full font-mono-id rounded-xl px-3 py-2" />
+                <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Solution Move (UCI) *</label>
+                <input required placeholder="e.g. h5f7" value={puzMove} onChange={(e) => setPuzMove(e.target.value)} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full font-mono-id rounded-xl px-3 py-2" />
               </div>
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">FEN Position *</label>
-              <input required placeholder="FEN Position" value={puzFen} onChange={(e) => setPuzFen(e.target.value)} className="liquid-glass-input font-mono-id w-full rounded-xl px-3 py-2" />
+              <label className="mb-1 block text-[11px] font-semibold text-[#475467]">FEN Position *</label>
+              <input required placeholder="FEN Position" value={puzFen} onChange={(e) => setPuzFen(e.target.value)} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none font-mono-id w-full rounded-xl px-3 py-2" />
             </div>
             <div className="flex flex-wrap gap-2">
-              <button type="submit" className="rounded-full bg-white px-4 py-1.5 font-bold text-black">Add Puzzle</button>
+              <button type="submit" className="rounded-full bg-[#6D4AFF] px-4 py-1.5 font-bold text-[#101828]">Add Puzzle</button>
               <button
                 type="button"
                 onClick={() => {
@@ -1387,7 +1387,7 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                     })
                     .catch((err) => onError(err instanceof Error ? err.message : 'Lichess import failed.'));
                 }}
-                className="rounded-full border border-white/25 bg-white/10 px-4 py-1.5 font-semibold text-white hover:bg-white/20"
+                className="rounded-full border border-[#EAECF0] bg-[#F9FAFB] px-4 py-1.5 font-semibold text-[#101828] hover:bg-[#F2F4F7]"
               >
                 Import Lichess Daily Puzzle
               </button>
@@ -1402,31 +1402,31 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                 .then(() => { setLibTitle(''); setLibUrl(''); onToast('Library resource added.'); return load(); })
                 .catch((err) => onError(err instanceof Error ? err.message : 'Failed.'));
             }}
-            className="liquid-glass rounded-2xl p-4 space-y-2.5"
+            className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-4 space-y-2.5"
           >
-            <h4 className="font-display text-sm font-bold text-white">Add Study Library Resource</h4>
+            <h4 className="font-display text-sm font-bold text-[#101828]">Add Study Library Resource</h4>
             <div>
-              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Resource Title *</label>
-              <input required placeholder="e.g. Endgame Manual PDF" value={libTitle} onChange={(e) => setLibTitle(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+              <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Resource Title *</label>
+              <input required placeholder="e.g. Endgame Manual PDF" value={libTitle} onChange={(e) => setLibTitle(e.target.value)} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2" />
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Resource Type</label>
-                <select value={libType} onChange={(e) => setLibType(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2">
-                  <option value="pdf" className="bg-zinc-950">PDF Guide</option>
-                  <option value="pgn" className="bg-zinc-950">PGN File</option>
-                  <option value="video" className="bg-zinc-950">Video</option>
-                  <option value="opening" className="bg-zinc-950">Opening Guide</option>
-                  <option value="endgame" className="bg-zinc-950">Endgame</option>
+                <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Resource Type</label>
+                <select value={libType} onChange={(e) => setLibType(e.target.value)} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2">
+                  <option value="pdf" className="bg-[#F9FAFB]">PDF Guide</option>
+                  <option value="pgn" className="bg-[#F9FAFB]">PGN File</option>
+                  <option value="video" className="bg-[#F9FAFB]">Video</option>
+                  <option value="opening" className="bg-[#F9FAFB]">Opening Guide</option>
+                  <option value="endgame" className="bg-[#F9FAFB]">Endgame</option>
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Resource URL *</label>
-                <input required placeholder="https://..." value={libUrl} onChange={(e) => setLibUrl(e.target.value)} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+                <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Resource URL *</label>
+                <input required placeholder="https://..." value={libUrl} onChange={(e) => setLibUrl(e.target.value)} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2" />
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              <button type="submit" className="rounded-full bg-white px-4 py-1.5 font-bold text-black">Add Resource</button>
+              <button type="submit" className="rounded-full bg-[#6D4AFF] px-4 py-1.5 font-bold text-[#101828]">Add Resource</button>
               <button
                 type="button"
                 onClick={() => {
@@ -1441,7 +1441,7 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                     })
                     .catch((err) => onError(err instanceof Error ? err.message : 'Study import failed.'));
                 }}
-                className="rounded-full border border-white/25 bg-white/10 px-4 py-1.5 font-semibold text-white hover:bg-white/20"
+                className="rounded-full border border-[#EAECF0] bg-[#F9FAFB] px-4 py-1.5 font-semibold text-[#101828] hover:bg-[#F2F4F7]"
               >
                 Import Lichess Study
               </button>
@@ -1456,26 +1456,26 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                 .then(() => { setCpnCode(''); onToast('Coupon created.'); return load(); })
                 .catch((err) => onError(err instanceof Error ? err.message : 'Failed.'));
             }}
-            className="liquid-glass rounded-2xl p-4 space-y-2.5"
+            className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-4 space-y-2.5"
           >
-            <h4 className="font-display text-sm font-bold text-white">Create Scholarship / Coupon</h4>
+            <h4 className="font-display text-sm font-bold text-[#101828]">Create Scholarship / Coupon</h4>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Coupon Code *</label>
-                <input required placeholder="e.g. CKC20" value={cpnCode} onChange={(e) => setCpnCode(e.target.value)} className="liquid-glass-input w-full font-mono-id uppercase rounded-xl px-3 py-2" />
+                <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Coupon Code *</label>
+                <input required placeholder="e.g. CKC20" value={cpnCode} onChange={(e) => setCpnCode(e.target.value)} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full font-mono-id uppercase rounded-xl px-3 py-2" />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Discount (%) *</label>
-                <input type="number" min={1} max={100} placeholder="20" value={cpnVal} onChange={(e) => setCpnVal(Number(e.target.value))} className="liquid-glass-input w-full rounded-xl px-3 py-2" />
+                <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Discount (%) *</label>
+                <input type="number" min={1} max={100} placeholder="20" value={cpnVal} onChange={(e) => setCpnVal(Number(e.target.value))} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2" />
               </div>
             </div>
-            <button type="submit" className="rounded-full bg-white px-4 py-1.5 font-bold text-black">Create Coupon</button>
+            <button type="submit" className="rounded-full bg-[#6D4AFF] px-4 py-1.5 font-bold text-[#101828]">Create Coupon</button>
           </form>
 
-          <div className="liquid-glass rounded-2xl p-4 space-y-2">
-            <h4 className="font-display text-sm font-bold text-white">Issue Academy Completion Certificate</h4>
+          <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-4 space-y-2">
+            <h4 className="font-display text-sm font-bold text-[#101828]">Issue Academy Completion Certificate</h4>
             {enrollments.map((enr) => (
-              <div key={enr.id} className="flex items-center justify-between rounded-lg bg-white/5 px-3 py-2">
+              <div key={enr.id} className="flex items-center justify-between rounded-lg bg-[#F9FAFB] px-3 py-2">
                 <span>{enr.student_name} ({enr.student_email})</span>
                 <button
                   type="button"
@@ -1485,7 +1485,7 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                       .then((r) => { onToast(`Issued ${r.certificate.certificate_code}`); return load(); })
                       .catch((err) => onError(err instanceof Error ? err.message : 'Failed.'));
                   }}
-                  className="rounded-full bg-white px-3 py-1 font-bold text-black"
+                  className="rounded-full bg-[#6D4AFF] px-3 py-1 font-bold text-[#101828]"
                 >
                   Issue Cert
                 </button>
@@ -1505,26 +1505,26 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
               { label: 'Avg Attendance', val: `${data?.analytics?.avgAttendancePct ?? 0}%` },
               { label: 'Certificates Issued', val: data?.analytics?.certificatesIssued ?? 0 },
             ].map((k) => (
-              <div key={k.label} className="liquid-glass rounded-2xl p-4">
-                <p className="text-zinc-400">{k.label}</p>
-                <p className="mt-1 font-display text-xl font-bold text-white">{k.val}</p>
+              <div key={k.label} className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-4">
+                <p className="text-[#667085]">{k.label}</p>
+                <p className="mt-1 font-display text-xl font-bold text-[#101828]">{k.val}</p>
               </div>
             ))}
           </div>
-          <div className="liquid-glass rounded-2xl p-5 space-y-2 max-w-lg">
-            <h4 className="font-display text-sm font-bold text-white">Academy Rules &amp; Certificate Criteria</h4>
-            <p className="text-zinc-300">Minimum Attendance for Certificate: <strong>{data?.academySettings?.minAttendanceForCertPct ?? 75}%</strong></p>
-            <p className="text-zinc-300">Minimum Quiz Score for Certificate: <strong>{data?.academySettings?.minQuizForCertPct ?? 60}%</strong></p>
-            <p className="text-zinc-300">Student Self-Enrollment: <strong>{data?.academySettings?.allowSelfEnrollment !== false ? 'Enabled' : 'Disabled'}</strong></p>
+          <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-5 space-y-2 max-w-lg">
+            <h4 className="font-display text-sm font-bold text-[#101828]">Academy Rules &amp; Certificate Criteria</h4>
+            <p className="text-[#475467]">Minimum Attendance for Certificate: <strong>{data?.academySettings?.minAttendanceForCertPct ?? 75}%</strong></p>
+            <p className="text-[#475467]">Minimum Quiz Score for Certificate: <strong>{data?.academySettings?.minQuizForCertPct ?? 60}%</strong></p>
+            <p className="text-[#475467]">Student Self-Enrollment: <strong>{data?.academySettings?.allowSelfEnrollment !== false ? 'Enabled' : 'Disabled'}</strong></p>
           </div>
         </div>
       )}
 
       {/* WAITLIST */}
       {subTab === 'waitlist' && (
-        <div className="liquid-glass overflow-x-auto rounded-xl">
+        <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] overflow-x-auto rounded-xl">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-white/10 bg-black/50 text-[11px] uppercase text-zinc-400">
+            <thead className="border-b border-[#EAECF0] bg-[#F9FAFB] text-[11px] uppercase text-[#667085]">
               <tr>
                 <th className="px-4 py-3">Applicant</th>
                 <th className="px-4 py-3">Contact</th>
@@ -1532,11 +1532,11 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                 <th className="px-4 py-3">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/10">
+            <tbody className="divide-y divide-[#EAECF0]">
               {waitlist.map((w) => (
                 <tr key={w.id}>
-                  <td className="px-4 py-3 font-semibold text-white">{w.full_name}</td>
-                  <td className="px-4 py-3 text-zinc-300">{w.email} • {w.phone || '—'}</td>
+                  <td className="px-4 py-3 font-semibold text-[#101828]">{w.full_name}</td>
+                  <td className="px-4 py-3 text-[#475467]">{w.email} • {w.phone || '—'}</td>
                   <td className="px-4 py-3">
                     <select
                       value={w.status}
@@ -1547,7 +1547,7 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                           return load();
                         });
                       }}
-                      className="rounded border border-white/15 bg-zinc-950 px-2 py-1 text-white"
+                      className="rounded border border-[#EAECF0] bg-[#F9FAFB] px-2 py-1 text-[#101828]"
                     >
                       <option value="waitlisted">waitlisted</option>
                       <option value="enrolled">enrolled</option>
@@ -1563,7 +1563,7 @@ export const AdminAcademyView: React.FC<AdminAcademyViewProps> = ({ onToast, onE
                         setStudentPhone(w.phone || '');
                         setSubTab('enrollments');
                       }}
-                      className="rounded-full bg-white px-3 py-1 font-bold text-black"
+                      className="rounded-full bg-[#6D4AFF] px-3 py-1 font-bold text-[#101828]"
                     >
                       Enroll
                     </button>

@@ -40,30 +40,30 @@ export const AdminAuditLogsView: React.FC<AdminAuditLogsViewProps> = ({ logs }) 
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search actor, action, record ID, summary..."
-            className="liquid-glass-input w-72 rounded-xl px-3.5 py-2 text-xs"
+            className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-72 rounded-xl px-3.5 py-2 text-xs"
           />
           <select
             value={entityFilter}
             onChange={(e) => setEntityFilter(e.target.value)}
-            className="liquid-glass-input rounded-xl px-3 py-2 text-xs"
+            className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2 text-xs"
           >
             {entityTypes.map((type) => (
-              <option key={type} value={type} className="bg-zinc-950 text-white">
+              <option key={type} value={type} className="bg-[#F9FAFB] text-[#101828]">
                 {type === 'all' ? 'All Records' : type}
               </option>
             ))}
           </select>
         </div>
 
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 font-mono-id text-[11px] text-zinc-300">
-          <ShieldAlert className="h-3.5 w-3.5 text-white" />
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#EAECF0] bg-white/[0.06] px-3 py-1 font-mono-id text-[11px] text-[#475467]">
+          <ShieldAlert className="h-3.5 w-3.5 text-[#101828]" />
           Immutable Server Audit Trail ({filtered.length})
         </span>
       </div>
 
-      <div className="liquid-glass overflow-x-auto rounded-2xl">
+      <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] overflow-x-auto rounded-2xl">
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-white/10 bg-black/50 text-[11px] uppercase text-zinc-400">
+          <thead className="border-b border-[#EAECF0] bg-[#F9FAFB] text-[11px] uppercase text-[#667085]">
             <tr>
               <th className="px-4 py-3">Date &amp; Time</th>
               <th className="px-4 py-3">Staff / Actor</th>
@@ -73,39 +73,39 @@ export const AdminAuditLogsView: React.FC<AdminAuditLogsViewProps> = ({ logs }) 
               <th className="px-4 py-3">Details</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/10">
+          <tbody className="divide-y divide-[#EAECF0]">
             {filtered.map((log) => {
               const isOpen = expandedId === log.id;
               const hasDiff = Boolean(log.previous_value || log.new_value);
               return (
                 <React.Fragment key={log.id}>
                   <tr className="hover:bg-white/[0.04]">
-                    <td className="whitespace-nowrap px-4 py-3 font-mono-id text-[11px] text-zinc-300">
+                    <td className="whitespace-nowrap px-4 py-3 font-mono-id text-[11px] text-[#475467]">
                       {new Date(log.created_at).toLocaleString('en-IN')}
                     </td>
                     <td className="px-4 py-3">
-                      <p className="font-semibold text-white">{log.actor_name}</p>
-                      <p className="font-mono-id text-[10px] uppercase text-zinc-400">
+                      <p className="font-semibold text-[#101828]">{log.actor_name}</p>
+                      <p className="font-mono-id text-[10px] uppercase text-[#667085]">
                         {log.actor_username ? `@${log.actor_username} • ` : ''}
                         {log.actor_role}
                       </p>
                     </td>
                     <td className="px-4 py-3">
-                      <span className="font-mono-id rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-[10px] font-semibold text-white">
+                      <span className="font-mono-id rounded-full border border-[#EAECF0] bg-[#F9FAFB] px-2.5 py-0.5 text-[10px] font-semibold text-[#101828]">
                         {log.action}
                       </span>
                     </td>
-                    <td className="px-4 py-3 font-mono-id text-[11px] text-zinc-300">
+                    <td className="px-4 py-3 font-mono-id text-[11px] text-[#475467]">
                       {log.entity_type}
                       {log.entity_id ? `:${log.entity_id.slice(0, 14)}` : ''}
                     </td>
-                    <td className="max-w-md px-4 py-3 text-zinc-200">{log.summary}</td>
+                    <td className="max-w-md px-4 py-3 text-[#344054]">{log.summary}</td>
                     <td className="px-4 py-3">
                       {hasDiff ? (
                         <button
                           type="button"
                           onClick={() => setExpandedId(isOpen ? '' : log.id)}
-                          className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold text-white hover:border-white/50"
+                          className="inline-flex items-center gap-1 rounded-full border border-[#EAECF0] bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold text-[#101828] hover:border-[#D0D5DD]"
                         >
                           {isOpen ? 'Hide' : 'Diff'}
                           {isOpen ? (
@@ -115,29 +115,29 @@ export const AdminAuditLogsView: React.FC<AdminAuditLogsViewProps> = ({ logs }) 
                           )}
                         </button>
                       ) : (
-                        <span className="text-[11px] text-zinc-500">—</span>
+                        <span className="text-[11px] text-[#667085]">—</span>
                       )}
                     </td>
                   </tr>
                   {isOpen && hasDiff && (
-                    <tr className="bg-black/45">
+                    <tr className="bg-[#F9FAFB]">
                       <td colSpan={6} className="px-4 py-3">
                         <div className="grid gap-3 md:grid-cols-2">
-                          <div className="rounded-xl border border-white/10 bg-black/55 p-3">
-                            <p className="font-mono-id text-[10px] uppercase text-zinc-400">
+                          <div className="rounded-xl border border-[#EAECF0] bg-[#F9FAFB] p-3">
+                            <p className="font-mono-id text-[10px] uppercase text-[#667085]">
                               Previous Value
                             </p>
-                            <pre className="mt-1 overflow-x-auto font-mono-id text-[11px] text-zinc-300">
+                            <pre className="mt-1 overflow-x-auto font-mono-id text-[11px] text-[#475467]">
                               {log.previous_value
                                 ? JSON.stringify(log.previous_value, null, 2)
                                 : '—'}
                             </pre>
                           </div>
-                          <div className="rounded-xl border border-white/15 bg-black/55 p-3">
-                            <p className="font-mono-id text-[10px] uppercase text-zinc-300">
+                          <div className="rounded-xl border border-[#EAECF0] bg-[#F9FAFB] p-3">
+                            <p className="font-mono-id text-[10px] uppercase text-[#475467]">
                               New Value
                             </p>
-                            <pre className="mt-1 overflow-x-auto font-mono-id text-[11px] text-white">
+                            <pre className="mt-1 overflow-x-auto font-mono-id text-[11px] text-[#101828]">
                               {log.new_value
                                 ? JSON.stringify(log.new_value, null, 2)
                                 : '—'}
@@ -152,7 +152,7 @@ export const AdminAuditLogsView: React.FC<AdminAuditLogsViewProps> = ({ logs }) 
             })}
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-xs text-zinc-400">
+                <td colSpan={6} className="px-4 py-8 text-center text-xs text-[#667085]">
                   No matching audit log records found.
                 </td>
               </tr>

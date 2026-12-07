@@ -132,10 +132,10 @@ export const AdminNotificationsView: React.FC<AdminNotificationsViewProps> = ({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-2xl font-bold text-white">
+          <h2 className="font-display text-2xl font-bold text-[#101828]">
             Notifications &amp; Communication Centre
           </h2>
-          <p className="text-xs text-zinc-400">
+          <p className="text-xs text-[#667085]">
             Custom mobile app push notifications, scheduled alerts, and live operational triggers.
           </p>
         </div>
@@ -146,7 +146,7 @@ export const AdminNotificationsView: React.FC<AdminNotificationsViewProps> = ({
             className={`rounded-full px-4 py-2 text-xs font-bold ${
               viewTab === 'push'
                 ? 'bg-amber-400 text-black'
-                : 'border border-white/20 text-zinc-300 hover:text-white'
+                : 'border border-[#EAECF0] text-[#475467] hover:text-[#101828]'
             }`}
           >
             Push Composer &amp; History
@@ -156,8 +156,8 @@ export const AdminNotificationsView: React.FC<AdminNotificationsViewProps> = ({
             onClick={() => setViewTab('alerts')}
             className={`rounded-full px-4 py-2 text-xs font-bold ${
               viewTab === 'alerts'
-                ? 'bg-white text-black'
-                : 'border border-white/20 text-zinc-300 hover:text-white'
+                ? 'bg-[#6D4AFF] text-white'
+                : 'border border-[#EAECF0] text-[#475467] hover:text-[#101828]'
             }`}
           >
             Operational Feed
@@ -166,12 +166,12 @@ export const AdminNotificationsView: React.FC<AdminNotificationsViewProps> = ({
       </div>
 
       {toastMsg && (
-        <div className="rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-2.5 text-xs text-emerald-200">
+        <div className="rounded-xl border border-emerald-400/40 bg-emerald-50 px-4 py-2.5 text-xs text-emerald-700">
           {toastMsg}
         </div>
       )}
       {errMsg && (
-        <div className="rounded-xl border border-rose-400/40 bg-rose-500/15 px-4 py-2.5 text-xs text-rose-200">
+        <div className="rounded-xl border border-rose-400/40 bg-rose-50 px-4 py-2.5 text-xs text-rose-700">
           {errMsg}
         </div>
       )}
@@ -193,7 +193,7 @@ export const AdminNotificationsView: React.FC<AdminNotificationsViewProps> = ({
           type="button"
           onClick={() => void loadAlerts()}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-full border border-white/20 px-4 py-2 text-xs font-semibold text-white hover:border-white/50"
+          className="inline-flex items-center gap-1.5 rounded-full border border-[#EAECF0] px-4 py-2 text-xs font-semibold text-[#101828] hover:border-[#D0D5DD]"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
           Refresh Feed
@@ -202,31 +202,31 @@ export const AdminNotificationsView: React.FC<AdminNotificationsViewProps> = ({
 
       {/* Summary Pills */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="liquid-glass rounded-xl p-4 text-xs">
-          <CreditCard className="h-4 w-4 text-amber-300" />
-          <p className="mt-2 font-mono-id text-lg font-bold text-white">
+        <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-xl p-4 text-xs">
+          <CreditCard className="h-4 w-4 text-amber-700" />
+          <p className="mt-2 font-mono-id text-lg font-bold text-[#101828]">
             {overview?.metrics.pendingRegistrations ?? 0}
           </p>
-          <p className="text-zinc-400">Pending Payments</p>
+          <p className="text-[#667085]">Pending Payments</p>
         </div>
-        <div className="liquid-glass rounded-xl p-4 text-xs">
-          <MessageSquare className="h-4 w-4 text-sky-300" />
-          <p className="mt-2 font-mono-id text-lg font-bold text-white">
+        <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-xl p-4 text-xs">
+          <MessageSquare className="h-4 w-4 text-sky-700" />
+          <p className="mt-2 font-mono-id text-lg font-bold text-[#101828]">
             {overview?.metrics.totalInquiries ?? 0}
           </p>
-          <p className="text-zinc-400">Total Inquiries</p>
+          <p className="text-[#667085]">Total Inquiries</p>
         </div>
-        <div className="liquid-glass rounded-xl p-4 text-xs">
-          <GraduationCap className="h-4 w-4 text-emerald-300" />
-          <p className="mt-2 font-mono-id text-lg font-bold text-white">
+        <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-xl p-4 text-xs">
+          <GraduationCap className="h-4 w-4 text-emerald-700" />
+          <p className="mt-2 font-mono-id text-lg font-bold text-[#101828]">
             {overview?.metrics.totalWaitlist ?? 0}
           </p>
-          <p className="text-zinc-400">Academy Waitlist</p>
+          <p className="text-[#667085]">Academy Waitlist</p>
         </div>
-        <div className="liquid-glass rounded-xl p-4 text-xs">
-          <Activity className="h-4 w-4 text-zinc-300" />
-          <p className="mt-2 font-mono-id text-lg font-bold text-white">{logs.length}</p>
-          <p className="text-zinc-400">Recent Audit Events</p>
+        <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-xl p-4 text-xs">
+          <Activity className="h-4 w-4 text-[#475467]" />
+          <p className="mt-2 font-mono-id text-lg font-bold text-[#101828]">{logs.length}</p>
+          <p className="text-[#667085]">Recent Audit Events</p>
         </div>
       </div>
 
@@ -239,8 +239,8 @@ export const AdminNotificationsView: React.FC<AdminNotificationsViewProps> = ({
             onClick={() => setFilter(cat)}
             className={`rounded-full px-3.5 py-1.5 text-xs font-semibold capitalize transition ${
               filter === cat
-                ? 'bg-white text-black'
-                : 'border border-white/15 bg-black/40 text-zinc-300 hover:text-white'
+                ? 'bg-[#6D4AFF] text-white'
+                : 'border border-[#EAECF0] bg-[#F9FAFB] text-[#475467] hover:text-[#101828]'
             }`}
           >
             {cat}
@@ -249,12 +249,12 @@ export const AdminNotificationsView: React.FC<AdminNotificationsViewProps> = ({
       </div>
 
       {/* Alert List */}
-      <div className="liquid-glass divide-y divide-white/10 rounded-2xl">
+      <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] divide-y divide-[#EAECF0] rounded-2xl">
         {loading ? (
-          <div className="p-8 text-center text-xs text-zinc-400">Loading alerts...</div>
+          <div className="p-8 text-center text-xs text-[#667085]">Loading alerts...</div>
         ) : filtered.length === 0 ? (
-          <div className="p-8 text-center text-xs text-zinc-400">
-            <Bell className="mx-auto mb-2 h-6 w-6 text-zinc-500" />
+          <div className="p-8 text-center text-xs text-[#667085]">
+            <Bell className="mx-auto mb-2 h-6 w-6 text-[#667085]" />
             No alerts in this category.
           </div>
         ) : (
@@ -265,13 +265,13 @@ export const AdminNotificationsView: React.FC<AdminNotificationsViewProps> = ({
             >
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <span className="font-mono-id rounded-full border border-white/20 px-2 py-0.5 text-[10px] uppercase text-zinc-300">
+                  <span className="font-mono-id rounded-full border border-[#EAECF0] px-2 py-0.5 text-[10px] uppercase text-[#475467]">
                     {item.badge}
                   </span>
-                  <p className="truncate font-semibold text-white">{item.title}</p>
+                  <p className="truncate font-semibold text-[#101828]">{item.title}</p>
                 </div>
-                <p className="mt-1 truncate text-zinc-400">{item.detail}</p>
-                <p className="mt-1 inline-flex items-center gap-1 text-[10px] text-zinc-500">
+                <p className="mt-1 truncate text-[#667085]">{item.detail}</p>
+                <p className="mt-1 inline-flex items-center gap-1 text-[10px] text-[#667085]">
                   <Clock className="h-3 w-3" />
                   {new Date(item.timeIso).toLocaleString('en-IN')}
                 </p>
@@ -279,7 +279,7 @@ export const AdminNotificationsView: React.FC<AdminNotificationsViewProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate(item.targetPath)}
-                className="shrink-0 rounded-full border border-white/25 px-3.5 py-1.5 text-[11px] font-semibold text-white hover:bg-white/10"
+                className="shrink-0 rounded-full border border-[#EAECF0] px-3.5 py-1.5 text-[11px] font-semibold text-[#101828] hover:bg-[#F2F4F7]"
               >
                 Open →
               </button>

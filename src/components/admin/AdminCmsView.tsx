@@ -221,7 +221,7 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
 
   if (!cmsState || !draft) {
     return (
-      <div className="liquid-glass rounded-2xl p-8 text-center text-xs text-zinc-400">
+      <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-8 text-center text-xs text-[#667085]">
         Loading Website Control Center draft &amp; published state...
       </div>
     );
@@ -290,23 +290,23 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Header + Draft/Publish Controls */}
-      <div className="liquid-glass flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5">
+      <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="font-display text-xl font-bold text-white">
+            <h3 className="font-display text-xl font-bold text-[#101828]">
               Website Control Center (CMS &amp; SEO)
             </h3>
             <span
               className={`rounded-full border px-2.5 py-0.5 font-mono-id text-[10px] font-semibold uppercase ${
                 cmsState.hasUnpublishedChanges
-                  ? 'border-amber-400/40 bg-amber-950/50 text-amber-200'
-                  : 'border-emerald-400/40 bg-emerald-950/50 text-emerald-200'
+                  ? 'border-amber-400/40 bg-amber-50 text-amber-700'
+                  : 'border-emerald-400/40 bg-emerald-50 text-emerald-700'
               }`}
             >
               {cmsState.hasUnpublishedChanges ? 'Unpublished Draft Changes' : 'Live & Synced'}
             </span>
           </div>
-          <p className="mt-1 text-xs text-zinc-400">
+          <p className="mt-1 text-xs text-[#667085]">
             Edit homepage copy, banners, navigation, FAQs, sponsors, and SEO metadata cleanly before publishing live.
             {cmsState.publishedAtIso
               ? ` Last published: ${new Date(cmsState.publishedAtIso).toLocaleString('en-IN')}`
@@ -319,7 +319,7 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
             href="/"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/[0.06] px-3.5 py-2 text-xs font-semibold text-white hover:border-white/50"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#EAECF0] bg-white/[0.06] px-3.5 py-2 text-xs font-semibold text-[#101828] hover:border-[#D0D5DD]"
           >
             <Eye className="h-3.5 w-3.5" />
             View Live Site
@@ -328,7 +328,7 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
             type="button"
             disabled={busy}
             onClick={() => void handleDiscard()}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/50 px-3.5 py-2 text-xs font-semibold text-zinc-300 hover:border-white/40 hover:text-white disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#EAECF0] bg-[#F9FAFB] px-3.5 py-2 text-xs font-semibold text-[#475467] hover:border-[#D0D5DD] hover:text-[#101828] disabled:opacity-50"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             Discard Draft
@@ -337,7 +337,7 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
             type="button"
             disabled={busy}
             onClick={() => void handleSaveDraft()}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/10 px-4 py-2 text-xs font-semibold text-white hover:bg-white/20 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#EAECF0] bg-[#F9FAFB] px-4 py-2 text-xs font-semibold text-[#101828] hover:bg-[#F2F4F7] disabled:opacity-50"
           >
             <Save className="h-3.5 w-3.5" />
             Save Draft
@@ -346,7 +346,7 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
             type="button"
             disabled={busy}
             onClick={() => void handlePublish()}
-            className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-black hover:bg-zinc-200 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#6D4AFF] px-4 py-2 text-xs font-bold text-[#101828] hover:bg-zinc-200 disabled:opacity-50"
           >
             <Globe className="h-3.5 w-3.5" />
             Publish Live
@@ -355,7 +355,7 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
       </div>
 
       {/* Sub-Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-white/10 pb-3">
+      <div className="flex flex-wrap gap-2 border-b border-[#EAECF0] pb-3">
         {(
           [
             { id: 'hero', label: 'Hero, Banner & Marquee' },
@@ -372,8 +372,8 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
             onClick={() => setSubTab(tab.id)}
             className={`rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
               subTab === tab.id
-                ? 'bg-white text-black'
-                : 'border border-white/15 bg-black/45 text-zinc-300 hover:border-white/40 hover:text-white'
+                ? 'bg-[#6D4AFF] text-white'
+                : 'border border-[#EAECF0] bg-[#F9FAFB] text-[#475467] hover:border-[#D0D5DD] hover:text-[#101828]'
             }`}
           >
             {tab.label}
@@ -383,33 +383,33 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
 
       {/* HERO & MARQUEE */}
       {subTab === 'hero' && (
-        <div className="liquid-glass rounded-2xl p-6 space-y-4 text-xs">
-          <h4 className="font-display text-base font-bold text-white">
+        <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-6 space-y-4 text-xs">
+          <h4 className="font-display text-base font-bold text-[#101828]">
             Hero Section &amp; Homepage Banner
           </h4>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="block font-semibold text-zinc-200">Top Eyebrow Badge</label>
+              <label className="block font-semibold text-[#344054]">Top Eyebrow Badge</label>
               <input
                 value={draft.hero.badgeText}
                 onChange={(e) =>
                   setDraft({ ...draft, hero: { ...draft.hero, badgeText: e.target.value } })
                 }
-                className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+                className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
               />
             </div>
             <div>
-              <label className="block font-semibold text-zinc-200">Headline Prefix</label>
+              <label className="block font-semibold text-[#344054]">Headline Prefix</label>
               <input
                 value={draft.hero.headlinePrefix}
                 onChange={(e) =>
                   setDraft({ ...draft, hero: { ...draft.hero, headlinePrefix: e.target.value } })
                 }
-                className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+                className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
               />
             </div>
             <div>
-              <label className="block font-semibold text-zinc-200">Headline Highlight</label>
+              <label className="block font-semibold text-[#344054]">Headline Highlight</label>
               <input
                 value={draft.hero.headlineHighlight}
                 onChange={(e) =>
@@ -418,46 +418,46 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
                     hero: { ...draft.hero, headlineHighlight: e.target.value },
                   })
                 }
-                className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+                className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
               />
             </div>
             <div>
-              <label className="block font-semibold text-zinc-200">Headline Suffix</label>
+              <label className="block font-semibold text-[#344054]">Headline Suffix</label>
               <input
                 value={draft.hero.headlineSuffix}
                 onChange={(e) =>
                   setDraft({ ...draft, hero: { ...draft.hero, headlineSuffix: e.target.value } })
                 }
-                className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+                className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
               />
             </div>
           </div>
 
           <div>
-            <label className="block font-semibold text-zinc-200">Hero Subtitle</label>
+            <label className="block font-semibold text-[#344054]">Hero Subtitle</label>
             <textarea
               rows={2}
               value={draft.hero.subtitle}
               onChange={(e) =>
                 setDraft({ ...draft, hero: { ...draft.hero, subtitle: e.target.value } })
               }
-              className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+              className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
             />
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label className="block font-semibold text-zinc-200">Primary CTA Label</label>
+              <label className="block font-semibold text-[#344054]">Primary CTA Label</label>
               <input
                 value={draft.hero.primaryCtaLabel}
                 onChange={(e) =>
                   setDraft({ ...draft, hero: { ...draft.hero, primaryCtaLabel: e.target.value } })
                 }
-                className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+                className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
               />
             </div>
             <div>
-              <label className="block font-semibold text-zinc-200">Secondary CTA Label</label>
+              <label className="block font-semibold text-[#344054]">Secondary CTA Label</label>
               <input
                 value={draft.hero.secondaryCtaLabel}
                 onChange={(e) =>
@@ -466,10 +466,10 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
                     hero: { ...draft.hero, secondaryCtaLabel: e.target.value },
                   })
                 }
-                className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+                className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
               />
             </div>
-            <label className="flex items-center gap-2 rounded-lg border border-white/15 bg-black/50 px-3 py-2 mt-5">
+            <label className="flex items-center gap-2 rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 mt-5">
               <input
                 type="checkbox"
                 checked={draft.hero.showCountdown}
@@ -486,10 +486,10 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
-              <label className="block font-semibold text-zinc-200">
+              <label className="block font-semibold text-[#344054]">
                 Upload New Hero Banner Image (JPG/PNG/WEBP max 3.5 MB)
               </label>
-              <label className="mt-1 flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-white/25 bg-black/45 px-4 py-3 text-zinc-300 hover:border-white/50">
+              <label className="mt-1 flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-[#EAECF0] bg-[#F9FAFB] px-4 py-3 text-[#475467] hover:border-[#D0D5DD]">
                 <Upload className="h-4 w-4" />
                 <span>
                   {heroBannerDataUrl
@@ -514,7 +514,7 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
               </label>
             </div>
             <div>
-              <label className="block font-semibold text-zinc-200">
+              <label className="block font-semibold text-[#344054]">
                 Scrolling Marquee Ticker Lines (one per line)
               </label>
               <textarea
@@ -531,7 +531,7 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
                     },
                   })
                 }
-                className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 font-mono-id text-[11px] text-white"
+                className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 font-mono-id text-[11px] text-[#101828]"
               />
             </div>
           </div>
@@ -541,41 +541,41 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
       {/* ABOUT & SECTION TOGGLES */}
       {subTab === 'about' && (
         <div className="grid gap-5 md:grid-cols-2 text-xs">
-          <div className="liquid-glass rounded-2xl p-6 space-y-3">
-            <h4 className="font-display text-base font-bold text-white">About Section Copy</h4>
+          <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-6 space-y-3">
+            <h4 className="font-display text-base font-bold text-[#101828]">About Section Copy</h4>
             <div>
-              <label className="block font-semibold text-zinc-200">Eyebrow</label>
+              <label className="block font-semibold text-[#344054]">Eyebrow</label>
               <input
                 value={draft.about.eyebrow}
                 onChange={(e) =>
                   setDraft({ ...draft, about: { ...draft.about, eyebrow: e.target.value } })
                 }
-                className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+                className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
               />
             </div>
             <div>
-              <label className="block font-semibold text-zinc-200">Title</label>
+              <label className="block font-semibold text-[#344054]">Title</label>
               <input
                 value={draft.about.title}
                 onChange={(e) =>
                   setDraft({ ...draft, about: { ...draft.about, title: e.target.value } })
                 }
-                className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+                className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
               />
             </div>
             <div>
-              <label className="block font-semibold text-zinc-200">Lead Paragraph</label>
+              <label className="block font-semibold text-[#344054]">Lead Paragraph</label>
               <textarea
                 rows={3}
                 value={draft.about.leadParagraph}
                 onChange={(e) =>
                   setDraft({ ...draft, about: { ...draft.about, leadParagraph: e.target.value } })
                 }
-                className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+                className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
               />
             </div>
             <div>
-              <label className="block font-semibold text-zinc-200">Secondary Paragraph</label>
+              <label className="block font-semibold text-[#344054]">Secondary Paragraph</label>
               <textarea
                 rows={2}
                 value={draft.about.secondaryParagraph}
@@ -585,26 +585,26 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
                     about: { ...draft.about, secondaryParagraph: e.target.value },
                   })
                 }
-                className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+                className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
               />
             </div>
             <div>
-              <label className="block font-semibold text-zinc-200">CTA Label</label>
+              <label className="block font-semibold text-[#344054]">CTA Label</label>
               <input
                 value={draft.about.ctaLabel}
                 onChange={(e) =>
                   setDraft({ ...draft, about: { ...draft.about, ctaLabel: e.target.value } })
                 }
-                className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+                className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
               />
             </div>
           </div>
 
-          <div className="liquid-glass rounded-2xl p-6 space-y-3">
-            <h4 className="font-display text-base font-bold text-white">
+          <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-6 space-y-3">
+            <h4 className="font-display text-base font-bold text-[#101828]">
               Public Website Section Visibility
             </h4>
-            <p className="text-zinc-400">
+            <p className="text-[#667085]">
               Show or hide public landing page sections without modifying source code.
             </p>
             {(
@@ -620,9 +620,9 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
             ).map((item) => (
               <label
                 key={item.key}
-                className="flex items-center justify-between rounded-xl border border-white/10 bg-black/45 px-4 py-3"
+                className="flex items-center justify-between rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-4 py-3"
               >
-                <span className="font-medium text-zinc-200">{item.label}</span>
+                <span className="font-medium text-[#344054]">{item.label}</span>
                 <input
                   type="checkbox"
                   checked={draft.sections[item.key]}
@@ -643,18 +643,18 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
       {subTab === 'faqs_sponsors' && (
         <div className="grid gap-5 md:grid-cols-2 text-xs">
           {/* FAQs */}
-          <div className="liquid-glass rounded-2xl p-6 space-y-4">
-            <h4 className="font-display text-base font-bold text-white">
+          <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-6 space-y-4">
+            <h4 className="font-display text-base font-bold text-[#101828]">
               Manage Public FAQs ({draft.faqs.length})
             </h4>
             <div className="space-y-2">
               {draft.faqs.map((faq) => (
                 <div
                   key={faq.id}
-                  className="rounded-xl border border-white/10 bg-black/45 p-3 space-y-1.5"
+                  className="rounded-xl border border-[#EAECF0] bg-[#F9FAFB] p-3 space-y-1.5"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <p className="font-semibold text-white">{faq.question}</p>
+                    <p className="font-semibold text-[#101828]">{faq.question}</p>
                     <button
                       type="button"
                       onClick={() =>
@@ -663,29 +663,29 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
                           faqs: draft.faqs.filter((f) => f.id !== faq.id),
                         })
                       }
-                      className="rounded p-1 text-rose-300 hover:bg-rose-950/50"
+                      className="rounded p-1 text-rose-700 hover:bg-rose-50"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
-                  <p className="text-zinc-300">{faq.answer}</p>
+                  <p className="text-[#475467]">{faq.answer}</p>
                 </div>
               ))}
             </div>
-            <div className="rounded-xl border border-white/15 bg-black/50 p-3.5 space-y-2">
-              <p className="font-semibold text-white">Add New FAQ</p>
+            <div className="rounded-xl border border-[#EAECF0] bg-[#F9FAFB] p-3.5 space-y-2">
+              <p className="font-semibold text-[#101828]">Add New FAQ</p>
               <input
                 placeholder="Question"
                 value={newFaqQuestion}
                 onChange={(e) => setNewFaqQuestion(e.target.value)}
-                className="w-full rounded border border-white/15 bg-black/60 px-3 py-2 text-white"
+                className="w-full rounded border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
               />
               <textarea
                 rows={2}
                 placeholder="Answer"
                 value={newFaqAnswer}
                 onChange={(e) => setNewFaqAnswer(e.target.value)}
-                className="w-full rounded border border-white/15 bg-black/60 px-3 py-2 text-white"
+                className="w-full rounded border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
               />
               <button
                 type="button"
@@ -705,7 +705,7 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
                   setNewFaqQuestion('');
                   setNewFaqAnswer('');
                 }}
-                className="inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-1.5 font-bold text-black hover:bg-zinc-200"
+                className="inline-flex items-center gap-1 rounded-full bg-[#6D4AFF] px-3.5 py-1.5 font-bold text-[#101828] hover:bg-zinc-200"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Add FAQ Item
@@ -714,19 +714,19 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
           </div>
 
           {/* Club Sponsors */}
-          <div className="liquid-glass rounded-2xl p-6 space-y-4">
-            <h4 className="font-display text-base font-bold text-white">
+          <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-6 space-y-4">
+            <h4 className="font-display text-base font-bold text-[#101828]">
               Official Club Sponsors &amp; Partners ({draft.sponsors.length})
             </h4>
             <div className="space-y-2">
               {draft.sponsors.map((sp, idx) => (
                 <div
                   key={`${sp.name}-${idx}`}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/45 px-3.5 py-2.5"
+                  className="flex items-center justify-between gap-2 rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3.5 py-2.5"
                 >
                   <div>
-                    <p className="font-semibold text-white">{sp.name}</p>
-                    <p className="text-[11px] text-zinc-400">
+                    <p className="font-semibold text-[#101828]">{sp.name}</p>
+                    <p className="text-[11px] text-[#667085]">
                       {sp.tier}
                       {sp.note ? ` • ${sp.note}` : ''}
                     </p>
@@ -739,37 +739,37 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
                         sponsors: draft.sponsors.filter((_, i) => i !== idx),
                       })
                     }
-                    className="rounded p-1 text-rose-300 hover:bg-rose-950/50"
+                    className="rounded p-1 text-rose-700 hover:bg-rose-50"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>
               ))}
               {draft.sponsors.length === 0 && (
-                <p className="text-zinc-500">No club-wide sponsors added yet.</p>
+                <p className="text-[#667085]">No club-wide sponsors added yet.</p>
               )}
             </div>
-            <div className="rounded-xl border border-white/15 bg-black/50 p-3.5 space-y-2">
-              <p className="font-semibold text-white">Add Sponsor / Partner</p>
+            <div className="rounded-xl border border-[#EAECF0] bg-[#F9FAFB] p-3.5 space-y-2">
+              <p className="font-semibold text-[#101828]">Add Sponsor / Partner</p>
               <div className="grid grid-cols-2 gap-2">
                 <input
                   placeholder="Sponsor Name"
                   value={newSponsorName}
                   onChange={(e) => setNewSponsorName(e.target.value)}
-                  className="rounded border border-white/15 bg-black/60 px-3 py-2 text-white"
+                  className="rounded border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
                 />
                 <input
                   placeholder="Tier (e.g. Title Sponsor)"
                   value={newSponsorTier}
                   onChange={(e) => setNewSponsorTier(e.target.value)}
-                  className="rounded border border-white/15 bg-black/60 px-3 py-2 text-white"
+                  className="rounded border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
                 />
               </div>
               <input
                 placeholder="Optional note / tagline"
                 value={newSponsorNote}
                 onChange={(e) => setNewSponsorNote(e.target.value)}
-                className="w-full rounded border border-white/15 bg-black/60 px-3 py-2 text-white"
+                className="w-full rounded border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
               />
               <button
                 type="button"
@@ -789,7 +789,7 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
                   setNewSponsorName('');
                   setNewSponsorNote('');
                 }}
-                className="inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-1.5 font-bold text-black hover:bg-zinc-200"
+                className="inline-flex items-center gap-1 rounded-full bg-[#6D4AFF] px-3.5 py-1.5 font-bold text-[#101828] hover:bg-zinc-200"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Add Sponsor
@@ -802,12 +802,12 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
       {/* NAVIGATION & FOOTER */}
       {subTab === 'navigation_footer' && (
         <div className="grid gap-5 md:grid-cols-2 text-xs">
-          <div className="liquid-glass rounded-2xl p-6 space-y-3">
-            <h4 className="font-display text-base font-bold text-white">Top Navigation Links</h4>
+          <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-6 space-y-3">
+            <h4 className="font-display text-base font-bold text-[#101828]">Top Navigation Links</h4>
             {draft.navigation.map((item, idx) => (
               <div
                 key={item.href}
-                className="flex items-center gap-2 rounded-xl border border-white/10 bg-black/45 p-2.5"
+                className="flex items-center gap-2 rounded-xl border border-[#EAECF0] bg-[#F9FAFB] p-2.5"
               >
                 <input
                   type="checkbox"
@@ -825,28 +825,28 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
                     next[idx] = { ...item, label: e.target.value };
                     setDraft({ ...draft, navigation: next });
                   }}
-                  className="flex-1 rounded border border-white/15 bg-black/60 px-2.5 py-1.5 text-white"
+                  className="flex-1 rounded border border-[#EAECF0] bg-[#F9FAFB] px-2.5 py-1.5 text-[#101828]"
                 />
-                <span className="font-mono-id text-[10px] text-zinc-400">{item.href}</span>
+                <span className="font-mono-id text-[10px] text-[#667085]">{item.href}</span>
               </div>
             ))}
           </div>
 
-          <div className="liquid-glass rounded-2xl p-6 space-y-3">
-            <h4 className="font-display text-base font-bold text-white">Footer Content</h4>
+          <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-6 space-y-3">
+            <h4 className="font-display text-base font-bold text-[#101828]">Footer Content</h4>
             <div>
-              <label className="block font-semibold text-zinc-200">Footer Description</label>
+              <label className="block font-semibold text-[#344054]">Footer Description</label>
               <textarea
                 rows={3}
                 value={draft.footer.description}
                 onChange={(e) =>
                   setDraft({ ...draft, footer: { ...draft.footer, description: e.target.value } })
                 }
-                className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+                className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
               />
             </div>
             <div>
-              <label className="block font-semibold text-zinc-200">Copyright Line</label>
+              <label className="block font-semibold text-[#344054]">Copyright Line</label>
               <input
                 value={draft.footer.copyrightText}
                 onChange={(e) =>
@@ -855,7 +855,7 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
                     footer: { ...draft.footer, copyrightText: e.target.value },
                   })
                 }
-                className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+                className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
               />
             </div>
           </div>
@@ -865,44 +865,44 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
       {/* SEO & CONTACT */}
       {subTab === 'seo' && (
         <div className="grid gap-5 md:grid-cols-2 text-xs">
-          <div className="liquid-glass rounded-2xl p-6 space-y-3">
+          <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-6 space-y-3">
             <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-white" />
-              <h4 className="font-display text-base font-bold text-white">SEO Metadata</h4>
+              <Sparkles className="h-4 w-4 text-[#101828]" />
+              <h4 className="font-display text-base font-bold text-[#101828]">SEO Metadata</h4>
             </div>
             <div>
-              <label className="block font-semibold text-zinc-200">Page Meta Title</label>
+              <label className="block font-semibold text-[#344054]">Page Meta Title</label>
               <input
                 value={draft.seo.metaTitle}
                 onChange={(e) =>
                   setDraft({ ...draft, seo: { ...draft.seo, metaTitle: e.target.value } })
                 }
-                className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+                className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
               />
             </div>
             <div>
-              <label className="block font-semibold text-zinc-200">Meta Description</label>
+              <label className="block font-semibold text-[#344054]">Meta Description</label>
               <textarea
                 rows={3}
                 value={draft.seo.metaDescription}
                 onChange={(e) =>
                   setDraft({ ...draft, seo: { ...draft.seo, metaDescription: e.target.value } })
                 }
-                className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+                className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
               />
             </div>
           </div>
 
-          <div className="liquid-glass rounded-2xl p-6 space-y-3">
+          <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-6 space-y-3">
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 text-white" />
-              <h4 className="font-display text-base font-bold text-white">
+              <CheckCircle2 className="h-4 w-4 text-[#101828]" />
+              <h4 className="font-display text-base font-bold text-[#101828]">
                 Branding &amp; Public Contact Channels
               </h4>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block font-semibold text-zinc-200">Club Name</label>
+                <label className="block font-semibold text-[#344054]">Club Name</label>
                 <input
                   value={draft.branding.clubName}
                   onChange={(e) =>
@@ -911,11 +911,11 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
                       branding: { ...draft.branding, clubName: e.target.value },
                     })
                   }
-                  className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+                  className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
                 />
               </div>
               <div>
-                <label className="block font-semibold text-zinc-200">Tagline</label>
+                <label className="block font-semibold text-[#344054]">Tagline</label>
                 <input
                   value={draft.branding.tagline}
                   onChange={(e) =>
@@ -924,11 +924,11 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
                       branding: { ...draft.branding, tagline: e.target.value },
                     })
                   }
-                  className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+                  className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
                 />
               </div>
               <div>
-                <label className="block font-semibold text-zinc-200">Business Email</label>
+                <label className="block font-semibold text-[#344054]">Business Email</label>
                 <input
                   value={draft.branding.businessEmail}
                   onChange={(e) =>
@@ -937,11 +937,11 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
                       branding: { ...draft.branding, businessEmail: e.target.value },
                     })
                   }
-                  className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+                  className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
                 />
               </div>
               <div>
-                <label className="block font-semibold text-zinc-200">Support Email</label>
+                <label className="block font-semibold text-[#344054]">Support Email</label>
                 <input
                   value={draft.branding.supportEmail}
                   onChange={(e) =>
@@ -950,19 +950,19 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
                       branding: { ...draft.branding, supportEmail: e.target.value },
                     })
                   }
-                  className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+                  className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
                 />
               </div>
             </div>
             <div>
-              <label className="block font-semibold text-zinc-200">Public Phone (Optional)</label>
+              <label className="block font-semibold text-[#344054]">Public Phone (Optional)</label>
               <input
                 value={draft.branding.phone}
                 onChange={(e) =>
                   setDraft({ ...draft, branding: { ...draft.branding, phone: e.target.value } })
                 }
                 placeholder="+91 ..."
-                className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+                className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
               />
             </div>
           </div>
@@ -972,16 +972,16 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
       {/* WEBSITE IMAGES & POSTERS */}
       {subTab === 'images' && (
         <div className="space-y-4">
-          <div className="liquid-glass rounded-2xl p-5 text-xs">
+          <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-5 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h4 className="font-display text-base font-bold text-white flex items-center gap-2">
+                <h4 className="font-display text-base font-bold text-[#101828] flex items-center gap-2">
                   <ImageIcon className="h-4 w-4" /> Website Images &amp; Posters Manager
                 </h4>
-                <p className="mt-1 text-zinc-300">
+                <p className="mt-1 text-[#475467]">
                   Edit or upload any image across Chess Knight Club in full color. Each slot displays the exact required
-                  dimensions in <span className="font-semibold text-white">px</span>, aspect ratio, and max file size
-                  (JPG, PNG, or WebP). Click <span className="font-semibold text-white">Publish Live</span> above when finished.
+                  dimensions in <span className="font-semibold text-[#101828]">px</span>, aspect ratio, and max file size
+                  (JPG, PNG, or WebP). Click <span className="font-semibold text-[#101828]">Publish Live</span> above when finished.
                 </p>
               </div>
             </div>
@@ -1018,16 +1018,16 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
               };
 
               return (
-                <div key={slot.key} className="liquid-glass rounded-2xl p-4 space-y-3 text-xs">
+                <div key={slot.key} className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-4 space-y-3 text-xs">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <h5 className="font-display text-sm font-bold text-white">{slot.label}</h5>
-                      <p className="text-[11px] text-zinc-400">{slot.whereUsed}</p>
+                      <h5 className="font-display text-sm font-bold text-[#101828]">{slot.label}</h5>
+                      <p className="text-[11px] text-[#667085]">{slot.whereUsed}</p>
                     </div>
                     <button
                       type="button"
                       onClick={() => updateSlotUrl(DEFAULT_SITE_IMAGES[slot.key])}
-                      className="rounded-full border border-white/15 px-2.5 py-1 text-[10px] font-semibold text-zinc-300 hover:border-white/40 hover:text-white"
+                      className="rounded-full border border-[#EAECF0] px-2.5 py-1 text-[10px] font-semibold text-[#475467] hover:border-[#D0D5DD] hover:text-[#101828]"
                     >
                       Reset Default
                     </button>
@@ -1035,22 +1035,22 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
 
                   {/* Exact px & size spec pills */}
                   <div className="flex flex-wrap gap-1.5 font-mono-id text-[10px]">
-                    <span className="rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 text-emerald-200">
+                    <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-emerald-700">
                       Recommended: {slot.recommendedPx}
                     </span>
-                    <span className="rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-zinc-200">
+                    <span className="rounded-full border border-[#EAECF0] bg-[#F9FAFB] px-2.5 py-0.5 text-[#344054]">
                       Min: {slot.minPx}
                     </span>
-                    <span className="rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-zinc-200">
+                    <span className="rounded-full border border-[#EAECF0] bg-[#F9FAFB] px-2.5 py-0.5 text-[#344054]">
                       Ratio: {slot.aspectRatio}
                     </span>
-                    <span className="rounded-full border border-amber-500/35 bg-amber-500/10 px-2.5 py-0.5 text-amber-200">
+                    <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-amber-700">
                       Max: {slot.maxSize}
                     </span>
                   </div>
 
                   {/* Full-color live preview */}
-                  <div className="overflow-hidden rounded-xl border border-white/10 bg-black/50">
+                  <div className="overflow-hidden rounded-xl border border-[#EAECF0] bg-[#F9FAFB]">
                     <img
                       src={currentUrl || DEFAULT_SITE_IMAGES[slot.key]}
                       alt={slot.label}
@@ -1059,16 +1059,16 @@ export const AdminCmsView: React.FC<AdminCmsViewProps> = ({
                   </div>
 
                   <div className="space-y-2">
-                    <label className="block text-[11px] font-semibold text-zinc-300">Image URL</label>
+                    <label className="block text-[11px] font-semibold text-[#475467]">Image URL</label>
                     <input
                       value={currentUrl}
                       onChange={(e) => updateSlotUrl(e.target.value)}
                       placeholder={DEFAULT_SITE_IMAGES[slot.key]}
-                      className="w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 font-mono-id text-[11px] text-white"
+                      className="w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 font-mono-id text-[11px] text-[#101828]"
                     />
                   </div>
 
-                  <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-white/25 bg-black/45 px-4 py-2.5 font-semibold text-zinc-200 hover:border-white/50 hover:text-white">
+                  <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[#EAECF0] bg-[#F9FAFB] px-4 py-2.5 font-semibold text-[#344054] hover:border-[#D0D5DD] hover:text-[#101828]">
                     <Upload className="h-3.5 w-3.5" />
                     <span>{isUploading ? 'Uploading image...' : 'Upload New Image (JPG / PNG / WebP)'}</span>
                     <input

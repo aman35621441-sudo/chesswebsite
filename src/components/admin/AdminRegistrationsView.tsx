@@ -375,10 +375,10 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
       {/* Header + Action Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="font-display text-lg font-bold text-white">
+          <h3 className="font-display text-lg font-bold text-[#101828]">
             Registration Control ({filtered.length} / {registrations.length})
           </h3>
-          <p className="text-xs text-zinc-400">
+          <p className="text-xs text-[#667085]">
             Search, filter, approve/reject/cancel, manage waitlists &amp; attendance, or
             export lists.
           </p>
@@ -394,7 +394,7 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
                 tournamentNameMap
               )
             }
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/[0.06] px-3.5 py-2 text-xs font-semibold text-white hover:border-white/50"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#EAECF0] bg-white/[0.06] px-3.5 py-2 text-xs font-semibold text-[#101828] hover:border-[#D0D5DD]"
           >
             <Download className="h-3.5 w-3.5" />
             Export CSV / Excel
@@ -402,7 +402,7 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
           <button
             type="button"
             onClick={handlePrintPlayerList}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/[0.06] px-3.5 py-2 text-xs font-semibold text-white hover:border-white/50"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#EAECF0] bg-white/[0.06] px-3.5 py-2 text-xs font-semibold text-[#101828] hover:border-[#D0D5DD]"
           >
             <Printer className="h-3.5 w-3.5" />
             Print List
@@ -410,7 +410,7 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
           <button
             type="button"
             onClick={() => setShowAddReg(true)}
-            className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-black hover:bg-zinc-200"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#6D4AFF] px-4 py-2 text-xs font-bold text-[#101828] hover:bg-zinc-200"
           >
             <Plus className="h-3.5 w-3.5" />
             Add Manual Registration
@@ -441,11 +441,11 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
             setCheckingIn(false);
           }
         }}
-        className="liquid-glass flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 text-xs"
+        className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 text-xs"
       >
         <div>
-          <p className="font-semibold text-white">Venue QR / Event Pass Check-In Desk</p>
-          <p className="text-[11px] text-zinc-400">
+          <p className="font-semibold text-[#101828]">Venue QR / Event Pass Check-In Desk</p>
+          <p className="text-[11px] text-[#667085]">
             Scan or enter Registration ID (`reg_...`) or CKC Player ID (`CKC-YYYY-XXXX`) to mark player Present.
           </p>
         </div>
@@ -455,12 +455,12 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
             value={checkInQuery}
             onChange={(e) => setCheckInQuery(e.target.value)}
             placeholder="Scan / enter reg_... or CKC-2026-0001"
-            className="liquid-glass-input flex-1 rounded-xl px-3 py-2 font-mono-id text-xs"
+            className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none flex-1 rounded-xl px-3 py-2 font-mono-id text-xs"
           />
           <button
             type="submit"
             disabled={checkingIn || !checkInQuery.trim()}
-            className="rounded-full bg-white px-4 py-2 text-xs font-bold text-black hover:bg-zinc-200 disabled:opacity-50"
+            className="rounded-full bg-[#6D4AFF] px-4 py-2 text-xs font-bold text-[#101828] hover:bg-zinc-200 disabled:opacity-50"
           >
             {checkingIn ? 'Checking...' : 'Check In Present'}
           </button>
@@ -468,25 +468,25 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
       </form>
 
       {/* Multi-Filter & Sort Bar */}
-      <div className="liquid-glass rounded-2xl p-4">
+      <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-4">
         <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search name, phone, email, CKC ID..."
-            className="liquid-glass-input rounded-xl px-3 py-2 text-xs xl:col-span-2"
+            className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2 text-xs xl:col-span-2"
           />
           <select
             value={tournamentFilter}
             onChange={(e) => setTournamentFilter(e.target.value)}
-            className="liquid-glass-input rounded-xl px-3 py-2 text-xs"
+            className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2 text-xs"
           >
-            <option value="all" className="bg-zinc-950 text-white">
+            <option value="all" className="bg-[#F9FAFB] text-[#101828]">
               All Tournaments
             </option>
             {tournaments.map((t) => (
-              <option key={t.id} value={t.id} className="bg-zinc-950 text-white">
+              <option key={t.id} value={t.id} className="bg-[#F9FAFB] text-[#101828]">
                 {t.title} {t.seasonLabel ? `(${t.seasonLabel})` : ''}
               </option>
             ))}
@@ -494,13 +494,13 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="liquid-glass-input rounded-xl px-3 py-2 text-xs"
+            className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2 text-xs"
           >
-            <option value="all" className="bg-zinc-950 text-white">
+            <option value="all" className="bg-[#F9FAFB] text-[#101828]">
               All Categories
             </option>
             {uniqueCategories.map(([key, name]) => (
-              <option key={key} value={key} className="bg-zinc-950 text-white">
+              <option key={key} value={key} className="bg-[#F9FAFB] text-[#101828]">
                 {name}
               </option>
             ))}
@@ -508,82 +508,82 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
           <select
             value={paymentFilter}
             onChange={(e) => setPaymentFilter(e.target.value)}
-            className="liquid-glass-input rounded-xl px-3 py-2 text-xs"
+            className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2 text-xs"
           >
-            <option value="all" className="bg-zinc-950 text-white">
+            <option value="all" className="bg-[#F9FAFB] text-[#101828]">
               Payment: All
             </option>
-            <option value="paid_verified" className="bg-zinc-950 text-white">
+            <option value="paid_verified" className="bg-[#F9FAFB] text-[#101828]">
               paid_verified
             </option>
-            <option value="pending_payment" className="bg-zinc-950 text-white">
+            <option value="pending_payment" className="bg-[#F9FAFB] text-[#101828]">
               pending_payment
             </option>
-            <option value="cancelled" className="bg-zinc-950 text-white">
+            <option value="cancelled" className="bg-[#F9FAFB] text-[#101828]">
               cancelled
             </option>
           </select>
           <select
             value={regStatusFilter}
             onChange={(e) => setRegStatusFilter(e.target.value)}
-            className="liquid-glass-input rounded-xl px-3 py-2 text-xs"
+            className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2 text-xs"
           >
-            <option value="all" className="bg-zinc-950 text-white">
+            <option value="all" className="bg-[#F9FAFB] text-[#101828]">
               Reg Status: All
             </option>
-            <option value="pending" className="bg-zinc-950 text-white">
+            <option value="pending" className="bg-[#F9FAFB] text-[#101828]">
               pending
             </option>
-            <option value="approved" className="bg-zinc-950 text-white">
+            <option value="approved" className="bg-[#F9FAFB] text-[#101828]">
               approved
             </option>
-            <option value="waitlisted" className="bg-zinc-950 text-white">
+            <option value="waitlisted" className="bg-[#F9FAFB] text-[#101828]">
               waitlisted
             </option>
-            <option value="rejected" className="bg-zinc-950 text-white">
+            <option value="rejected" className="bg-[#F9FAFB] text-[#101828]">
               rejected
             </option>
-            <option value="cancelled" className="bg-zinc-950 text-white">
+            <option value="cancelled" className="bg-[#F9FAFB] text-[#101828]">
               cancelled
             </option>
           </select>
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as SortKey)}
-            className="liquid-glass-input rounded-xl px-3 py-2 text-xs"
+            className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2 text-xs"
           >
-            <option value="newest" className="bg-zinc-950 text-white">
+            <option value="newest" className="bg-[#F9FAFB] text-[#101828]">
               Sort: Newest
             </option>
-            <option value="oldest" className="bg-zinc-950 text-white">
+            <option value="oldest" className="bg-[#F9FAFB] text-[#101828]">
               Sort: Oldest
             </option>
-            <option value="name_asc" className="bg-zinc-950 text-white">
+            <option value="name_asc" className="bg-[#F9FAFB] text-[#101828]">
               Sort: Name A–Z
             </option>
-            <option value="fee_desc" className="bg-zinc-950 text-white">
+            <option value="fee_desc" className="bg-[#F9FAFB] text-[#101828]">
               Sort: Fee High–Low
             </option>
-            <option value="fee_asc" className="bg-zinc-950 text-white">
+            <option value="fee_asc" className="bg-[#F9FAFB] text-[#101828]">
               Sort: Fee Low–High
             </option>
           </select>
         </div>
 
-        <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[11px] text-zinc-400">
+        <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[11px] text-[#667085]">
           <span>Date range:</span>
           <input
             type="date"
             value={dateFrom}
             onChange={(e) => setDateFrom(e.target.value)}
-            className="liquid-glass-input rounded-lg px-2 py-1 text-[11px]"
+            className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-lg px-2 py-1 text-[11px]"
           />
           <span>to</span>
           <input
             type="date"
             value={dateTo}
             onChange={(e) => setDateTo(e.target.value)}
-            className="liquid-glass-input rounded-lg px-2 py-1 text-[11px]"
+            className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-lg px-2 py-1 text-[11px]"
           />
           {(search ||
             tournamentFilter !== 'all' ||
@@ -603,7 +603,7 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
                 setDateFrom('');
                 setDateTo('');
               }}
-              className="ml-2 text-white underline underline-offset-4"
+              className="ml-2 text-[#101828] underline underline-offset-4"
             >
               Reset Filters
             </button>
@@ -612,9 +612,9 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
       </div>
 
       {/* 11-Column Detailed Registrations Table */}
-      <div className="liquid-glass overflow-x-auto rounded-2xl">
+      <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] overflow-x-auto rounded-2xl">
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-white/10 bg-black/50 text-[10px] uppercase text-zinc-400">
+          <thead className="border-b border-[#EAECF0] bg-[#F9FAFB] text-[10px] uppercase text-[#667085]">
             <tr>
               <th className="px-3 py-3">Reg ID</th>
               <th className="px-3 py-3">Player ID</th>
@@ -629,49 +629,49 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
               <th className="px-3 py-3">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/10">
+          <tbody className="divide-y divide-[#EAECF0]">
             {filtered.map((r) => {
               const rs = r.registration_status ?? 'pending';
               return (
                 <tr key={r.id} className="hover:bg-white/[0.04]">
-                  <td className="font-mono-id whitespace-nowrap px-3 py-3 text-[10px] text-zinc-400">
+                  <td className="font-mono-id whitespace-nowrap px-3 py-3 text-[10px] text-[#667085]">
                     {r.id.slice(0, 12)}
                   </td>
-                  <td className="font-mono-id whitespace-nowrap px-3 py-3 text-[11px] font-semibold text-zinc-200">
+                  <td className="font-mono-id whitespace-nowrap px-3 py-3 text-[11px] font-semibold text-[#344054]">
                     {r.ckc_player_id ?? 'Guest'}
                   </td>
                   <td className="px-3 py-3">
-                    <p className="font-semibold text-white">{r.player_name}</p>
-                    <p className="text-[10px] text-zinc-400">
+                    <p className="font-semibold text-[#101828]">{r.player_name}</p>
+                    <p className="text-[10px] text-[#667085]">
                       {r.city} • Att: {r.attendance_status ?? 'pending'}
                       {r.is_waitlisted ? ' • WAITLIST' : ''}
                     </p>
                   </td>
                   <td className="px-3 py-3">
-                    <p className="font-semibold text-white">{r.category_name}</p>
-                    <p className="text-[10px] text-zinc-400">
+                    <p className="font-semibold text-[#101828]">{r.category_name}</p>
+                    <p className="text-[10px] text-[#667085]">
                       {tournamentNameMap.get(r.tournament_id ?? 'mind-masters-open-s2') ??
                         'Mind Masters S2'}
                     </p>
                   </td>
-                  <td className="whitespace-nowrap px-3 py-3 font-mono-id text-[11px] text-zinc-300">
+                  <td className="whitespace-nowrap px-3 py-3 font-mono-id text-[11px] text-[#475467]">
                     {r.phone}
                   </td>
-                  <td className="px-3 py-3 text-[11px] text-zinc-300">{r.email}</td>
-                  <td className="whitespace-nowrap px-3 py-3 font-mono-id text-[10px] text-zinc-400">
+                  <td className="px-3 py-3 text-[11px] text-[#475467]">{r.email}</td>
+                  <td className="whitespace-nowrap px-3 py-3 font-mono-id text-[10px] text-[#667085]">
                     {new Date(r.created_at).toLocaleDateString('en-IN')}
                   </td>
-                  <td className="whitespace-nowrap px-3 py-3 font-mono-id font-bold text-white">
+                  <td className="whitespace-nowrap px-3 py-3 font-mono-id font-bold text-[#101828]">
                     ₹{r.entry_fee_inr}
                   </td>
                   <td className="px-3 py-3">
                     <span
                       className={`inline-block rounded-full px-2.5 py-0.5 font-mono-id text-[10px] font-semibold uppercase ${
                         r.payment_status === 'paid_verified'
-                          ? 'bg-emerald-500/20 text-emerald-300'
+                          ? 'bg-emerald-50 text-emerald-700'
                           : r.payment_status === 'cancelled'
-                            ? 'bg-rose-500/20 text-rose-300'
-                            : 'bg-amber-500/20 text-amber-300'
+                            ? 'bg-rose-50 text-rose-700'
+                            : 'bg-amber-50 text-amber-700'
                       }`}
                     >
                       {r.payment_status}
@@ -681,10 +681,10 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
                     <span
                       className={`inline-block rounded-full px-2.5 py-0.5 font-mono-id text-[10px] font-semibold uppercase ${
                         rs === 'approved'
-                          ? 'bg-white text-black'
+                          ? 'bg-[#6D4AFF] text-white'
                           : rs === 'rejected' || rs === 'cancelled'
-                            ? 'bg-rose-500/20 text-rose-300'
-                            : 'border border-white/20 bg-white/10 text-zinc-200'
+                            ? 'bg-rose-50 text-rose-700'
+                            : 'border border-[#EAECF0] bg-[#F9FAFB] text-[#344054]'
                       }`}
                     >
                       {rs}
@@ -696,7 +696,7 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
                         type="button"
                         onClick={() => setInspectReg(r)}
                         title="View Details"
-                        className="rounded-lg border border-white/20 bg-white/[0.06] p-1.5 text-white hover:border-white/50"
+                        className="rounded-lg border border-[#EAECF0] bg-white/[0.06] p-1.5 text-[#101828] hover:border-[#D0D5DD]"
                       >
                         <Eye className="h-3.5 w-3.5" />
                       </button>
@@ -704,7 +704,7 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
                         type="button"
                         onClick={() => setEditingReg(r)}
                         title="Edit / Notes"
-                        className="rounded-lg bg-white p-1.5 text-black hover:bg-zinc-200"
+                        className="rounded-lg bg-[#6D4AFF] p-1.5 text-[#101828] hover:bg-zinc-200"
                       >
                         <Edit3 className="h-3.5 w-3.5" />
                       </button>
@@ -712,7 +712,7 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
                         type="button"
                         onClick={() => openOfflinePaymentModal(r)}
                         title="Record / Verify Offline Payment"
-                        className="rounded-lg border border-amber-400/40 bg-amber-500/15 px-2 py-1 text-[10px] font-bold text-amber-200 hover:bg-amber-500/25"
+                        className="rounded-lg border border-amber-400/40 bg-amber-50 px-2 py-1 text-[10px] font-bold text-amber-700 hover:bg-amber-50"
                       >
                         ₹ Pay
                       </button>
@@ -727,7 +727,7 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
                             )
                           }
                           title="Approve Registration"
-                          className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 p-1.5 text-emerald-300 hover:bg-emerald-500/25"
+                          className="rounded-lg border border-emerald-200 bg-emerald-50 p-1.5 text-emerald-700 hover:bg-emerald-50"
                         >
                           <Check className="h-3.5 w-3.5" />
                         </button>
@@ -752,7 +752,7 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
                             }
                           }}
                           title="Reject Registration"
-                          className="rounded-lg border border-rose-500/40 bg-rose-500/15 p-1.5 text-rose-300 hover:bg-rose-500/25"
+                          className="rounded-lg border border-rose-200 bg-rose-50 p-1.5 text-rose-700 hover:bg-rose-50"
                         >
                           <XCircle className="h-3.5 w-3.5" />
                         </button>
@@ -767,7 +767,7 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
                             : 'Delete Registration'
                         }
                         aria-label={`Delete registration for ${r.player_name}`}
-                        className="rounded-lg border border-red-500/40 bg-red-500/15 p-1.5 text-red-300 hover:bg-red-500/25 disabled:cursor-not-allowed disabled:opacity-40"
+                        className="rounded-lg border border-red-200 bg-red-50 p-1.5 text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -778,7 +778,7 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
             })}
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={11} className="px-4 py-8 text-center text-xs text-zinc-400">
+                <td colSpan={11} className="px-4 py-8 text-center text-xs text-[#667085]">
                   No tournament registrations match the active filters.
                 </td>
               </tr>
@@ -789,18 +789,18 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
 
       {/* INSPECT REGISTRATION DETAILS MODAL */}
       {inspectReg && (
-        <div className="fixed inset-0 z-[65] flex items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-md">
-          <div className="liquid-glass-modal relative my-8 w-full max-w-lg space-y-3 rounded-3xl p-6 text-xs text-white shadow-2xl">
+        <div className="fixed inset-0 z-[65] flex items-center justify-center overflow-y-auto bg-black/40 p-4 backdrop-blur-md">
+          <div className="bg-white border border-[#EAECF0] shadow-xl text-[#101828] relative my-8 w-full max-w-lg space-y-3 rounded-3xl p-6 text-xs text-[#101828] shadow-2xl">
             <button
               type="button"
               onClick={() => setInspectReg(null)}
-              className="absolute right-4 top-4 rounded p-1.5 text-zinc-400 hover:text-white"
+              className="absolute right-4 top-4 rounded p-1.5 text-[#667085] hover:text-[#101828]"
             >
               <X className="h-5 w-5" />
             </button>
-            <p className="font-mono-id text-[11px] text-zinc-400">{inspectReg.id}</p>
+            <p className="font-mono-id text-[11px] text-[#667085]">{inspectReg.id}</p>
             <h4 className="font-display text-lg font-bold">{inspectReg.player_name}</h4>
-            <div className="liquid-glass-subtle space-y-1.5 rounded-2xl p-4">
+            <div className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] space-y-1.5 rounded-2xl p-4">
               <p><strong>CKC ID:</strong> {inspectReg.ckc_player_id ?? 'Guest'}</p>
               <p><strong>Category:</strong> {inspectReg.category_name} (₹{inspectReg.entry_fee_inr})</p>
               <p><strong>Email / Phone:</strong> {inspectReg.email} • {inspectReg.phone}</p>
@@ -818,7 +818,7 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
                 setInspectReg(null);
                 openOfflinePaymentModal(target);
               }}
-              className="w-full rounded-full border border-amber-400/45 bg-amber-500/20 py-2.5 text-xs font-bold text-amber-200 hover:bg-amber-500/30"
+              className="w-full rounded-full border border-amber-400/45 bg-amber-50 py-2.5 text-xs font-bold text-amber-700 hover:bg-amber-50"
             >
               Record / Verify Offline Payment
             </button>
@@ -828,30 +828,30 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
 
       {/* RECORD / VERIFY OFFLINE PAYMENT MODAL */}
       {offlinePayReg && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-md">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-black/40 p-4 backdrop-blur-md">
           <form
             onSubmit={handleSaveOfflinePayment}
-            className="liquid-glass-modal relative my-8 w-full max-w-lg space-y-3 rounded-3xl p-6 text-xs text-white shadow-2xl"
+            className="bg-white border border-[#EAECF0] shadow-xl text-[#101828] relative my-8 w-full max-w-lg space-y-3 rounded-3xl p-6 text-xs text-[#101828] shadow-2xl"
           >
             <button
               type="button"
               onClick={() => setOfflinePayReg(null)}
-              className="absolute right-4 top-4 rounded p-1.5 text-zinc-400 hover:text-white"
+              className="absolute right-4 top-4 rounded p-1.5 text-[#667085] hover:text-[#101828]"
             >
               <X className="h-5 w-5" />
             </button>
-            <p className="font-mono-id text-[11px] text-amber-300 uppercase">
+            <p className="font-mono-id text-[11px] text-amber-700 uppercase">
               Offline Payment Verification
             </p>
             <h4 className="font-display text-lg font-bold">
               {offlinePayReg.player_name} • {offlinePayReg.category_name}
             </h4>
-            <p className="text-[11px] text-zinc-400">
-              Reg ID: <span className="font-mono-id text-zinc-200">{offlinePayReg.id}</span> • Expected Fee: ₹{offlinePayReg.entry_fee_inr}
+            <p className="text-[11px] text-[#667085]">
+              Reg ID: <span className="font-mono-id text-[#344054]">{offlinePayReg.id}</span> • Expected Fee: ₹{offlinePayReg.entry_fee_inr}
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block">
-                <span className="text-[10px] text-zinc-400">Amount Received (INR) *</span>
+                <span className="text-[10px] text-[#667085]">Amount Received (INR) *</span>
                 <input
                   required
                   type="number"
@@ -860,11 +860,11 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
                   onChange={(e) =>
                     setOfflineForm({ ...offlineForm, amountInr: Number(e.target.value) })
                   }
-                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
                 />
               </label>
               <label className="block">
-                <span className="text-[10px] text-zinc-400">Payment Method *</span>
+                <span className="text-[10px] text-[#667085]">Payment Method *</span>
                 <select
                   value={offlineForm.paymentMethod}
                   onChange={(e) =>
@@ -873,16 +873,16 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
                       paymentMethod: e.target.value as 'cash' | 'upi' | 'bank_transfer' | 'offline',
                     })
                   }
-                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
                 >
-                  <option value="cash" className="bg-zinc-950 text-white">Cash at Venue</option>
-                  <option value="upi" className="bg-zinc-950 text-white">Offline UPI</option>
-                  <option value="bank_transfer" className="bg-zinc-950 text-white">Bank Transfer / NEFT / IMPS</option>
-                  <option value="offline" className="bg-zinc-950 text-white">Other Offline</option>
+                  <option value="cash" className="bg-[#F9FAFB] text-[#101828]">Cash at Venue</option>
+                  <option value="upi" className="bg-[#F9FAFB] text-[#101828]">Offline UPI</option>
+                  <option value="bank_transfer" className="bg-[#F9FAFB] text-[#101828]">Bank Transfer / NEFT / IMPS</option>
+                  <option value="offline" className="bg-[#F9FAFB] text-[#101828]">Other Offline</option>
                 </select>
               </label>
               <label className="block">
-                <span className="text-[10px] text-zinc-400">Transaction / Receipt Ref *</span>
+                <span className="text-[10px] text-[#667085]">Transaction / Receipt Ref *</span>
                 <input
                   required
                   placeholder="UTR / Cash Receipt #"
@@ -890,11 +890,11 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
                   onChange={(e) =>
                     setOfflineForm({ ...offlineForm, transactionReference: e.target.value })
                   }
-                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2 font-mono-id"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2 font-mono-id"
                 />
               </label>
               <label className="block">
-                <span className="text-[10px] text-zinc-400">Payment Date *</span>
+                <span className="text-[10px] text-[#667085]">Payment Date *</span>
                 <input
                   required
                   type="date"
@@ -902,11 +902,11 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
                   onChange={(e) =>
                     setOfflineForm({ ...offlineForm, paymentDate: e.target.value })
                   }
-                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
                 />
               </label>
               <label className="block sm:col-span-2">
-                <span className="text-[10px] text-zinc-400">Verification Status</span>
+                <span className="text-[10px] text-[#667085]">Verification Status</span>
                 <select
                   value={offlineForm.verificationStatus}
                   onChange={(e) =>
@@ -918,22 +918,22 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
                         | 'pending_payment',
                     })
                   }
-                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
                 >
-                  <option value="paid_verified" className="bg-zinc-950 text-white">
+                  <option value="paid_verified" className="bg-[#F9FAFB] text-[#101828]">
                     Paid &amp; Verified (Finance Confirmed)
                   </option>
-                  <option value="under_verification" className="bg-zinc-950 text-white">
+                  <option value="under_verification" className="bg-[#F9FAFB] text-[#101828]">
                     Under Verification (Screenshot / Ref Submitted)
                   </option>
-                  <option value="pending_payment" className="bg-zinc-950 text-white">
+                  <option value="pending_payment" className="bg-[#F9FAFB] text-[#101828]">
                     Pending Payment (Recorded Intent)
                   </option>
                 </select>
               </label>
             </div>
             <label className="block">
-              <span className="text-[10px] text-zinc-400">Receipt / Desk Verification Note</span>
+              <span className="text-[10px] text-[#667085]">Receipt / Desk Verification Note</span>
               <textarea
                 rows={2}
                 placeholder="Verified UPI screenshot / Desk receipt book page..."
@@ -941,10 +941,10 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
                 onChange={(e) =>
                   setOfflineForm({ ...offlineForm, receiptNote: e.target.value })
                 }
-                className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
               />
             </label>
-            <label className="flex items-center gap-2 rounded-xl border border-white/15 px-3 py-2">
+            <label className="flex items-center gap-2 rounded-xl border border-[#EAECF0] px-3 py-2">
               <input
                 type="checkbox"
                 checked={offlineForm.autoApproveRegistration}
@@ -957,7 +957,7 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
             <button
               type="submit"
               disabled={savingOffline}
-              className="w-full rounded-full bg-white py-2.5 text-xs font-bold text-black hover:bg-zinc-200 disabled:opacity-50"
+              className="w-full rounded-full bg-[#6D4AFF] py-2.5 text-xs font-bold text-[#101828] hover:bg-zinc-200 disabled:opacity-50"
             >
               {savingOffline ? 'Recording Payment...' : 'Save Offline Payment & Audit'}
             </button>
@@ -967,15 +967,15 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
 
       {/* EDIT REGISTRATION & NOTES MODAL */}
       {editingReg && (
-        <div className="fixed inset-0 z-[65] flex items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-md">
+        <div className="fixed inset-0 z-[65] flex items-center justify-center overflow-y-auto bg-black/40 p-4 backdrop-blur-md">
           <form
             onSubmit={handleSaveEdit}
-            className="liquid-glass-modal relative my-8 w-full max-w-lg space-y-3 rounded-3xl p-6 text-xs text-white shadow-2xl"
+            className="bg-white border border-[#EAECF0] shadow-xl text-[#101828] relative my-8 w-full max-w-lg space-y-3 rounded-3xl p-6 text-xs text-[#101828] shadow-2xl"
           >
             <button
               type="button"
               onClick={() => setEditingReg(null)}
-              className="absolute right-4 top-4 rounded p-1.5 text-zinc-400 hover:text-white"
+              className="absolute right-4 top-4 rounded p-1.5 text-[#667085] hover:text-[#101828]"
             >
               <X className="h-5 w-5" />
             </button>
@@ -990,7 +990,7 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
                 onChange={(e) =>
                   setEditingReg({ ...editingReg, player_name: e.target.value })
                 }
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
               <input
                 required
@@ -1000,7 +1000,7 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
                 onChange={(e) =>
                   setEditingReg({ ...editingReg, email: e.target.value })
                 }
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
               <input
                 required
@@ -1009,7 +1009,7 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
                 onChange={(e) =>
                   setEditingReg({ ...editingReg, phone: e.target.value })
                 }
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
               <input
                 placeholder="City"
@@ -1017,10 +1017,10 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
                 onChange={(e) =>
                   setEditingReg({ ...editingReg, city: e.target.value })
                 }
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
               <label className="block">
-                <span className="text-[10px] text-zinc-400">Registration Status</span>
+                <span className="text-[10px] text-[#667085]">Registration Status</span>
                 <select
                   value={editingReg.registration_status ?? 'pending'}
                   onChange={(e) =>
@@ -1029,17 +1029,17 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
                       registration_status: e.target.value as RegistrationStatus,
                     })
                   }
-                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
                 >
-                  <option value="pending" className="bg-zinc-950 text-white">pending</option>
-                  <option value="approved" className="bg-zinc-950 text-white">approved</option>
-                  <option value="waitlisted" className="bg-zinc-950 text-white">waitlisted</option>
-                  <option value="rejected" className="bg-zinc-950 text-white">rejected</option>
-                  <option value="cancelled" className="bg-zinc-950 text-white">cancelled</option>
+                  <option value="pending" className="bg-[#F9FAFB] text-[#101828]">pending</option>
+                  <option value="approved" className="bg-[#F9FAFB] text-[#101828]">approved</option>
+                  <option value="waitlisted" className="bg-[#F9FAFB] text-[#101828]">waitlisted</option>
+                  <option value="rejected" className="bg-[#F9FAFB] text-[#101828]">rejected</option>
+                  <option value="cancelled" className="bg-[#F9FAFB] text-[#101828]">cancelled</option>
                 </select>
               </label>
               <label className="block">
-                <span className="text-[10px] text-zinc-400">Payment Reconciliation</span>
+                <span className="text-[10px] text-[#667085]">Payment Reconciliation</span>
                 <select
                   value={editingReg.payment_status}
                   onChange={(e) =>
@@ -1048,15 +1048,15 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
                       payment_status: e.target.value as AdminRegistrationRow['payment_status'],
                     })
                   }
-                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
                 >
-                  <option value="pending_payment" className="bg-zinc-950 text-white">pending_payment</option>
-                  <option value="paid_verified" className="bg-zinc-950 text-white">paid_verified</option>
-                  <option value="cancelled" className="bg-zinc-950 text-white">cancelled</option>
+                  <option value="pending_payment" className="bg-[#F9FAFB] text-[#101828]">pending_payment</option>
+                  <option value="paid_verified" className="bg-[#F9FAFB] text-[#101828]">paid_verified</option>
+                  <option value="cancelled" className="bg-[#F9FAFB] text-[#101828]">cancelled</option>
                 </select>
               </label>
               <label className="block">
-                <span className="text-[10px] text-zinc-400">Attendance</span>
+                <span className="text-[10px] text-[#667085]">Attendance</span>
                 <select
                   value={editingReg.attendance_status ?? 'pending'}
                   onChange={(e) =>
@@ -1065,14 +1065,14 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
                       attendance_status: e.target.value as 'pending' | 'present' | 'absent',
                     })
                   }
-                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
                 >
-                  <option value="pending" className="bg-zinc-950 text-white">pending</option>
-                  <option value="present" className="bg-zinc-950 text-white">present</option>
-                  <option value="absent" className="bg-zinc-950 text-white">absent</option>
+                  <option value="pending" className="bg-[#F9FAFB] text-[#101828]">pending</option>
+                  <option value="present" className="bg-[#F9FAFB] text-[#101828]">present</option>
+                  <option value="absent" className="bg-[#F9FAFB] text-[#101828]">absent</option>
                 </select>
               </label>
-              <label className="flex items-center gap-2 rounded-xl border border-white/15 px-3 py-2">
+              <label className="flex items-center gap-2 rounded-xl border border-[#EAECF0] px-3 py-2">
                 <input
                   type="checkbox"
                   checked={Boolean(editingReg.is_waitlisted)}
@@ -1090,11 +1090,11 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
               onChange={(e) =>
                 setEditingReg({ ...editingReg, admin_notes: e.target.value })
               }
-              className="liquid-glass-input w-full rounded-xl px-3 py-2"
+              className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2"
             />
             <button
               type="submit"
-              className="w-full rounded-full bg-white py-2.5 text-xs font-bold text-black hover:bg-zinc-200"
+              className="w-full rounded-full bg-[#6D4AFF] py-2.5 text-xs font-bold text-[#101828] hover:bg-zinc-200"
             >
               Save Registration Changes
             </button>
@@ -1104,15 +1104,15 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
 
       {/* ADD MANUAL REGISTRATION MODAL */}
       {showAddReg && (
-        <div className="fixed inset-0 z-[65] flex items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-md">
+        <div className="fixed inset-0 z-[65] flex items-center justify-center overflow-y-auto bg-black/40 p-4 backdrop-blur-md">
           <form
             onSubmit={handleCreateManual}
-            className="liquid-glass-modal relative my-8 w-full max-w-lg space-y-3 rounded-3xl p-6 text-xs text-white shadow-2xl"
+            className="bg-white border border-[#EAECF0] shadow-xl text-[#101828] relative my-8 w-full max-w-lg space-y-3 rounded-3xl p-6 text-xs text-[#101828] shadow-2xl"
           >
             <button
               type="button"
               onClick={() => setShowAddReg(false)}
-              className="absolute right-4 top-4 rounded p-1.5 text-zinc-400 hover:text-white"
+              className="absolute right-4 top-4 rounded p-1.5 text-[#667085] hover:text-[#101828]"
             >
               <X className="h-5 w-5" />
             </button>
@@ -1128,10 +1128,10 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
                     categoryId: nextT?.categories[0]?.categoryKey ?? 'open',
                   });
                 }}
-                className="liquid-glass-input w-full rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2"
               >
                 {tournaments.map((t) => (
-                  <option key={t.id} value={t.id} className="bg-zinc-950 text-white">
+                  <option key={t.id} value={t.id} className="bg-[#F9FAFB] text-[#101828]">
                     {t.title} {t.seasonLabel ? `(${t.seasonLabel})` : ''}
                   </option>
                 ))}
@@ -1142,24 +1142,24 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
               onChange={(e) =>
                 setNewRegForm({ ...newRegForm, categoryId: e.target.value })
               }
-              className="liquid-glass-input w-full rounded-xl px-3 py-2"
+              className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2"
             >
               {(selectedAddTournament?.categories ?? []).length > 0 ? (
                 selectedAddTournament!.categories.map((c) => (
                   <option
                     key={c.id}
                     value={c.categoryKey}
-                    className="bg-zinc-950 text-white"
+                    className="bg-[#F9FAFB] text-[#101828]"
                   >
                     {c.name} (₹{c.entryFeeInr})
                   </option>
                 ))
               ) : (
                 <>
-                  <option value="u19" className="bg-zinc-950 text-white">Under 19 (₹300)</option>
-                  <option value="u15" className="bg-zinc-950 text-white">Under 15 (₹300)</option>
-                  <option value="u13" className="bg-zinc-950 text-white">Under 13 (₹300)</option>
-                  <option value="open" className="bg-zinc-950 text-white">Open Category (₹400)</option>
+                  <option value="u19" className="bg-[#F9FAFB] text-[#101828]">Under 19 (₹300)</option>
+                  <option value="u15" className="bg-[#F9FAFB] text-[#101828]">Under 15 (₹300)</option>
+                  <option value="u13" className="bg-[#F9FAFB] text-[#101828]">Under 13 (₹300)</option>
+                  <option value="open" className="bg-[#F9FAFB] text-[#101828]">Open Category (₹400)</option>
                 </>
               )}
             </select>
@@ -1171,7 +1171,7 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
                 onChange={(e) =>
                   setNewRegForm({ ...newRegForm, playerName: e.target.value })
                 }
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
               <input
                 required
@@ -1181,7 +1181,7 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
                 onChange={(e) =>
                   setNewRegForm({ ...newRegForm, email: e.target.value })
                 }
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
               <input
                 required
@@ -1190,7 +1190,7 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
                 onChange={(e) =>
                   setNewRegForm({ ...newRegForm, phone: e.target.value })
                 }
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
               <input
                 placeholder="City"
@@ -1198,7 +1198,7 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
                 onChange={(e) =>
                   setNewRegForm({ ...newRegForm, city: e.target.value })
                 }
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
               <input
                 placeholder="CKC Player ID (Optional)"
@@ -1206,7 +1206,7 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
                 onChange={(e) =>
                   setNewRegForm({ ...newRegForm, ckcPlayerId: e.target.value })
                 }
-                className="liquid-glass-input font-mono-id rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none font-mono-id rounded-xl px-3 py-2"
               />
               <select
                 value={newRegForm.paymentStatus}
@@ -1216,16 +1216,16 @@ export const AdminRegistrationsView: React.FC<AdminRegistrationsViewProps> = ({
                     paymentStatus: e.target.value as 'pending_payment' | 'paid_verified' | 'cancelled',
                   })
                 }
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               >
-                <option value="pending_payment" className="bg-zinc-950 text-white">pending_payment</option>
-                <option value="paid_verified" className="bg-zinc-950 text-white">paid_verified</option>
-                <option value="cancelled" className="bg-zinc-950 text-white">cancelled</option>
+                <option value="pending_payment" className="bg-[#F9FAFB] text-[#101828]">pending_payment</option>
+                <option value="paid_verified" className="bg-[#F9FAFB] text-[#101828]">paid_verified</option>
+                <option value="cancelled" className="bg-[#F9FAFB] text-[#101828]">cancelled</option>
               </select>
             </div>
             <button
               type="submit"
-              className="w-full rounded-full bg-white py-2.5 text-xs font-bold text-black hover:bg-zinc-200"
+              className="w-full rounded-full bg-[#6D4AFF] py-2.5 text-xs font-bold text-[#101828] hover:bg-zinc-200"
             >
               Add Registration Record
             </button>

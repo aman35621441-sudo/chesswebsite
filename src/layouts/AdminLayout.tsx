@@ -440,12 +440,8 @@ export function AdminLayout() {
               ))}
           </div>
 
-          {/* Content Area: light canvas on Overview, dark surface on legacy sub-panels */}
-          <main
-            className={`flex-1 overflow-y-auto p-4 sm:p-6 ${
-              isOverviewRoute ? 'bg-[#F7F8FC] text-[#101828]' : 'bg-[#0B0F17] text-white'
-            }`}
-          >
+          {/* Content Area: unified Salesly SaaS light canvas across all panels */}
+          <main className="flex-1 overflow-y-auto bg-[#F7F8FC] p-4 text-[#101828] sm:p-6">
             <Outlet context={{ overview, canAccess, showToast, reloadOverview: loadOverview }} />
           </main>
         </div>

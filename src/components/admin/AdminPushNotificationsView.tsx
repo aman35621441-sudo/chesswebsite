@@ -201,65 +201,65 @@ export const AdminPushNotificationsView: React.FC<AdminPushNotificationsViewProp
   return (
     <div className="space-y-6">
       <div className="grid gap-3 sm:grid-cols-4">
-        <div className="liquid-glass rounded-2xl p-4 text-xs">
-          <p className="text-[10px] uppercase tracking-wider text-zinc-400">Active Device Tokens</p>
-          <p className="mt-1 font-display text-2xl font-bold text-white">
+        <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-4 text-xs">
+          <p className="text-[10px] uppercase tracking-wider text-[#667085]">Active Device Tokens</p>
+          <p className="mt-1 font-display text-2xl font-bold text-[#101828]">
             {center?.totalActiveTokens ?? 0}
           </p>
-          <p className="text-[11px] text-zinc-400">
+          <p className="text-[11px] text-[#667085]">
             {center?.activeDeviceUsersCount ?? 0} unique CKC accounts
           </p>
         </div>
-        <div className="liquid-glass rounded-2xl p-4 text-xs">
-          <p className="text-[10px] uppercase tracking-wider text-zinc-400">Players / Staff</p>
-          <p className="mt-1 font-display text-2xl font-bold text-white">
+        <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-4 text-xs">
+          <p className="text-[10px] uppercase tracking-wider text-[#667085]">Players / Staff</p>
+          <p className="mt-1 font-display text-2xl font-bold text-[#101828]">
             {center?.segmentCounts?.all_players ?? 0} / {center?.segmentCounts?.all_staff ?? 0}
           </p>
-          <p className="text-[11px] text-zinc-400">
+          <p className="text-[11px] text-[#667085]">
             With CKC ID: {center?.segmentCounts?.players_with_ckc_id ?? 0}
           </p>
         </div>
-        <div className="liquid-glass rounded-2xl p-4 text-xs">
-          <p className="text-[10px] uppercase tracking-wider text-zinc-400">Pending Pay / Checked-In</p>
-          <p className="mt-1 font-display text-2xl font-bold text-amber-300">
+        <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-4 text-xs">
+          <p className="text-[10px] uppercase tracking-wider text-[#667085]">Pending Pay / Checked-In</p>
+          <p className="mt-1 font-display text-2xl font-bold text-amber-700">
             {center?.segmentCounts?.pending_payments ?? 0} / {center?.segmentCounts?.checked_in_players ?? 0}
           </p>
-          <p className="text-[11px] text-zinc-400">Targetable instantly</p>
+          <p className="text-[11px] text-[#667085]">Targetable instantly</p>
         </div>
-        <div className="liquid-glass rounded-2xl p-4 text-xs">
-          <p className="text-[10px] uppercase tracking-wider text-zinc-400">Campaigns Logged</p>
-          <p className="mt-1 font-display text-2xl font-bold text-emerald-300">
+        <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-4 text-xs">
+          <p className="text-[10px] uppercase tracking-wider text-[#667085]">Campaigns Logged</p>
+          <p className="mt-1 font-display text-2xl font-bold text-emerald-700">
             {center?.campaigns?.length ?? 0}
           </p>
-          <p className="text-[11px] text-zinc-400">Draft, scheduled &amp; sent</p>
+          <p className="text-[11px] text-[#667085]">Draft, scheduled &amp; sent</p>
         </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1.55fr_1fr]">
         {/* Composer */}
-        <div className="liquid-glass space-y-4 rounded-3xl p-5 text-xs text-white">
+        <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] space-y-4 rounded-3xl p-5 text-xs text-[#101828]">
           <div className="flex items-center justify-between gap-2">
             <h4 className="flex items-center gap-2 font-display text-lg font-bold">
-              <Bell className="h-5 w-5 text-amber-300" />
+              <Bell className="h-5 w-5 text-amber-700" />
               Compose Custom Mobile Push Notification
             </h4>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block sm:col-span-2">
-              <span className="text-[10px] font-semibold uppercase text-zinc-400">
+              <span className="text-[10px] font-semibold uppercase text-[#667085]">
                 Notification Title *
               </span>
               <input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g. Round 2 Pairings & Table Seating Published"
-                className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2.5 text-sm"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2.5 text-sm"
               />
             </label>
 
             <label className="block sm:col-span-2">
-              <span className="text-[10px] font-semibold uppercase text-zinc-400">
+              <span className="text-[10px] font-semibold uppercase text-[#667085]">
                 Notification Message *
               </span>
               <textarea
@@ -267,21 +267,21 @@ export const AdminPushNotificationsView: React.FC<AdminPushNotificationsViewProp
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="Check your assigned board and physical Table QR card before 10:30 AM."
-                className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2 text-xs"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2 text-xs"
               />
             </label>
 
             <label className="block">
-              <span className="text-[10px] font-semibold uppercase text-zinc-400">
+              <span className="text-[10px] font-semibold uppercase text-[#667085]">
                 Notification Type / Category
               </span>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
               >
                 {CATEGORIES.map((c) => (
-                  <option key={c.value} value={c.value} className="bg-zinc-950 text-white">
+                  <option key={c.value} value={c.value} className="bg-[#F9FAFB] text-[#101828]">
                     {c.label}
                   </option>
                 ))}
@@ -289,7 +289,7 @@ export const AdminPushNotificationsView: React.FC<AdminPushNotificationsViewProp
             </label>
 
             <label className="block">
-              <span className="text-[10px] font-semibold uppercase text-zinc-400">
+              <span className="text-[10px] font-semibold uppercase text-[#667085]">
                 Recipient Segment *
               </span>
               <select
@@ -298,10 +298,10 @@ export const AdminPushNotificationsView: React.FC<AdminPushNotificationsViewProp
                   setTargetSegment(e.target.value);
                   setAudiencePreview(null);
                 }}
-                className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
               >
                 {SEGMENTS.map((s) => (
-                  <option key={s.value} value={s.value} className="bg-zinc-950 text-white">
+                  <option key={s.value} value={s.value} className="bg-[#F9FAFB] text-[#101828]">
                     {s.label}
                   </option>
                 ))}
@@ -317,19 +317,19 @@ export const AdminPushNotificationsView: React.FC<AdminPushNotificationsViewProp
               'custom_segment',
             ].includes(targetSegment) && (
               <label className="block">
-                <span className="text-[10px] font-semibold uppercase text-zinc-400">
+                <span className="text-[10px] font-semibold uppercase text-[#667085]">
                   Tournament Scope
                 </span>
                 <select
                   value={tournamentId}
                   onChange={(e) => setTournamentId(e.target.value)}
-                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
                 >
-                  <option value="" className="bg-zinc-950 text-white">
+                  <option value="" className="bg-[#F9FAFB] text-[#101828]">
                     All Tournaments
                   </option>
                   {tournaments.map((t) => (
-                    <option key={t.id} value={t.id} className="bg-zinc-950 text-white">
+                    <option key={t.id} value={t.id} className="bg-[#F9FAFB] text-[#101828]">
                       {t.title} {t.seasonLabel ? `(${t.seasonLabel})` : ''}
                     </option>
                   ))}
@@ -339,26 +339,26 @@ export const AdminPushNotificationsView: React.FC<AdminPushNotificationsViewProp
 
             {targetSegment === 'tournament_category' && (
               <label className="block">
-                <span className="text-[10px] font-semibold uppercase text-zinc-400">
+                <span className="text-[10px] font-semibold uppercase text-[#667085]">
                   Tournament Category
                 </span>
                 <select
                   value={categoryId}
                   onChange={(e) => setCategoryId(e.target.value)}
-                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
                 >
                   {selectedTourCats.length > 0 ? (
                     selectedTourCats.map((c) => (
-                      <option key={c.id} value={c.categoryKey} className="bg-zinc-950 text-white">
+                      <option key={c.id} value={c.categoryKey} className="bg-[#F9FAFB] text-[#101828]">
                         {c.name}
                       </option>
                     ))
                   ) : (
                     <>
-                      <option value="open" className="bg-zinc-950 text-white">Open</option>
-                      <option value="u19" className="bg-zinc-950 text-white">Under 19</option>
-                      <option value="u15" className="bg-zinc-950 text-white">Under 15</option>
-                      <option value="u13" className="bg-zinc-950 text-white">Under 13</option>
+                      <option value="open" className="bg-[#F9FAFB] text-[#101828]">Open</option>
+                      <option value="u19" className="bg-[#F9FAFB] text-[#101828]">Under 19</option>
+                      <option value="u15" className="bg-[#F9FAFB] text-[#101828]">Under 15</option>
+                      <option value="u13" className="bg-[#F9FAFB] text-[#101828]">Under 13</option>
                     </>
                   )}
                 </select>
@@ -367,19 +367,19 @@ export const AdminPushNotificationsView: React.FC<AdminPushNotificationsViewProp
 
             {targetSegment === 'staff_department' && (
               <label className="block">
-                <span className="text-[10px] font-semibold uppercase text-zinc-400">
+                <span className="text-[10px] font-semibold uppercase text-[#667085]">
                   Staff Department
                 </span>
                 <select
                   value={department}
                   onChange={(e) => setDepartment(e.target.value)}
-                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
                 >
-                  <option value="" className="bg-zinc-950 text-white">
+                  <option value="" className="bg-[#F9FAFB] text-[#101828]">
                     All Staff Departments
                   </option>
                   {(center?.departments ?? []).map((d) => (
-                    <option key={d} value={d} className="bg-zinc-950 text-white">
+                    <option key={d} value={d} className="bg-[#F9FAFB] text-[#101828]">
                       {d}
                     </option>
                   ))}
@@ -392,17 +392,17 @@ export const AdminPushNotificationsView: React.FC<AdminPushNotificationsViewProp
                 <select
                   value={customRole}
                   onChange={(e) => setCustomRole(e.target.value)}
-                  className="liquid-glass-input rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
                 >
-                  <option value="" className="bg-zinc-950 text-white">Any Role</option>
-                  <option value="player" className="bg-zinc-950 text-white">Players Only</option>
-                  <option value="staff" className="bg-zinc-950 text-white">Staff Only</option>
+                  <option value="" className="bg-[#F9FAFB] text-[#101828]">Any Role</option>
+                  <option value="player" className="bg-[#F9FAFB] text-[#101828]">Players Only</option>
+                  <option value="staff" className="bg-[#F9FAFB] text-[#101828]">Staff Only</option>
                 </select>
                 <input
                   placeholder="Filter District (optional)"
                   value={customDistrict}
                   onChange={(e) => setCustomDistrict(e.target.value)}
-                  className="liquid-glass-input rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
                 />
                 <label className="flex items-center gap-2 sm:col-span-2">
                   <input
@@ -416,13 +416,13 @@ export const AdminPushNotificationsView: React.FC<AdminPushNotificationsViewProp
             )}
 
             {targetSegment === 'individual_users' && (
-              <div className="space-y-2 rounded-2xl border border-white/15 bg-black/40 p-3 sm:col-span-2">
+              <div className="space-y-2 rounded-2xl border border-[#EAECF0] bg-[#F9FAFB] p-3 sm:col-span-2">
                 <input
                   type="search"
                   placeholder="Search user name, email, or CKC ID..."
                   value={userSearch}
                   onChange={(e) => setUserSearch(e.target.value)}
-                  className="liquid-glass-input w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2"
                 />
                 <div className="max-h-36 space-y-1 overflow-y-auto">
                   {filteredUsers.slice(0, 35).map((u) => {
@@ -430,7 +430,7 @@ export const AdminPushNotificationsView: React.FC<AdminPushNotificationsViewProp
                     return (
                       <label
                         key={u.id}
-                        className="flex cursor-pointer items-center justify-between rounded-lg px-2 py-1 hover:bg-white/10"
+                        className="flex cursor-pointer items-center justify-between rounded-lg px-2 py-1 hover:bg-[#F2F4F7]"
                       >
                         <span className="flex items-center gap-2">
                           <input
@@ -446,7 +446,7 @@ export const AdminPushNotificationsView: React.FC<AdminPushNotificationsViewProp
                             {u.fullName} ({u.ckcPlayerId || u.email})
                           </span>
                         </span>
-                        <span className="text-[10px] text-zinc-400">
+                        <span className="text-[10px] text-[#667085]">
                           {u.hasPushToken ? 'App Push Ready' : 'Inbox Only'}
                         </span>
                       </label>
@@ -457,16 +457,16 @@ export const AdminPushNotificationsView: React.FC<AdminPushNotificationsViewProp
             )}
 
             <label className="block">
-              <span className="text-[10px] font-semibold uppercase text-zinc-400">
+              <span className="text-[10px] font-semibold uppercase text-[#667085]">
                 Destination App Screen
               </span>
               <select
                 value={destinationScreen}
                 onChange={(e) => setDestinationScreen(e.target.value)}
-                className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
               >
                 {DEST_SCREENS.map((d) => (
-                  <option key={d.value} value={d.value} className="bg-zinc-950 text-white">
+                  <option key={d.value} value={d.value} className="bg-[#F9FAFB] text-[#101828]">
                     {d.label}
                   </option>
                 ))}
@@ -474,38 +474,38 @@ export const AdminPushNotificationsView: React.FC<AdminPushNotificationsViewProp
             </label>
 
             <label className="block">
-              <span className="text-[10px] font-semibold uppercase text-zinc-400">
+              <span className="text-[10px] font-semibold uppercase text-[#667085]">
                 Optional Image URL
               </span>
               <input
                 value={imageUrl}
                 onChange={(e) => setImageUrl(e.target.value)}
                 placeholder="https://www.chessknightclub.in/..."
-                className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
               />
             </label>
 
             <label className="block">
-              <span className="text-[10px] font-semibold uppercase text-zinc-400">
+              <span className="text-[10px] font-semibold uppercase text-[#667085]">
                 Optional Custom Deep Link (ckc://...)
               </span>
               <input
                 value={deepLink}
                 onChange={(e) => setDeepLink(e.target.value)}
                 placeholder="/tournament/mind-masters-open-s2"
-                className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
               />
             </label>
 
             <label className="block">
-              <span className="text-[10px] font-semibold uppercase text-zinc-400">
+              <span className="text-[10px] font-semibold uppercase text-[#667085]">
                 Schedule Timestamp (Optional)
               </span>
               <input
                 type="datetime-local"
                 value={scheduledFor}
                 onChange={(e) => setScheduledFor(e.target.value)}
-                className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
               />
             </label>
           </div>
@@ -514,7 +514,7 @@ export const AdminPushNotificationsView: React.FC<AdminPushNotificationsViewProp
             <button
               type="button"
               onClick={() => void handlePreviewAudience()}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/[0.06] px-4 py-2 font-semibold text-white hover:border-white/50"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#EAECF0] bg-white/[0.06] px-4 py-2 font-semibold text-[#101828] hover:border-[#D0D5DD]"
             >
               <Users className="h-3.5 w-3.5" />
               Preview Audience Count
@@ -523,7 +523,7 @@ export const AdminPushNotificationsView: React.FC<AdminPushNotificationsViewProp
               type="button"
               disabled={busyMode !== null}
               onClick={() => void handleSubmit('send_test')}
-              className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-500/15 px-4 py-2 font-semibold text-amber-200 hover:bg-amber-500/25 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-50 px-4 py-2 font-semibold text-amber-700 hover:bg-amber-50 disabled:opacity-50"
             >
               <FlaskConical className="h-3.5 w-3.5" />
               {busyMode === 'send_test' ? 'Sending Test...' : 'Send Test to Me'}
@@ -532,7 +532,7 @@ export const AdminPushNotificationsView: React.FC<AdminPushNotificationsViewProp
               type="button"
               disabled={busyMode !== null}
               onClick={() => void handleSubmit('draft')}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/[0.06] px-4 py-2 font-semibold text-white hover:border-white/50 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#EAECF0] bg-white/[0.06] px-4 py-2 font-semibold text-[#101828] hover:border-[#D0D5DD] disabled:opacity-50"
             >
               <FileText className="h-3.5 w-3.5" />
               Save Draft
@@ -542,7 +542,7 @@ export const AdminPushNotificationsView: React.FC<AdminPushNotificationsViewProp
                 type="button"
                 disabled={busyMode !== null}
                 onClick={() => void handleSubmit('schedule')}
-                className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/40 bg-sky-500/15 px-4 py-2 font-semibold text-sky-200 hover:bg-sky-500/25 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/40 bg-sky-50 px-4 py-2 font-semibold text-sky-700 hover:bg-sky-50 disabled:opacity-50"
               >
                 <CalendarClock className="h-3.5 w-3.5" />
                 Schedule Push
@@ -552,7 +552,7 @@ export const AdminPushNotificationsView: React.FC<AdminPushNotificationsViewProp
               type="button"
               disabled={busyMode !== null}
               onClick={() => void handleSubmit('send_now')}
-              className="inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-2 font-bold text-black hover:bg-zinc-200 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#6D4AFF] px-5 py-2 font-bold text-[#101828] hover:bg-zinc-200 disabled:opacity-50"
             >
               <Send className="h-3.5 w-3.5" />
               {busyMode === 'send_now' ? 'Dispatching...' : 'Send Notification Now'}
@@ -560,13 +560,13 @@ export const AdminPushNotificationsView: React.FC<AdminPushNotificationsViewProp
           </div>
 
           {audiencePreview && (
-            <div className="rounded-2xl border border-emerald-400/35 bg-emerald-500/10 p-3 text-[11px] text-emerald-100">
+            <div className="rounded-2xl border border-emerald-400/35 bg-emerald-50 p-3 text-[11px] text-emerald-100">
               <p className="font-bold">
                 Targeted Segment Match: {audiencePreview.matchedCount} CKC account(s) •{' '}
                 {audiencePreview.withPushDeviceCount} with active mobile push token(s)
               </p>
               {audiencePreview.sampleRecipients.length > 0 && (
-                <p className="mt-1 text-emerald-200/80">
+                <p className="mt-1 text-emerald-700/80">
                   Sample:{' '}
                   {audiencePreview.sampleRecipients
                     .map((r) => `${r.fullName} (${r.ckcPlayerId || r.email})`)
@@ -578,23 +578,23 @@ export const AdminPushNotificationsView: React.FC<AdminPushNotificationsViewProp
         </div>
 
         {/* Live Mobile Notification Preview */}
-        <div className="liquid-glass space-y-4 rounded-3xl p-5 text-xs text-white">
-          <p className="flex items-center gap-2 font-mono-id text-[11px] font-bold uppercase tracking-wider text-amber-300">
+        <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] space-y-4 rounded-3xl p-5 text-xs text-[#101828]">
+          <p className="flex items-center gap-2 font-mono-id text-[11px] font-bold uppercase tracking-wider text-amber-700">
             <Eye className="h-4 w-4" />
             Live Android / iOS Push Preview
           </p>
-          <div className="rounded-3xl border border-white/15 bg-zinc-950 p-4 shadow-2xl">
-            <div className="flex items-center justify-between text-[10px] text-zinc-400">
-              <span className="flex items-center gap-1.5 font-semibold text-amber-300">
+          <div className="rounded-3xl border border-[#EAECF0] bg-[#F9FAFB] p-4 shadow-2xl">
+            <div className="flex items-center justify-between text-[10px] text-[#667085]">
+              <span className="flex items-center gap-1.5 font-semibold text-amber-700">
                 <Smartphone className="h-3.5 w-3.5" />
                 Chess Knight Club
               </span>
               <span>now</span>
             </div>
-            <p className="mt-2 font-bold text-white">
+            <p className="mt-2 font-bold text-[#101828]">
               {title.trim() || 'Notification Title Preview'}
             </p>
-            <p className="mt-1 text-[11px] leading-relaxed text-zinc-300">
+            <p className="mt-1 text-[11px] leading-relaxed text-[#475467]">
               {message.trim() ||
                 'Your custom tournament alert, seating instruction, or CKC notice will appear cleanly on lock screens and notification trays.'}
             </p>
@@ -605,16 +605,16 @@ export const AdminPushNotificationsView: React.FC<AdminPushNotificationsViewProp
                 className="mt-2.5 max-h-32 w-full rounded-xl object-cover"
               />
             )}
-            <div className="mt-3 flex flex-wrap gap-1.5 text-[10px] text-zinc-400">
-              <span className="rounded-full border border-white/15 px-2 py-0.5">
+            <div className="mt-3 flex flex-wrap gap-1.5 text-[10px] text-[#667085]">
+              <span className="rounded-full border border-[#EAECF0] px-2 py-0.5">
                 Type: {category}
               </span>
-              <span className="rounded-full border border-white/15 px-2 py-0.5">
+              <span className="rounded-full border border-[#EAECF0] px-2 py-0.5">
                 Tap -&gt; {destinationScreen}
               </span>
             </div>
           </div>
-          <p className="text-[11px] leading-relaxed text-zinc-400">
+          <p className="text-[11px] leading-relaxed text-[#667085]">
             Users also receive every dispatched alert inside their in-app Notifications History inbox,
             even if OS banner permissions are turned off.
           </p>
@@ -622,19 +622,19 @@ export const AdminPushNotificationsView: React.FC<AdminPushNotificationsViewProp
       </div>
 
       {/* Campaign Delivery History */}
-      <div className="liquid-glass rounded-3xl p-5 text-xs text-white">
+      <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-3xl p-5 text-xs text-[#101828]">
         <div className="mb-3 flex items-center justify-between">
           <h4 className="font-display text-lg font-bold">Push Campaign History</h4>
-          {loading && <span className="text-[11px] text-zinc-400">Refreshing...</span>}
+          {loading && <span className="text-[11px] text-[#667085]">Refreshing...</span>}
         </div>
         {(center?.campaigns ?? []).length === 0 ? (
-          <p className="py-6 text-center text-zinc-400">
+          <p className="py-6 text-center text-[#667085]">
             No custom push notification campaigns created yet.
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left">
-              <thead className="border-b border-white/10 text-[10px] uppercase text-zinc-400">
+              <thead className="border-b border-[#EAECF0] text-[10px] uppercase text-[#667085]">
                 <tr>
                   <th className="px-3 py-2">Notification</th>
                   <th className="px-3 py-2">Segment</th>
@@ -644,26 +644,26 @@ export const AdminPushNotificationsView: React.FC<AdminPushNotificationsViewProp
                   <th className="px-3 py-2">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/10">
+              <tbody className="divide-y divide-[#EAECF0]">
                 {(center?.campaigns ?? []).map((c) => (
                   <tr key={c.id} className="hover:bg-white/[0.03]">
                     <td className="px-3 py-2.5">
-                      <p className="font-semibold text-white">{c.title}</p>
-                      <p className="max-w-sm truncate text-[11px] text-zinc-400">{c.message}</p>
+                      <p className="font-semibold text-[#101828]">{c.title}</p>
+                      <p className="max-w-sm truncate text-[11px] text-[#667085]">{c.message}</p>
                     </td>
-                    <td className="px-3 py-2.5 font-mono-id text-[11px] text-zinc-300">
+                    <td className="px-3 py-2.5 font-mono-id text-[11px] text-[#475467]">
                       {c.targetSegment}
                     </td>
                     <td className="px-3 py-2.5">
                       <span
                         className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono-id text-[10px] uppercase ${
                           c.status === 'sent'
-                            ? 'bg-emerald-500/20 text-emerald-300'
+                            ? 'bg-emerald-50 text-emerald-700'
                             : c.status === 'scheduled'
-                              ? 'bg-sky-500/20 text-sky-300'
+                              ? 'bg-sky-50 text-sky-700'
                               : c.status === 'failed' || c.status === 'cancelled'
-                                ? 'bg-rose-500/20 text-rose-300'
-                                : 'bg-white/15 text-zinc-200'
+                                ? 'bg-rose-50 text-rose-700'
+                                : 'bg-[#F9FAFB] text-[#344054]'
                         }`}
                       >
                         {c.status === 'sent' && <CheckCircle2 className="h-3 w-3" />}
@@ -674,7 +674,7 @@ export const AdminPushNotificationsView: React.FC<AdminPushNotificationsViewProp
                     <td className="px-3 py-2.5 font-mono-id">
                       {c.targetedCount} / {c.deliveredCount} / {c.failedCount}
                     </td>
-                    <td className="px-3 py-2.5 text-[11px] text-zinc-400">
+                    <td className="px-3 py-2.5 text-[11px] text-[#667085]">
                       {new Date(c.sentAt || c.scheduledFor || c.createdAt).toLocaleString()}
                     </td>
                     <td className="px-3 py-2.5">
@@ -687,7 +687,7 @@ export const AdminPushNotificationsView: React.FC<AdminPushNotificationsViewProp
                               onToast(`Dispatched "${c.title}".`);
                               await loadCenter();
                             }}
-                            className="rounded-lg bg-white px-2.5 py-1 text-[10px] font-bold text-black hover:bg-zinc-200"
+                            className="rounded-lg bg-[#6D4AFF] px-2.5 py-1 text-[10px] font-bold text-[#101828] hover:bg-zinc-200"
                           >
                             Send Now
                           </button>
@@ -700,7 +700,7 @@ export const AdminPushNotificationsView: React.FC<AdminPushNotificationsViewProp
                               onToast(`Cancelled scheduled campaign "${c.title}".`);
                               await loadCenter();
                             }}
-                            className="rounded-lg border border-rose-400/40 bg-rose-500/15 px-2.5 py-1 text-[10px] font-semibold text-rose-200"
+                            className="rounded-lg border border-rose-400/40 bg-rose-50 px-2.5 py-1 text-[10px] font-semibold text-rose-700"
                           >
                             Cancel
                           </button>

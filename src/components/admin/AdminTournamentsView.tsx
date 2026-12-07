@@ -397,14 +397,14 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
     <div className="space-y-6">
       {/* Top Sub-Navigation */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-2 rounded-full border border-white/15 bg-black/50 p-1">
+        <div className="flex gap-2 rounded-full border border-[#EAECF0] bg-[#F9FAFB] p-1">
           <button
             type="button"
             onClick={() => setSubTab('season2')}
             className={`rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${
               subTab === 'season2'
-                ? 'bg-white text-black'
-                : 'text-zinc-300 hover:text-white'
+                ? 'bg-[#6D4AFF] text-white'
+                : 'text-[#475467] hover:text-[#101828]'
             }`}
           >
             Mind Masters Season 2 Panel
@@ -414,8 +414,8 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
             onClick={() => setSubTab('all')}
             className={`rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${
               subTab === 'all'
-                ? 'bg-white text-black'
-                : 'text-zinc-300 hover:text-white'
+                ? 'bg-[#6D4AFF] text-white'
+                : 'text-[#475467] hover:text-[#101828]'
             }`}
           >
             All Tournaments ({tournaments.length})
@@ -426,7 +426,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
           <button
             type="button"
             onClick={() => setShowLichessModal(true)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold text-white hover:bg-white/20"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#EAECF0] bg-[#F9FAFB] px-4 py-2 text-xs font-semibold text-[#101828] hover:bg-[#F2F4F7]"
           >
             <Trophy className="h-3.5 w-3.5" />
             Create Lichess Arena / Swiss
@@ -434,7 +434,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
           <button
             type="button"
             onClick={() => setShowCreateModal(true)}
-            className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-black hover:bg-zinc-200"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#6D4AFF] px-4 py-2 text-xs font-bold text-[#101828] hover:bg-zinc-200"
           >
             <Plus className="h-3.5 w-3.5" />
             Create Tournament
@@ -445,22 +445,22 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
       {/* A. MIND MASTERS SEASON 2 DEDICATED CONTROL PANEL */}
       {subTab === 'season2' && season2Tournament && (
         <div className="space-y-6">
-          <div className="liquid-glass rounded-2xl p-6">
-            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/10 pb-4">
+          <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-6">
+            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#EAECF0] pb-4">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono-id rounded-full border border-white/25 bg-white/10 px-3 py-0.5 text-[10px] font-semibold uppercase text-white">
+                  <span className="font-mono-id rounded-full border border-[#EAECF0] bg-[#F9FAFB] px-3 py-0.5 text-[10px] font-semibold uppercase text-[#101828]">
                     {season2Tournament.status.replaceAll('_', ' ')}
                   </span>
-                  <span className="font-mono-id text-[11px] text-zinc-400">
+                  <span className="font-mono-id text-[11px] text-[#667085]">
                     Starts {season2Tournament.startDateLabel} • Prize Summary ₹
                     {season2Tournament.prizePoolInr.toLocaleString('en-IN')}
                   </span>
                 </div>
-                <h3 className="mt-2 font-display text-2xl font-bold text-white">
+                <h3 className="mt-2 font-display text-2xl font-bold text-[#101828]">
                   {season2Tournament.title} — {season2Tournament.seasonLabel}
                 </h3>
-                <p className="mt-1 text-xs text-zinc-300">
+                <p className="mt-1 text-xs text-[#475467]">
                   Venue: {season2Tournament.venue} • Time Control:{' '}
                   {season2Tournament.timeControl} • Rounds: {season2Tournament.rounds}
                 </p>
@@ -478,7 +478,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                 <button
                   type="button"
                   onClick={() => openTournamentEditor(season2Tournament)}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-black hover:bg-zinc-200"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#6D4AFF] px-4 py-2 text-xs font-bold text-[#101828] hover:bg-zinc-200"
                 >
                   <Edit3 className="h-3.5 w-3.5" />
                   Edit Season 2 Event Settings
@@ -486,7 +486,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowAddCategory(season2Tournament)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/[0.06] px-4 py-2 text-xs font-semibold text-white hover:border-white/50"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#EAECF0] bg-white/[0.06] px-4 py-2 text-xs font-semibold text-[#101828] hover:border-[#D0D5DD]"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Add Category
@@ -494,12 +494,12 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleCloneTournament(season2Tournament)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/[0.06] px-4 py-2 text-xs font-semibold text-white hover:border-white/50"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#EAECF0] bg-white/[0.06] px-4 py-2 text-xs font-semibold text-[#101828] hover:border-[#D0D5DD]"
                 >
                   <Copy className="h-3.5 w-3.5" />
                   Clone Event
                 </button>
-                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-sky-400/40 bg-sky-500/15 px-4 py-2 text-xs font-semibold text-sky-200 hover:bg-sky-500/25">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-sky-400/40 bg-sky-50 px-4 py-2 text-xs font-semibold text-sky-700 hover:bg-sky-50">
                   Upload Prospectus PDF
                   <input
                     type="file"
@@ -535,7 +535,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                       onError(err instanceof Error ? err.message : 'Unable to delete seating plan.');
                     }
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/40 bg-rose-500/15 px-4 py-2 text-xs font-semibold text-rose-200 hover:bg-rose-500/25"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/40 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   Delete Seating Plan
@@ -544,35 +544,35 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
             </div>
 
             <div className="mt-4 grid gap-3 sm:grid-cols-4">
-              <div className="liquid-glass-subtle rounded-xl p-3">
-                <p className="text-[10px] font-semibold uppercase text-zinc-400">
+              <div className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-xl p-3">
+                <p className="text-[10px] font-semibold uppercase text-[#667085]">
                   Total Entries
                 </p>
-                <p className="mt-1 font-display text-xl font-bold text-white">
+                <p className="mt-1 font-display text-xl font-bold text-[#101828]">
                   {season2Tournament.stats?.totalRegistrations ?? 0}
                 </p>
               </div>
-              <div className="liquid-glass-subtle rounded-xl p-3">
-                <p className="text-[10px] font-semibold uppercase text-zinc-400">
+              <div className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-xl p-3">
+                <p className="text-[10px] font-semibold uppercase text-[#667085]">
                   Paid Registrations
                 </p>
-                <p className="mt-1 font-display text-xl font-bold text-emerald-300">
+                <p className="mt-1 font-display text-xl font-bold text-emerald-700">
                   {season2Tournament.stats?.paidRegistrations ?? 0}
                 </p>
               </div>
-              <div className="liquid-glass-subtle rounded-xl p-3">
-                <p className="text-[10px] font-semibold uppercase text-zinc-400">
+              <div className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-xl p-3">
+                <p className="text-[10px] font-semibold uppercase text-[#667085]">
                   Collected Revenue
                 </p>
-                <p className="mt-1 font-display text-xl font-bold text-white">
+                <p className="mt-1 font-display text-xl font-bold text-[#101828]">
                   ₹{(season2Tournament.stats?.collectedRevenueInr ?? 0).toLocaleString('en-IN')}
                 </p>
               </div>
-              <div className="liquid-glass-subtle rounded-xl p-3">
-                <p className="text-[10px] font-semibold uppercase text-zinc-400">
+              <div className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-xl p-3">
+                <p className="text-[10px] font-semibold uppercase text-[#667085]">
                   Public Sync Status
                 </p>
-                <p className="mt-1 flex items-center gap-1 text-xs font-bold text-emerald-300">
+                <p className="mt-1 flex items-center gap-1 text-xs font-bold text-emerald-700">
                   <CheckCircle2 className="h-4 w-4" />
                   Live Website Connected
                 </p>
@@ -585,21 +585,21 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
             {season2Tournament.categories.map((cat) => (
               <div
                 key={cat.id}
-                className={`liquid-glass rounded-2xl p-5 transition-all ${
+                className={`bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-5 transition-all ${
                   !cat.isEnabled ? 'opacity-60' : ''
                 }`}
               >
-                <div className="flex flex-wrap items-start justify-between gap-2 border-b border-white/10 pb-3">
+                <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#EAECF0] pb-3">
                   <div>
-                    <span className="font-mono-id text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                    <span className="font-mono-id text-[10px] font-semibold uppercase tracking-wider text-[#667085]">
                       {cat.dayLabel} {cat.eventDate ? `• ${cat.eventDate}` : ''}
                     </span>
-                    <h4 className="mt-0.5 font-display text-xl font-bold text-white">
+                    <h4 className="mt-0.5 font-display text-xl font-bold text-[#101828]">
                       {cat.name}
                     </h4>
-                    <p className="text-[11px] text-zinc-400">
+                    <p className="text-[11px] text-[#667085]">
                       {cat.scheduleText || 'Schedule TBA'} • Fee:{' '}
-                      <strong className="text-white">₹{cat.entryFeeInr}</strong> • Pool: ₹
+                      <strong className="text-[#101828]">₹{cat.entryFeeInr}</strong> • Pool: ₹
                       {cat.categoryPrizePoolInr.toLocaleString('en-IN')}
                     </p>
                   </div>
@@ -623,8 +623,8 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                       }
                       className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold ${
                         cat.registrationOpen
-                          ? 'bg-emerald-500/20 text-emerald-300'
-                          : 'bg-rose-500/20 text-rose-300'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : 'bg-rose-50 text-rose-700'
                       }`}
                     >
                       {cat.registrationOpen ? (
@@ -652,7 +652,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                             return onRefresh();
                           })
                       }
-                      className="rounded-full border border-white/20 bg-white/[0.06] px-2.5 py-1 text-[10px] font-semibold text-white hover:border-white/50"
+                      className="rounded-full border border-[#EAECF0] bg-white/[0.06] px-2.5 py-1 text-[10px] font-semibold text-[#101828] hover:border-[#D0D5DD]"
                     >
                       {cat.isEnabled ? 'Enabled' : 'Disabled'}
                     </button>
@@ -660,22 +660,22 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                 </div>
 
                 <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
-                  <div className="rounded-xl border border-white/10 bg-black/40 p-2.5">
-                    <span className="text-[10px] text-zinc-400">1st / 2nd / 3rd</span>
-                    <p className="font-mono-id mt-0.5 font-bold text-white">
+                  <div className="rounded-xl border border-[#EAECF0] bg-[#F9FAFB] p-2.5">
+                    <span className="text-[10px] text-[#667085]">1st / 2nd / 3rd</span>
+                    <p className="font-mono-id mt-0.5 font-bold text-[#101828]">
                       ₹{cat.firstPrizeInr} / ₹{cat.secondPrizeInr} / ₹{cat.thirdPrizeInr}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-white/10 bg-black/40 p-2.5">
-                    <span className="text-[10px] text-zinc-400">Entries / Seats</span>
-                    <p className="font-mono-id mt-0.5 font-bold text-white">
+                  <div className="rounded-xl border border-[#EAECF0] bg-[#F9FAFB] p-2.5">
+                    <span className="text-[10px] text-[#667085]">Entries / Seats</span>
+                    <p className="font-mono-id mt-0.5 font-bold text-[#101828]">
                       {cat.stats?.totalCount ?? 0}
                       {cat.maxSeats ? ` / ${cat.maxSeats}` : ' / ∞'}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-white/10 bg-black/40 p-2.5">
-                    <span className="text-[10px] text-zinc-400">Collected</span>
-                    <p className="font-mono-id mt-0.5 font-bold text-emerald-300">
+                  <div className="rounded-xl border border-[#EAECF0] bg-[#F9FAFB] p-2.5">
+                    <span className="text-[10px] text-[#667085]">Collected</span>
+                    <p className="font-mono-id mt-0.5 font-bold text-emerald-700">
                       ₹{(cat.stats?.collectedInr ?? 0).toLocaleString('en-IN')}
                     </p>
                   </div>
@@ -685,7 +685,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setEditingCategory(cat)}
-                    className="inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-black hover:bg-zinc-200"
+                    className="inline-flex items-center gap-1 rounded-full bg-[#6D4AFF] px-3.5 py-1.5 text-xs font-bold text-[#101828] hover:bg-zinc-200"
                   >
                     <Edit3 className="h-3 w-3" />
                     Edit Fee, Prizes &amp; Schedule
@@ -698,7 +698,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                         category: cat,
                       })
                     }
-                    className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/[0.06] px-3.5 py-1.5 text-xs font-semibold text-white hover:border-white/50"
+                    className="inline-flex items-center gap-1 rounded-full border border-[#EAECF0] bg-white/[0.06] px-3.5 py-1.5 text-xs font-semibold text-[#101828] hover:border-[#D0D5DD]"
                   >
                     <Users className="h-3 w-3" />
                     Players &amp; Attendance ({cat.stats?.totalCount ?? 0})
@@ -706,7 +706,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                   <button
                     type="button"
                     onClick={() => downloadCategoryCsv(season2Tournament, cat)}
-                    className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-white hover:border-white/50"
+                    className="inline-flex items-center gap-1 rounded-full border border-[#EAECF0] bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-[#101828] hover:border-[#D0D5DD]"
                   >
                     <Download className="h-3 w-3" />
                     CSV
@@ -727,22 +727,22 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search tournament title, season, or venue..."
-              className="liquid-glass-input w-full max-w-sm rounded-xl px-3.5 py-2 text-xs"
+              className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full max-w-sm rounded-xl px-3.5 py-2 text-xs"
             />
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="liquid-glass-input rounded-xl px-3 py-2 text-xs"
+              className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2 text-xs"
             >
-              <option value="all" className="bg-zinc-950 text-white">
+              <option value="all" className="bg-[#F9FAFB] text-[#101828]">
                 All Active Statuses
               </option>
               {ALL_STATUSES.map((s) => (
-                <option key={s.value} value={s.value} className="bg-zinc-950 text-white">
+                <option key={s.value} value={s.value} className="bg-[#F9FAFB] text-[#101828]">
                   {s.label}
                 </option>
               ))}
-              <option value="archived" className="bg-zinc-950 text-white">
+              <option value="archived" className="bg-[#F9FAFB] text-[#101828]">
                 Archived
               </option>
             </select>
@@ -750,38 +750,38 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
 
           <div className="grid gap-4">
             {filteredTournaments.map((t) => (
-              <div key={t.id} className="liquid-glass rounded-2xl p-5">
+              <div key={t.id} className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-5">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="flex items-start gap-4">
                     {t.posterUrl ? (
                       <img
                         src={t.posterUrl}
                         alt={t.title}
-                        className="h-16 w-24 rounded-xl border border-white/15 object-cover"
+                        className="h-16 w-24 rounded-xl border border-[#EAECF0] object-cover"
                       />
                     ) : (
-                      <div className="flex h-16 w-24 items-center justify-center rounded-xl border border-white/15 bg-black/50 text-zinc-500">
+                      <div className="flex h-16 w-24 items-center justify-center rounded-xl border border-[#EAECF0] bg-[#F9FAFB] text-[#667085]">
                         <Trophy className="h-6 w-6" />
                       </div>
                     )}
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono-id rounded-full border border-white/25 bg-white/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase text-white">
+                        <span className="font-mono-id rounded-full border border-[#EAECF0] bg-[#F9FAFB] px-2.5 py-0.5 text-[10px] font-semibold uppercase text-[#101828]">
                           {t.status.replaceAll('_', ' ')}
                         </span>
                         {t.isFeatured && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-black">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#6D4AFF] px-2 py-0.5 text-[10px] font-bold text-[#101828]">
                             <Star className="h-3 w-3" /> Featured
                           </span>
                         )}
-                        <span className="font-mono-id text-[10px] text-zinc-400">
+                        <span className="font-mono-id text-[10px] text-[#667085]">
                           {t.isPublished ? 'Published' : 'Unpublished Draft'}
                         </span>
                       </div>
-                      <h4 className="mt-1.5 font-display text-lg font-bold text-white">
+                      <h4 className="mt-1.5 font-display text-lg font-bold text-[#101828]">
                         {t.title} {t.seasonLabel ? `— ${t.seasonLabel}` : ''}
                       </h4>
-                      <p className="text-xs text-zinc-300">
+                      <p className="text-xs text-[#475467]">
                         {t.startDateLabel} • {t.venue} • Fee ₹{t.defaultFeeInr} • Prize Pool ₹
                         {t.prizePoolInr.toLocaleString('en-IN')} •{' '}
                         {t.stats?.totalRegistrations ?? 0} entries
@@ -800,14 +800,14 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                     <button
                       type="button"
                       onClick={() => openTournamentEditor(t)}
-                      className="rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-black hover:bg-zinc-200"
+                      className="rounded-full bg-[#6D4AFF] px-3.5 py-1.5 text-xs font-bold text-[#101828] hover:bg-zinc-200"
                     >
                       Edit All Fields
                     </button>
                     <button
                       type="button"
                       onClick={() => void handleCloneTournament(t)}
-                      className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-white hover:border-white/50"
+                      className="inline-flex items-center gap-1 rounded-full border border-[#EAECF0] bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-[#101828] hover:border-[#D0D5DD]"
                       title="Clone tournament & categories as a new draft"
                     >
                       <Copy className="h-3.5 w-3.5" />
@@ -827,7 +827,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                           `Updated registration status for ${t.title}.`
                         )
                       }
-                      className="rounded-full border border-white/20 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-white hover:border-white/50"
+                      className="rounded-full border border-[#EAECF0] bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-[#101828] hover:border-[#D0D5DD]"
                     >
                       {t.status === 'registration_open' ? 'Close Reg' : 'Open Reg'}
                     </button>
@@ -840,7 +840,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                           `${t.title} ${!t.isPublished ? 'published' : 'unpublished'}.`
                         )
                       }
-                      className="rounded-full border border-white/20 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-white hover:border-white/50"
+                      className="rounded-full border border-[#EAECF0] bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-[#101828] hover:border-[#D0D5DD]"
                     >
                       {t.isPublished ? 'Unpublish' : 'Publish'}
                     </button>
@@ -853,7 +853,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                           `Set "${t.title}" as Featured on Homepage.`
                         )
                       }
-                      className="rounded-full border border-white/20 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-white hover:border-white/50"
+                      className="rounded-full border border-[#EAECF0] bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-[#101828] hover:border-[#D0D5DD]"
                     >
                       Make Featured
                     </button>
@@ -866,7 +866,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                           `${t.title} ${!t.isArchived ? 'archived' : 'restored'}.`
                         )
                       }
-                      className="rounded-full border border-white/20 bg-white/[0.06] p-1.5 text-zinc-300 hover:border-white/50 hover:text-white"
+                      className="rounded-full border border-[#EAECF0] bg-white/[0.06] p-1.5 text-[#475467] hover:border-[#D0D5DD] hover:text-[#101828]"
                       title={t.isArchived ? 'Restore' : 'Archive'}
                     >
                       <Archive className="h-3.5 w-3.5" />
@@ -874,7 +874,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                     <button
                       type="button"
                       onClick={() => void handleDeleteTournament(t)}
-                      className="rounded-full border border-rose-500/35 p-1.5 text-rose-400 hover:bg-rose-950/50"
+                      className="rounded-full border border-rose-200 p-1.5 text-rose-700 hover:bg-rose-50"
                       title="Delete (safeguarded if registrations exist)"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -889,7 +889,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
 
       {/* Lichess Arena / Swiss Tournament Modal */}
       {showLichessModal && (
-        <div className="fixed inset-0 z-[65] flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
+        <div className="fixed inset-0 z-[65] flex items-center justify-center bg-black/40 p-4 backdrop-blur-md">
           <form
             onSubmit={async (e) => {
               e.preventDefault();
@@ -915,107 +915,107 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                 setLichessBusy(false);
               }
             }}
-            className="liquid-glass-modal relative w-full max-w-lg rounded-3xl p-6 space-y-3 text-xs text-white"
+            className="bg-white border border-[#EAECF0] shadow-xl text-[#101828] relative w-full max-w-lg rounded-3xl p-6 space-y-3 text-xs text-[#101828]"
           >
             <button
               type="button"
               onClick={() => setShowLichessModal(false)}
-              className="absolute right-4 top-4 rounded-lg p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white"
+              className="absolute right-4 top-4 rounded-lg p-1.5 text-[#667085] hover:bg-[#F2F4F7] hover:text-[#101828]"
             >
               <X className="h-4 w-4" />
             </button>
             <h4 className="font-display text-lg font-bold">Create Lichess Online Tournament</h4>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Format</label>
+                <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Format</label>
                 <select
                   value={lichessForm.format}
                   onChange={(e) => setLichessForm({ ...lichessForm, format: e.target.value as 'arena' | 'swiss' })}
-                  className="liquid-glass-input w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2"
                 >
-                  <option value="arena" className="bg-zinc-950">Arena Tournament</option>
-                  <option value="swiss" className="bg-zinc-950">Team Swiss Tournament</option>
+                  <option value="arena" className="bg-[#F9FAFB]">Arena Tournament</option>
+                  <option value="swiss" className="bg-[#F9FAFB]">Team Swiss Tournament</option>
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Link to CKC Event (Optional)</label>
+                <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Link to CKC Event (Optional)</label>
                 <select
                   value={lichessForm.ckcTournamentId}
                   onChange={(e) => setLichessForm({ ...lichessForm, ckcTournamentId: e.target.value })}
-                  className="liquid-glass-input w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2"
                 >
-                  <option value="" className="bg-zinc-950">Standalone Lichess Event</option>
+                  <option value="" className="bg-[#F9FAFB]">Standalone Lichess Event</option>
                   {tournaments.map((t) => (
-                    <option key={t.id} value={t.id} className="bg-zinc-950">{t.title}</option>
+                    <option key={t.id} value={t.id} className="bg-[#F9FAFB]">{t.title}</option>
                   ))}
                 </select>
               </div>
             </div>
             <div>
-              <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Tournament Name (max 30 chars) *</label>
+              <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Tournament Name (max 30 chars) *</label>
               <input
                 required
                 maxLength={30}
                 placeholder="e.g. CKC Rapid Arena"
                 value={lichessForm.name}
                 onChange={(e) => setLichessForm({ ...lichessForm, name: e.target.value })}
-                className="liquid-glass-input w-full rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2"
               />
             </div>
             {lichessForm.format === 'swiss' && (
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Lichess Team ID *</label>
+                <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Lichess Team ID *</label>
                 <input
                   required
                   placeholder="e.g. chess-knight-club"
                   value={lichessForm.teamId}
                   onChange={(e) => setLichessForm({ ...lichessForm, teamId: e.target.value })}
-                  className="liquid-glass-input w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2"
                 />
               </div>
             )}
             <div className="grid grid-cols-3 gap-2">
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Clock (Min)</label>
+                <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Clock (Min)</label>
                 <input
                   type="number"
                   min={1}
                   value={lichessForm.clockMinutes}
                   onChange={(e) => setLichessForm({ ...lichessForm, clockMinutes: Number(e.target.value) })}
-                  className="liquid-glass-input w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Increment (Sec)</label>
+                <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Increment (Sec)</label>
                 <input
                   type="number"
                   min={0}
                   value={lichessForm.clockIncrement}
                   onChange={(e) => setLichessForm({ ...lichessForm, clockIncrement: Number(e.target.value) })}
-                  className="liquid-glass-input w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2"
                 />
               </div>
               {lichessForm.format === 'swiss' ? (
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Rounds</label>
+                  <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Rounds</label>
                   <input
                     type="number"
                     min={3}
                     max={100}
                     value={lichessForm.nbRounds}
                     onChange={(e) => setLichessForm({ ...lichessForm, nbRounds: Number(e.target.value) })}
-                    className="liquid-glass-input w-full rounded-xl px-3 py-2"
+                    className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2"
                   />
                 </div>
               ) : (
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-zinc-300">Duration (Min)</label>
+                  <label className="mb-1 block text-[11px] font-semibold text-[#475467]">Duration (Min)</label>
                   <input
                     type="number"
                     min={20}
                     value={lichessForm.durationMinutes}
                     onChange={(e) => setLichessForm({ ...lichessForm, durationMinutes: Number(e.target.value) })}
-                    className="liquid-glass-input w-full rounded-xl px-3 py-2"
+                    className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2"
                   />
                 </div>
               )}
@@ -1023,7 +1023,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
             <button
               type="submit"
               disabled={lichessBusy}
-              className="w-full rounded-full bg-white py-2.5 font-bold text-black hover:bg-zinc-200 disabled:opacity-50"
+              className="w-full rounded-full bg-[#6D4AFF] py-2.5 font-bold text-[#101828] hover:bg-zinc-200 disabled:opacity-50"
             >
               {lichessBusy ? 'Creating on Lichess...' : 'Launch on Lichess'}
             </button>
@@ -1033,15 +1033,15 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
 
       {/* CREATE TOURNAMENT MODAL */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-[65] flex items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-md">
+        <div className="fixed inset-0 z-[65] flex items-center justify-center overflow-y-auto bg-black/40 p-4 backdrop-blur-md">
           <form
             onSubmit={handleSaveCreateTournament}
-            className="liquid-glass-modal relative my-8 w-full max-w-2xl space-y-3 rounded-3xl p-6 text-xs text-white shadow-2xl"
+            className="bg-white border border-[#EAECF0] shadow-xl text-[#101828] relative my-8 w-full max-w-2xl space-y-3 rounded-3xl p-6 text-xs text-[#101828] shadow-2xl"
           >
             <button
               type="button"
               onClick={() => setShowCreateModal(false)}
-              className="absolute right-4 top-4 rounded p-1.5 text-zinc-400 hover:text-white"
+              className="absolute right-4 top-4 rounded p-1.5 text-[#667085] hover:text-[#101828]"
             >
               <X className="h-5 w-5" />
             </button>
@@ -1052,7 +1052,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                 placeholder="Tournament Title *"
                 value={createForm.title}
                 onChange={(e) => setCreateForm({ ...createForm, title: e.target.value })}
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
               <input
                 placeholder="Season Label (e.g. Season 3)"
@@ -1060,7 +1060,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                 onChange={(e) =>
                   setCreateForm({ ...createForm, seasonLabel: e.target.value })
                 }
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
               <input
                 required
@@ -1073,13 +1073,13 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                     startDateLabel: e.target.value,
                   })
                 }
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
               <input
                 placeholder="Venue"
                 value={createForm.venue}
                 onChange={(e) => setCreateForm({ ...createForm, venue: e.target.value })}
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
               <input
                 placeholder="Format Summary"
@@ -1087,7 +1087,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                 onChange={(e) =>
                   setCreateForm({ ...createForm, formatSummary: e.target.value })
                 }
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
               <input
                 placeholder="Time Control"
@@ -1095,7 +1095,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                 onChange={(e) =>
                   setCreateForm({ ...createForm, timeControl: e.target.value })
                 }
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
               <input
                 type="number"
@@ -1107,7 +1107,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                     defaultFeeInr: Number(e.target.value),
                   })
                 }
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
               <input
                 type="number"
@@ -1119,7 +1119,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                     prizePoolInr: Number(e.target.value),
                   })
                 }
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
             </div>
 
@@ -1131,7 +1131,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
               onChange={(e) =>
                 setCreateForm({ ...createForm, description: e.target.value })
               }
-              className="liquid-glass-input w-full rounded-xl px-3 py-2"
+              className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3 py-2"
             />
 
             <div className="grid gap-3 sm:grid-cols-3">
@@ -1143,15 +1143,15 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                     status: e.target.value as TournamentStatus,
                   })
                 }
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               >
                 {ALL_STATUSES.map((s) => (
-                  <option key={s.value} value={s.value} className="bg-zinc-950 text-white">
+                  <option key={s.value} value={s.value} className="bg-[#F9FAFB] text-[#101828]">
                     {s.label}
                   </option>
                 ))}
               </select>
-              <label className="flex items-center gap-2 rounded-xl border border-white/15 px-3 py-2">
+              <label className="flex items-center gap-2 rounded-xl border border-[#EAECF0] px-3 py-2">
                 <input
                   type="checkbox"
                   checked={createForm.isPublished}
@@ -1161,7 +1161,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                 />
                 <span>Publish to Website</span>
               </label>
-              <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-white/25 px-3 py-2">
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-[#EAECF0] px-3 py-2">
                 <ImagePlus className="h-4 w-4" />
                 <span>{createForm.posterDataUrl ? 'Poster Selected' : 'Upload Poster'}</span>
                 <input
@@ -1182,7 +1182,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
 
             <button
               type="submit"
-              className="w-full rounded-full bg-white py-2.5 text-xs font-bold text-black hover:bg-zinc-200"
+              className="w-full rounded-full bg-[#6D4AFF] py-2.5 text-xs font-bold text-[#101828] hover:bg-zinc-200"
             >
               Create Tournament
             </button>
@@ -1192,17 +1192,17 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
 
       {/* FULL EDIT TOURNAMENT MODAL */}
       {editingTournament && (
-        <div className="fixed inset-0 z-[65] flex items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-md">
+        <div className="fixed inset-0 z-[65] flex items-center justify-center overflow-y-auto bg-black/40 p-4 backdrop-blur-md">
           <form
             onSubmit={handleSaveEditTournament}
             aria-busy={savingTournament}
-            className="liquid-glass-modal relative my-8 max-h-[88vh] w-full max-w-3xl space-y-3 overflow-y-auto rounded-3xl p-6 text-xs text-white shadow-2xl"
+            className="bg-white border border-[#EAECF0] shadow-xl text-[#101828] relative my-8 max-h-[88vh] w-full max-w-3xl space-y-3 overflow-y-auto rounded-3xl p-6 text-xs text-[#101828] shadow-2xl"
           >
             <button
               type="button"
               onClick={() => setEditingTournament(null)}
               disabled={savingTournament}
-              className="absolute right-4 top-4 rounded p-1.5 text-zinc-400 hover:text-white"
+              className="absolute right-4 top-4 rounded p-1.5 text-[#667085] hover:text-[#101828]"
             >
               <X className="h-5 w-5" />
             </button>
@@ -1212,18 +1212,18 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
 
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block">
-                <span className="text-[10px] text-zinc-400">Title</span>
+                <span className="text-[10px] text-[#667085]">Title</span>
                 <input
                   required
                   value={editingTournament.title}
                   onChange={(e) =>
                     setEditingTournament({ ...editingTournament, title: e.target.value })
                   }
-                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
                 />
               </label>
               <label className="block">
-                <span className="text-[10px] text-zinc-400">Season Label</span>
+                <span className="text-[10px] text-[#667085]">Season Label</span>
                 <input
                   value={editingTournament.seasonLabel ?? ''}
                   onChange={(e) =>
@@ -1232,11 +1232,11 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                       seasonLabel: e.target.value,
                     })
                   }
-                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
                 />
               </label>
               <label className="block">
-                <span className="text-[10px] text-zinc-400">Display Date Label</span>
+                <span className="text-[10px] text-[#667085]">Display Date Label</span>
                 <input
                   value={editingTournament.startDateLabel}
                   onChange={(e) =>
@@ -1245,11 +1245,11 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                       startDateLabel: e.target.value,
                     })
                   }
-                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
                 />
               </label>
               <label className="block">
-                <span className="text-[10px] text-zinc-400">Start Date (ISO)</span>
+                <span className="text-[10px] text-[#667085]">Start Date (ISO)</span>
                 <input
                   type="date"
                   value={editingTournament.startDateIso}
@@ -1259,21 +1259,21 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                       startDateIso: e.target.value,
                     })
                   }
-                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
                 />
               </label>
               <label className="block">
-                <span className="text-[10px] text-zinc-400">Venue</span>
+                <span className="text-[10px] text-[#667085]">Venue</span>
                 <input
                   value={editingTournament.venue}
                   onChange={(e) =>
                     setEditingTournament({ ...editingTournament, venue: e.target.value })
                   }
-                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
                 />
               </label>
               <label className="block">
-                <span className="text-[10px] text-zinc-400">Format Summary</span>
+                <span className="text-[10px] text-[#667085]">Format Summary</span>
                 <input
                   value={editingTournament.formatSummary}
                   onChange={(e) =>
@@ -1282,11 +1282,11 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                       formatSummary: e.target.value,
                     })
                   }
-                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
                 />
               </label>
               <label className="block">
-                <span className="text-[10px] text-zinc-400">Time Control</span>
+                <span className="text-[10px] text-[#667085]">Time Control</span>
                 <input
                   value={editingTournament.timeControl}
                   onChange={(e) =>
@@ -1295,21 +1295,21 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                       timeControl: e.target.value,
                     })
                   }
-                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
                 />
               </label>
               <label className="block">
-                <span className="text-[10px] text-zinc-400">Rounds</span>
+                <span className="text-[10px] text-[#667085]">Rounds</span>
                 <input
                   value={editingTournament.rounds}
                   onChange={(e) =>
                     setEditingTournament({ ...editingTournament, rounds: e.target.value })
                   }
-                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
                 />
               </label>
               <label className="block">
-                <span className="text-[10px] text-zinc-400">Published Prize Pool (INR)</span>
+                <span className="text-[10px] text-[#667085]">Published Prize Pool (INR)</span>
                 <input
                   type="number"
                   value={editingTournament.prizePoolInr}
@@ -1319,11 +1319,11 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                       prizePoolInr: Number(e.target.value),
                     })
                   }
-                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
                 />
               </label>
               <label className="block">
-                <span className="text-[10px] text-zinc-400">Status</span>
+                <span className="text-[10px] text-[#667085]">Status</span>
                 <select
                   value={editingTournament.status}
                   onChange={(e) =>
@@ -1332,10 +1332,10 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                       status: e.target.value as TournamentStatus,
                     })
                   }
-                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
                 >
                   {ALL_STATUSES.map((s) => (
-                    <option key={s.value} value={s.value} className="bg-zinc-950 text-white">
+                    <option key={s.value} value={s.value} className="bg-[#F9FAFB] text-[#101828]">
                       {s.label}
                     </option>
                   ))}
@@ -1344,7 +1344,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
             </div>
 
             <label className="block">
-              <span className="text-[10px] text-zinc-400">Description</span>
+              <span className="text-[10px] text-[#667085]">Description</span>
               <textarea
                 rows={2}
                 value={editingTournament.description}
@@ -1354,13 +1354,13 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                     description: e.target.value,
                   })
                 }
-                className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
               />
             </label>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block">
-                <span className="text-[10px] text-zinc-400">Organizer</span>
+                <span className="text-[10px] text-[#667085]">Organizer</span>
                 <input
                   value={editingTournament.organizer}
                   onChange={(e) =>
@@ -1369,11 +1369,11 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                       organizer: e.target.value,
                     })
                   }
-                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
                 />
               </label>
               <label className="block">
-                <span className="text-[10px] text-zinc-400">Contact Email / Phone</span>
+                <span className="text-[10px] text-[#667085]">Contact Email / Phone</span>
                 <input
                   value={editingTournament.contactEmail ?? ''}
                   onChange={(e) =>
@@ -1382,19 +1382,19 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                       contactEmail: e.target.value,
                     })
                   }
-                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
                 />
               </label>
             </div>
 
             {/* Sponsors Quick Add */}
-            <div className="liquid-glass-subtle rounded-xl p-3">
-              <p className="font-semibold text-white">Sponsors ({(editingTournament.sponsors ?? []).length})</p>
+            <div className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-xl p-3">
+              <p className="font-semibold text-[#101828]">Sponsors ({(editingTournament.sponsors ?? []).length})</p>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {(editingTournament.sponsors ?? []).map((sp: TournamentSponsorItem, idx: number) => (
                   <span
                     key={`${sp.name}-${idx}`}
-                    className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/40 px-2.5 py-0.5 text-[11px]"
+                    className="inline-flex items-center gap-1 rounded-full border border-[#EAECF0] bg-[#F9FAFB] px-2.5 py-0.5 text-[11px]"
                   >
                     {sp.name} {sp.tier ? `(${sp.tier})` : ''}
                     <button
@@ -1406,7 +1406,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                         })
                       }
                     >
-                      <X className="h-3 w-3 text-zinc-400 hover:text-white" />
+                      <X className="h-3 w-3 text-[#667085] hover:text-[#101828]" />
                     </button>
                   </span>
                 ))}
@@ -1416,13 +1416,13 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                   placeholder="Sponsor name"
                   value={sponsorDraft.name}
                   onChange={(e) => setSponsorDraft({ ...sponsorDraft, name: e.target.value })}
-                  className="liquid-glass-input flex-1 rounded-lg px-2.5 py-1"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none flex-1 rounded-lg px-2.5 py-1"
                 />
                 <input
                   placeholder="Tier (e.g. Title)"
                   value={sponsorDraft.tier}
                   onChange={(e) => setSponsorDraft({ ...sponsorDraft, tier: e.target.value })}
-                  className="liquid-glass-input w-28 rounded-lg px-2.5 py-1"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-28 rounded-lg px-2.5 py-1"
                 />
                 <button
                   type="button"
@@ -1437,7 +1437,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                     });
                     setSponsorDraft({ name: '', tier: '' });
                   }}
-                  className="rounded-lg bg-white px-3 py-1 font-bold text-black"
+                  className="rounded-lg bg-[#6D4AFF] px-3 py-1 font-bold text-[#101828]"
                 >
                   Add
                 </button>
@@ -1448,7 +1448,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
               <img className="max-h-36 rounded-xl object-contain" src={editingTournament.posterUrl} alt="Current tournament poster" />
             )}
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-white/25 px-3 py-2">
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-[#EAECF0] px-3 py-2">
                 <ImagePlus className="h-4 w-4" />
                 <span className="min-w-0 truncate">{posterUpload ? posterUpload.name : 'Upload / Replace Poster'}</span>
                 <input
@@ -1462,7 +1462,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                   }}
                 />
               </label>
-              <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-white/25 px-3 py-2">
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-[#EAECF0] px-3 py-2">
                 <ImagePlus className="h-4 w-4" />
                 <span className="min-w-0 truncate">{galleryUpload ? galleryUpload.name : 'Add Gallery Image'}</span>
                 <input
@@ -1507,11 +1507,11 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
               </label>
             </div>
 
-            {tournamentSaveError && <p role="alert" className="text-red-300">{tournamentSaveError}</p>}
+            {tournamentSaveError && <p role="alert" className="text-red-700">{tournamentSaveError}</p>}
             <button
               type="submit"
               disabled={savingTournament}
-              className="w-full rounded-full bg-white py-2.5 text-xs font-bold text-black hover:bg-zinc-200 disabled:opacity-60"
+              className="w-full rounded-full bg-[#6D4AFF] py-2.5 text-xs font-bold text-[#101828] hover:bg-zinc-200 disabled:opacity-60"
             >
               {savingTournament ? 'Saving Tournament…' : 'Save Changes & Update Public Website'}
             </button>
@@ -1521,15 +1521,15 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
 
       {/* EDIT CATEGORY MODAL */}
       {editingCategory && (
-        <div className="fixed inset-0 z-[65] flex items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-md">
+        <div className="fixed inset-0 z-[65] flex items-center justify-center overflow-y-auto bg-black/40 p-4 backdrop-blur-md">
           <form
             onSubmit={handleSaveCategoryEdit}
-            className="liquid-glass-modal relative my-8 w-full max-w-xl space-y-3 rounded-3xl p-6 text-xs text-white shadow-2xl"
+            className="bg-white border border-[#EAECF0] shadow-xl text-[#101828] relative my-8 w-full max-w-xl space-y-3 rounded-3xl p-6 text-xs text-[#101828] shadow-2xl"
           >
             <button
               type="button"
               onClick={() => setEditingCategory(null)}
-              className="absolute right-4 top-4 rounded p-1.5 text-zinc-400 hover:text-white"
+              className="absolute right-4 top-4 rounded p-1.5 text-[#667085] hover:text-[#101828]"
             >
               <X className="h-5 w-5" />
             </button>
@@ -1539,50 +1539,50 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
 
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block">
-                <span className="text-[10px] text-zinc-400">Category Name</span>
+                <span className="text-[10px] text-[#667085]">Category Name</span>
                 <input
                   required
                   value={editingCategory.name}
                   onChange={(e) =>
                     setEditingCategory({ ...editingCategory, name: e.target.value })
                   }
-                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
                 />
               </label>
               <label className="block">
-                <span className="text-[10px] text-zinc-400">Tournament Day Label</span>
+                <span className="text-[10px] text-[#667085]">Tournament Day Label</span>
                 <input
                   required
                   value={editingCategory.dayLabel}
                   onChange={(e) =>
                     setEditingCategory({ ...editingCategory, dayLabel: e.target.value })
                   }
-                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
                 />
               </label>
               <label className="block">
-                <span className="text-[10px] text-zinc-400">Event Date</span>
+                <span className="text-[10px] text-[#667085]">Event Date</span>
                 <input
                   type="date"
                   value={editingCategory.eventDate ?? ''}
                   onChange={(e) =>
                     setEditingCategory({ ...editingCategory, eventDate: e.target.value })
                   }
-                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
                 />
               </label>
               <label className="block">
-                <span className="text-[10px] text-zinc-400">Schedule / Reporting</span>
+                <span className="text-[10px] text-[#667085]">Schedule / Reporting</span>
                 <input
                   value={editingCategory.scheduleText ?? ''}
                   onChange={(e) =>
                     setEditingCategory({ ...editingCategory, scheduleText: e.target.value })
                   }
-                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
                 />
               </label>
               <label className="block">
-                <span className="text-[10px] text-zinc-400">Entry Fee (₹)</span>
+                <span className="text-[10px] text-[#667085]">Entry Fee (₹)</span>
                 <input
                   type="number"
                   required
@@ -1593,11 +1593,11 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                       entryFeeInr: Number(e.target.value),
                     })
                   }
-                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
                 />
               </label>
               <label className="block">
-                <span className="text-[10px] text-zinc-400">Max Seats (blank = unlimited)</span>
+                <span className="text-[10px] text-[#667085]">Max Seats (blank = unlimited)</span>
                 <input
                   type="number"
                   value={editingCategory.maxSeats ?? ''}
@@ -1607,11 +1607,11 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                       maxSeats: e.target.value ? Number(e.target.value) : null,
                     })
                   }
-                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
                 />
               </label>
               <label className="block">
-                <span className="text-[10px] text-zinc-400">1st Prize (₹)</span>
+                <span className="text-[10px] text-[#667085]">1st Prize (₹)</span>
                 <input
                   type="number"
                   value={editingCategory.firstPrizeInr}
@@ -1621,11 +1621,11 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                       firstPrizeInr: Number(e.target.value),
                     })
                   }
-                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
                 />
               </label>
               <label className="block">
-                <span className="text-[10px] text-zinc-400">2nd Prize (₹)</span>
+                <span className="text-[10px] text-[#667085]">2nd Prize (₹)</span>
                 <input
                   type="number"
                   value={editingCategory.secondPrizeInr}
@@ -1635,11 +1635,11 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                       secondPrizeInr: Number(e.target.value),
                     })
                   }
-                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
                 />
               </label>
               <label className="block">
-                <span className="text-[10px] text-zinc-400">3rd Prize (₹)</span>
+                <span className="text-[10px] text-[#667085]">3rd Prize (₹)</span>
                 <input
                   type="number"
                   value={editingCategory.thirdPrizeInr}
@@ -1649,11 +1649,11 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                       thirdPrizeInr: Number(e.target.value),
                     })
                   }
-                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
                 />
               </label>
               <label className="block">
-                <span className="text-[10px] text-zinc-400">Registration Deadline</span>
+                <span className="text-[10px] text-[#667085]">Registration Deadline</span>
                 <input
                   type="date"
                   value={editingCategory.registrationDeadline ?? ''}
@@ -1663,13 +1663,13 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                       registrationDeadline: e.target.value,
                     })
                   }
-                  className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
                 />
               </label>
             </div>
 
             <label className="block">
-              <span className="text-[10px] text-zinc-400">Eligibility Rule</span>
+              <span className="text-[10px] text-[#667085]">Eligibility Rule</span>
               <input
                 value={editingCategory.eligibilityNote}
                 onChange={(e) =>
@@ -1678,12 +1678,12 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                     eligibilityNote: e.target.value,
                   })
                 }
-                className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
               />
             </label>
 
             <label className="block">
-              <span className="text-[10px] text-zinc-400">Top 10 Awards Summary</span>
+              <span className="text-[10px] text-[#667085]">Top 10 Awards Summary</span>
               <input
                 value={editingCategory.meritRecognition}
                 onChange={(e) =>
@@ -1692,13 +1692,13 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                     meritRecognition: e.target.value,
                   })
                 }
-                className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2"
               />
             </label>
 
             <button
               type="submit"
-              className="w-full rounded-full bg-white py-2.5 text-xs font-bold text-black hover:bg-zinc-200"
+              className="w-full rounded-full bg-[#6D4AFF] py-2.5 text-xs font-bold text-[#101828] hover:bg-zinc-200"
             >
               Save Category Settings
             </button>
@@ -1708,15 +1708,15 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
 
       {/* ADD CATEGORY MODAL */}
       {showAddCategory && (
-        <div className="fixed inset-0 z-[65] flex items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-md">
+        <div className="fixed inset-0 z-[65] flex items-center justify-center overflow-y-auto bg-black/40 p-4 backdrop-blur-md">
           <form
             onSubmit={handleCreateCategory}
-            className="liquid-glass-modal relative my-8 w-full max-w-lg space-y-3 rounded-3xl p-6 text-xs text-white shadow-2xl"
+            className="bg-white border border-[#EAECF0] shadow-xl text-[#101828] relative my-8 w-full max-w-lg space-y-3 rounded-3xl p-6 text-xs text-[#101828] shadow-2xl"
           >
             <button
               type="button"
               onClick={() => setShowAddCategory(null)}
-              className="absolute right-4 top-4 rounded p-1.5 text-zinc-400"
+              className="absolute right-4 top-4 rounded p-1.5 text-[#667085]"
             >
               <X className="h-5 w-5" />
             </button>
@@ -1731,21 +1731,21 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                 onChange={(e) =>
                   setNewCatForm({ ...newCatForm, categoryKey: e.target.value })
                 }
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
               <input
                 required
                 placeholder="Display Name (e.g. Under 11)"
                 value={newCatForm.name}
                 onChange={(e) => setNewCatForm({ ...newCatForm, name: e.target.value })}
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
               <input
                 required
                 placeholder="Day Label"
                 value={newCatForm.dayLabel}
                 onChange={(e) => setNewCatForm({ ...newCatForm, dayLabel: e.target.value })}
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
               <input
                 type="number"
@@ -1755,7 +1755,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                 onChange={(e) =>
                   setNewCatForm({ ...newCatForm, entryFeeInr: Number(e.target.value) })
                 }
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
               <input
                 type="number"
@@ -1764,7 +1764,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                 onChange={(e) =>
                   setNewCatForm({ ...newCatForm, firstPrizeInr: Number(e.target.value) })
                 }
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
               <input
                 type="number"
@@ -1773,12 +1773,12 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                 onChange={(e) =>
                   setNewCatForm({ ...newCatForm, secondPrizeInr: Number(e.target.value) })
                 }
-                className="liquid-glass-input rounded-xl px-3 py-2"
+                className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-2"
               />
             </div>
             <button
               type="submit"
-              className="w-full rounded-full bg-white py-2.5 text-xs font-bold text-black"
+              className="w-full rounded-full bg-[#6D4AFF] py-2.5 text-xs font-bold text-[#101828]"
             >
               Add Category
             </button>
@@ -1788,12 +1788,12 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
 
       {/* CATEGORY PLAYERS, ATTENDANCE & WAITLIST MODAL */}
       {viewingCatPlayers && (
-        <div className="fixed inset-0 z-[65] flex items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-md">
-          <div className="liquid-glass-modal relative my-8 max-h-[85vh] w-full max-w-4xl overflow-y-auto rounded-3xl p-6 text-xs text-white shadow-2xl">
+        <div className="fixed inset-0 z-[65] flex items-center justify-center overflow-y-auto bg-black/40 p-4 backdrop-blur-md">
+          <div className="bg-white border border-[#EAECF0] shadow-xl text-[#101828] relative my-8 max-h-[85vh] w-full max-w-4xl overflow-y-auto rounded-3xl p-6 text-xs text-[#101828] shadow-2xl">
             <button
               type="button"
               onClick={() => setViewingCatPlayers(null)}
-              className="absolute right-4 top-4 rounded p-1.5 text-zinc-400 hover:text-white"
+              className="absolute right-4 top-4 rounded p-1.5 text-[#667085] hover:text-[#101828]"
             >
               <X className="h-5 w-5" />
             </button>
@@ -1802,7 +1802,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                 <h4 className="font-display text-lg font-bold">
                   {viewingCatPlayers.category.name} — Player List &amp; Attendance
                 </h4>
-                <p className="text-zinc-400">{viewingCatPlayers.tournament.title}</p>
+                <p className="text-[#667085]">{viewingCatPlayers.tournament.title}</p>
               </div>
               <button
                 type="button"
@@ -1812,16 +1812,16 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                     viewingCatPlayers.category
                   )
                 }
-                className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-1.5 font-bold text-black"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#6D4AFF] px-4 py-1.5 font-bold text-[#101828]"
               >
                 <Download className="h-3.5 w-3.5" />
                 Download CSV
               </button>
             </div>
 
-            <div className="mt-4 overflow-x-auto rounded-2xl border border-white/10">
+            <div className="mt-4 overflow-x-auto rounded-2xl border border-[#EAECF0]">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-white/10 bg-black/50 text-[11px] uppercase text-zinc-400">
+                <thead className="border-b border-[#EAECF0] bg-[#F9FAFB] text-[11px] uppercase text-[#667085]">
                   <tr>
                     <th className="px-3 py-2.5">Player</th>
                     <th className="px-3 py-2.5">CKC ID</th>
@@ -1830,7 +1830,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                     <th className="px-3 py-2.5">Waitlist</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/10">
+                <tbody className="divide-y divide-[#EAECF0]">
                   {registrations
                     .filter(
                       (r) =>
@@ -1842,15 +1842,15 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                     .map((r) => (
                       <tr key={r.id}>
                         <td className="px-3 py-2.5">
-                          <p className="font-semibold text-white">{r.player_name}</p>
-                          <p className="text-[11px] text-zinc-400">
+                          <p className="font-semibold text-[#101828]">{r.player_name}</p>
+                          <p className="text-[11px] text-[#667085]">
                             {r.phone} • {r.email}
                           </p>
                         </td>
-                        <td className="font-mono-id px-3 py-2.5 text-zinc-200">
+                        <td className="font-mono-id px-3 py-2.5 text-[#344054]">
                           {r.ckc_player_id ?? '—'}
                         </td>
-                        <td className="font-mono-id px-3 py-2.5 text-zinc-300">
+                        <td className="font-mono-id px-3 py-2.5 text-[#475467]">
                           ₹{r.entry_fee_inr} ({r.payment_status})
                         </td>
                         <td className="px-3 py-2.5">
@@ -1869,7 +1869,7 @@ export const AdminTournamentsView: React.FC<AdminTournamentsViewProps> = ({
                                   return onRefresh();
                                 })
                             }
-                            className="rounded border border-white/15 bg-zinc-950 px-2 py-1 text-white"
+                            className="rounded border border-[#EAECF0] bg-[#F9FAFB] px-2 py-1 text-[#101828]"
                           >
                             <option value="pending">pending</option>
                             <option value="present">present</option>

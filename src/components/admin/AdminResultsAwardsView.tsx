@@ -242,21 +242,21 @@ export const AdminResultsAwardsView: React.FC<AdminResultsAwardsViewProps> = ({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="font-display text-xl font-bold text-white">
+          <h3 className="font-display text-xl font-bold text-[#101828]">
             Results, Winners &amp; Top-10 Certificates
           </h3>
-          <p className="text-xs text-zinc-400">
+          <p className="text-xs text-[#667085]">
             Top 3 receive Cash Prize + Medal + Certificate; Ranks 4th–10th receive Medal + Certificate. Review drafts before publishing live.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-full border border-white/15 bg-black/50 p-1 text-xs">
+          <div className="inline-flex rounded-full border border-[#EAECF0] bg-[#F9FAFB] p-1 text-xs">
             <button
               type="button"
               onClick={() => setMode('pairings')}
               className={`rounded-full px-3.5 py-1.5 font-semibold transition-colors ${
-                mode === 'pairings' ? 'bg-white text-black' : 'text-zinc-300 hover:text-white'
+                mode === 'pairings' ? 'bg-[#6D4AFF] text-white' : 'text-[#475467] hover:text-[#101828]'
               }`}
             >
               Pairings &amp; Rounds
@@ -265,7 +265,7 @@ export const AdminResultsAwardsView: React.FC<AdminResultsAwardsViewProps> = ({
               type="button"
               onClick={() => setMode('results')}
               className={`rounded-full px-3.5 py-1.5 font-semibold transition-colors ${
-                mode === 'results' ? 'bg-white text-black' : 'text-zinc-300 hover:text-white'
+                mode === 'results' ? 'bg-[#6D4AFF] text-white' : 'text-[#475467] hover:text-[#101828]'
               }`}
             >
               Winners &amp; Certificates
@@ -277,8 +277,8 @@ export const AdminResultsAwardsView: React.FC<AdminResultsAwardsViewProps> = ({
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono-id text-[10px] font-semibold uppercase ${
                   isPublished
-                    ? 'border-emerald-400/40 bg-emerald-950/50 text-emerald-200'
-                    : 'border-amber-400/40 bg-amber-950/40 text-amber-200'
+                    ? 'border-emerald-400/40 bg-emerald-50 text-emerald-700'
+                    : 'border-amber-400/40 bg-amber-50 text-amber-700'
                 }`}
               >
                 {isPublished ? <Globe className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
@@ -289,7 +289,7 @@ export const AdminResultsAwardsView: React.FC<AdminResultsAwardsViewProps> = ({
                 type="button"
                 disabled={busy || categoryResults.length === 0}
                 onClick={() => void handleTogglePublish(!isPublished)}
-                className="rounded-full bg-white px-4 py-2 text-xs font-bold text-black hover:bg-zinc-200 disabled:opacity-50"
+                className="rounded-full bg-[#6D4AFF] px-4 py-2 text-xs font-bold text-[#101828] hover:bg-zinc-200 disabled:opacity-50"
               >
                 {isPublished ? 'Unpublish to Draft' : 'Publish Category Results'}
               </button>
@@ -299,15 +299,15 @@ export const AdminResultsAwardsView: React.FC<AdminResultsAwardsViewProps> = ({
       </div>
 
       {/* Tournament & Category Selector */}
-      <div className="liquid-glass flex flex-wrap items-center gap-3 rounded-xl p-4 text-xs">
+      <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] flex flex-wrap items-center gap-3 rounded-xl p-4 text-xs">
         <div className="min-w-[240px] flex-1">
-          <label className="block font-mono-id text-[10px] uppercase text-zinc-400">
+          <label className="block font-mono-id text-[10px] uppercase text-[#667085]">
             Tournament
           </label>
           <select
             value={selectedTid}
             onChange={(e) => setSelectedTid(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-white/15 bg-zinc-950 px-3 py-2 text-white"
+            className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
           >
             {tournaments.map((t) => (
               <option key={t.id} value={t.id}>
@@ -318,13 +318,13 @@ export const AdminResultsAwardsView: React.FC<AdminResultsAwardsViewProps> = ({
         </div>
 
         <div className="min-w-[200px]">
-          <label className="block font-mono-id text-[10px] uppercase text-zinc-400">
+          <label className="block font-mono-id text-[10px] uppercase text-[#667085]">
             Category
           </label>
           <select
             value={selectedCatKey}
             onChange={(e) => setSelectedCatKey(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-white/15 bg-zinc-950 px-3 py-2 text-white"
+            className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
           >
             {activeCategories.map((c) => (
               <option key={c.categoryKey} value={c.categoryKey}>
@@ -351,22 +351,22 @@ export const AdminResultsAwardsView: React.FC<AdminResultsAwardsViewProps> = ({
         <>
       <form
         onSubmit={(e) => void handleSaveRank(e)}
-        className="liquid-glass rounded-2xl p-5 space-y-3 text-xs"
+        className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-5 space-y-3 text-xs"
       >
         <div className="flex items-center gap-2">
-          <Trophy className="h-4 w-4 text-white" />
-          <h4 className="font-display text-sm font-bold text-white">
+          <Trophy className="h-4 w-4 text-[#101828]" />
+          <h4 className="font-display text-sm font-bold text-[#101828]">
             Assign Winner Rank ({currentCatMeta?.name ?? selectedCatKey})
           </h4>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <label className="block font-semibold text-zinc-200">Pick Registered Player</label>
+            <label className="block font-semibold text-[#344054]">Pick Registered Player</label>
             <select
               value={form.registrationId}
               onChange={(e) => handleSelectRegistration(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-white/15 bg-zinc-950 px-3 py-2 text-white"
+              className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
             >
               <option value="">-- Enter Manually or Pick --</option>
               {categoryRegistrations.map((reg) => (
@@ -377,49 +377,49 @@ export const AdminResultsAwardsView: React.FC<AdminResultsAwardsViewProps> = ({
             </select>
           </div>
           <div>
-            <label className="block font-semibold text-zinc-200">Player Name *</label>
+            <label className="block font-semibold text-[#344054]">Player Name *</label>
             <input
               required
               value={form.playerName}
               onChange={(e) => setForm({ ...form, playerName: e.target.value })}
               placeholder="Winner full name"
-              className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+              className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
             />
           </div>
           <div>
-            <label className="block font-semibold text-zinc-200">CKC Player ID</label>
+            <label className="block font-semibold text-[#344054]">CKC Player ID</label>
             <input
               value={form.ckcPlayerId}
               onChange={(e) => setForm({ ...form, ckcPlayerId: e.target.value.toUpperCase() })}
               placeholder="CKC-2026-000001"
-              className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 font-mono-id text-white"
+              className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 font-mono-id text-[#101828]"
             />
           </div>
           <div>
-            <label className="block font-semibold text-zinc-200">Rank Position *</label>
+            <label className="block font-semibold text-[#344054]">Rank Position *</label>
             <input
               type="number"
               min="1"
               required
               value={form.rankPosition}
               onChange={(e) => setForm({ ...form, rankPosition: e.target.value })}
-              className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+              className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div>
-            <label className="block font-semibold text-zinc-200">Score / Points (Optional)</label>
+            <label className="block font-semibold text-[#344054]">Score / Points (Optional)</label>
             <input
               value={form.scorePoints}
               onChange={(e) => setForm({ ...form, scorePoints: e.target.value })}
               placeholder="e.g. 6.5 / 7"
-              className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+              className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
             />
           </div>
           <div>
-            <label className="block font-semibold text-zinc-200">
+            <label className="block font-semibold text-[#344054]">
               Cash Prize Override (₹, auto-computed for Top 3)
             </label>
             <input
@@ -428,16 +428,16 @@ export const AdminResultsAwardsView: React.FC<AdminResultsAwardsViewProps> = ({
               value={form.cashPrizeInr}
               onChange={(e) => setForm({ ...form, cashPrizeInr: e.target.value })}
               placeholder="Leave blank for category default"
-              className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+              className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
             />
           </div>
           <div>
-            <label className="block font-semibold text-zinc-200">Award Title Override</label>
+            <label className="block font-semibold text-[#344054]">Award Title Override</label>
             <input
               value={form.awardTitle}
               onChange={(e) => setForm({ ...form, awardTitle: e.target.value })}
               placeholder="Auto-fills Medal + Certificate / Top-3 Cash"
-              className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+              className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
             />
           </div>
         </div>
@@ -445,7 +445,7 @@ export const AdminResultsAwardsView: React.FC<AdminResultsAwardsViewProps> = ({
         <button
           type="submit"
           disabled={busy}
-          className="inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-2.5 text-xs font-bold text-black hover:bg-zinc-200 disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#6D4AFF] px-5 py-2.5 text-xs font-bold text-[#101828] hover:bg-zinc-200 disabled:opacity-50"
         >
           <Plus className="h-3.5 w-3.5" />
           {busy ? 'Saving...' : 'Save Ranked Winner / Award'}
@@ -453,9 +453,9 @@ export const AdminResultsAwardsView: React.FC<AdminResultsAwardsViewProps> = ({
       </form>
 
       {/* Standings & Certificates Table */}
-      <div className="liquid-glass overflow-x-auto rounded-2xl">
+      <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] overflow-x-auto rounded-2xl">
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-white/10 bg-black/40 font-mono-id text-[10px] uppercase text-zinc-400">
+          <thead className="border-b border-[#EAECF0] bg-[#F9FAFB] font-mono-id text-[10px] uppercase text-[#667085]">
             <tr>
               <th className="px-4 py-3">Rank</th>
               <th className="px-4 py-3">Player &amp; CKC ID</th>
@@ -465,43 +465,43 @@ export const AdminResultsAwardsView: React.FC<AdminResultsAwardsViewProps> = ({
               <th className="px-4 py-3 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/10 text-zinc-200">
+          <tbody className="divide-y divide-[#EAECF0] text-[#344054]">
             {categoryResults.map((row) => (
               <tr key={row.id} className="hover:bg-white/[0.03]">
                 <td className="px-4 py-3">
-                  <span className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-white/10 px-2.5 py-0.5 font-mono-id font-bold text-white">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[#EAECF0] bg-[#F9FAFB] px-2.5 py-0.5 font-mono-id font-bold text-[#101828]">
                     {row.rank_position <= 3 ? (
-                      <Trophy className="h-3 w-3 text-white" />
+                      <Trophy className="h-3 w-3 text-[#101828]" />
                     ) : row.rank_position <= 10 ? (
-                      <Medal className="h-3 w-3 text-zinc-300" />
+                      <Medal className="h-3 w-3 text-[#475467]" />
                     ) : (
-                      <Award className="h-3 w-3 text-zinc-400" />
+                      <Award className="h-3 w-3 text-[#667085]" />
                     )}
                     #{row.rank_position}
                   </span>
                 </td>
                 <td className="px-4 py-3">
-                  <p className="font-semibold text-white">{row.player_name}</p>
-                  <p className="font-mono-id text-[10px] text-zinc-400">
+                  <p className="font-semibold text-[#101828]">{row.player_name}</p>
+                  <p className="font-mono-id text-[10px] text-[#667085]">
                     {row.ckc_player_id || 'Unlinked participant'}
                   </p>
                 </td>
                 <td className="px-4 py-3 font-mono-id">{row.score_points || '—'}</td>
                 <td className="px-4 py-3">
-                  <p className="font-medium text-white">{row.award_title}</p>
+                  <p className="font-medium text-[#101828]">{row.award_title}</p>
                   {row.cash_prize_inr > 0 && (
-                    <p className="text-[11px] font-semibold text-emerald-300">
+                    <p className="text-[11px] font-semibold text-emerald-700">
                       Cash Prize: ₹{row.cash_prize_inr.toLocaleString('en-IN')}
                     </p>
                   )}
                 </td>
                 <td className="px-4 py-3">
-                  <p className="font-mono-id text-[11px] text-zinc-200">
+                  <p className="font-mono-id text-[11px] text-[#344054]">
                     {row.certificate_code}
                   </p>
                   <span
                     className={`mt-0.5 inline-flex items-center gap-1 font-mono-id text-[9px] uppercase ${
-                      row.is_published ? 'text-emerald-300' : 'text-amber-300'
+                      row.is_published ? 'text-emerald-700' : 'text-amber-700'
                     }`}
                   >
                     {row.is_published && <CheckCircle2 className="h-2.5 w-2.5" />}
@@ -513,7 +513,7 @@ export const AdminResultsAwardsView: React.FC<AdminResultsAwardsViewProps> = ({
                     <button
                       type="button"
                       onClick={() => openCertificateWindow(row)}
-                      className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-white/[0.08] px-3 py-1.5 text-[11px] font-semibold text-white hover:border-white/50"
+                      className="inline-flex items-center gap-1 rounded-full border border-[#EAECF0] bg-white/[0.08] px-3 py-1.5 text-[11px] font-semibold text-[#101828] hover:border-[#D0D5DD]"
                     >
                       <Printer className="h-3 w-3" />
                       Certificate
@@ -524,8 +524,8 @@ export const AdminResultsAwardsView: React.FC<AdminResultsAwardsViewProps> = ({
                       onClick={() => void handleDeleteRank(row)}
                       className={`rounded-full border p-1.5 ${
                         row.is_published
-                          ? 'cursor-not-allowed border-white/10 text-zinc-600'
-                          : 'border-rose-500/35 text-rose-300 hover:bg-rose-950/50'
+                          ? 'cursor-not-allowed border-[#EAECF0] text-zinc-600'
+                          : 'border-rose-200 text-rose-700 hover:bg-rose-50'
                       }`}
                       title={
                         row.is_published
@@ -541,7 +541,7 @@ export const AdminResultsAwardsView: React.FC<AdminResultsAwardsViewProps> = ({
             ))}
             {categoryResults.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-zinc-400">
+                <td colSpan={6} className="px-4 py-8 text-center text-[#667085]">
                   No winners or merit ranks recorded for this category yet.
                 </td>
               </tr>

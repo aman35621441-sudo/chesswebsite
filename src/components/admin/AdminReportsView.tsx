@@ -93,25 +93,25 @@ export const AdminReportsView: React.FC<AdminReportsViewProps> = ({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="font-display text-xl font-bold text-white">
+          <h3 className="font-display text-xl font-bold text-[#101828]">
             Analytics &amp; CSV/Excel Reports
           </h3>
-          <p className="text-xs text-zinc-400">
+          <p className="text-xs text-[#667085]">
             Filterable player growth, registration conversion, attendance, revenue vs expenses, and payment failure reports with UTF-8 BOM Excel CSV exports.
           </p>
         </div>
       </div>
 
       {/* Filters */}
-      <div className="liquid-glass grid grid-cols-1 gap-3 rounded-2xl p-4 text-xs sm:grid-cols-4">
+      <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] grid grid-cols-1 gap-3 rounded-2xl p-4 text-xs sm:grid-cols-4">
         <div>
-          <label className="block font-mono-id text-[10px] uppercase text-zinc-400">
+          <label className="block font-mono-id text-[10px] uppercase text-[#667085]">
             Tournament Scope
           </label>
           <select
             value={tournamentFilter}
             onChange={(e) => setTournamentFilter(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-white/15 bg-zinc-950 px-3 py-2 text-white"
+            className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
           >
             <option value="all">All Tournaments</option>
             {tournaments.map((t) => (
@@ -122,25 +122,25 @@ export const AdminReportsView: React.FC<AdminReportsViewProps> = ({
           </select>
         </div>
         <div>
-          <label className="block font-mono-id text-[10px] uppercase text-zinc-400">
+          <label className="block font-mono-id text-[10px] uppercase text-[#667085]">
             From Date
           </label>
           <input
             type="date"
             value={dateFrom}
             onChange={(e) => setDateFrom(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+            className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
           />
         </div>
         <div>
-          <label className="block font-mono-id text-[10px] uppercase text-zinc-400">
+          <label className="block font-mono-id text-[10px] uppercase text-[#667085]">
             To Date
           </label>
           <input
             type="date"
             value={dateTo}
             onChange={(e) => setDateTo(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+            className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
           />
         </div>
         <div className="flex items-end">
@@ -151,7 +151,7 @@ export const AdminReportsView: React.FC<AdminReportsViewProps> = ({
               setDateTo('');
               setTournamentFilter('all');
             }}
-            className="w-full rounded-lg border border-white/20 bg-white/[0.06] py-2 font-semibold text-white hover:border-white/40"
+            className="w-full rounded-lg border border-[#EAECF0] bg-white/[0.06] py-2 font-semibold text-[#101828] hover:border-[#D0D5DD]"
           >
             Reset Filters
           </button>
@@ -160,58 +160,58 @@ export const AdminReportsView: React.FC<AdminReportsViewProps> = ({
 
       {/* Summary Analytics Grid */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="liquid-glass rounded-xl p-4">
+        <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-xl p-4">
           <div className="flex items-center justify-between">
-            <span className="font-mono-id text-[10px] uppercase text-zinc-400">
+            <span className="font-mono-id text-[10px] uppercase text-[#667085]">
               Player Growth (Filtered)
             </span>
-            <Users className="h-4 w-4 text-zinc-400" />
+            <Users className="h-4 w-4 text-[#667085]" />
           </div>
-          <p className="mt-2 font-display text-2xl font-bold text-white">
+          <p className="mt-2 font-display text-2xl font-bold text-[#101828]">
             {filteredPlayers.length}
           </p>
-          <p className="mt-1 text-[11px] text-zinc-400">
+          <p className="mt-1 text-[11px] text-[#667085]">
             {verifiedPlayersCount} KYC verified
           </p>
         </div>
-        <div className="liquid-glass rounded-xl p-4">
+        <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-xl p-4">
           <div className="flex items-center justify-between">
-            <span className="font-mono-id text-[10px] uppercase text-zinc-400">
+            <span className="font-mono-id text-[10px] uppercase text-[#667085]">
               Confirmed Conversion
             </span>
-            <CheckCircle2 className="h-4 w-4 text-emerald-300" />
+            <CheckCircle2 className="h-4 w-4 text-emerald-700" />
           </div>
-          <p className="mt-2 font-display text-2xl font-bold text-emerald-300">
+          <p className="mt-2 font-display text-2xl font-bold text-emerald-700">
             {paidRegs.length}{' '}
-            <span className="text-sm font-normal text-zinc-400">/ {filteredRegs.length}</span>
+            <span className="text-sm font-normal text-[#667085]">/ {filteredRegs.length}</span>
           </p>
-          <p className="mt-1 text-[11px] text-zinc-400">
+          <p className="mt-1 text-[11px] text-[#667085]">
             Attendance present: {presentCount}
           </p>
         </div>
-        <div className="liquid-glass rounded-xl p-4">
+        <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-xl p-4">
           <div className="flex items-center justify-between">
-            <span className="font-mono-id text-[10px] uppercase text-zinc-400">
+            <span className="font-mono-id text-[10px] uppercase text-[#667085]">
               Pending / Cancelled / Refunded
             </span>
-            <XCircle className="h-4 w-4 text-amber-300" />
+            <XCircle className="h-4 w-4 text-amber-700" />
           </div>
-          <p className="mt-2 font-display text-2xl font-bold text-amber-300">
+          <p className="mt-2 font-display text-2xl font-bold text-amber-700">
             {pendingOrFailed.length}
           </p>
-          <p className="mt-1 text-[11px] text-zinc-400">Uncollected or reversed entries</p>
+          <p className="mt-1 text-[11px] text-[#667085]">Uncollected or reversed entries</p>
         </div>
-        <div className="liquid-glass rounded-xl p-4">
+        <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-xl p-4">
           <div className="flex items-center justify-between">
-            <span className="font-mono-id text-[10px] uppercase text-zinc-400">
+            <span className="font-mono-id text-[10px] uppercase text-[#667085]">
               Net Financial Position
             </span>
-            <IndianRupee className="h-4 w-4 text-white" />
+            <IndianRupee className="h-4 w-4 text-[#101828]" />
           </div>
-          <p className="mt-2 font-display text-2xl font-bold text-white">
+          <p className="mt-2 font-display text-2xl font-bold text-[#101828]">
             ₹{(financeOverview?.summary.netFinancialPositionInr ?? 0).toLocaleString('en-IN')}
           </p>
-          <p className="mt-1 text-[11px] text-zinc-400">
+          <p className="mt-1 text-[11px] text-[#667085]">
             Income ₹{(financeOverview?.summary.totalIncomeInr ?? 0).toLocaleString('en-IN')} •
             Expenses ₹{(financeOverview?.summary.totalExpensesInr ?? 0).toLocaleString('en-IN')}
           </p>
@@ -220,12 +220,12 @@ export const AdminReportsView: React.FC<AdminReportsViewProps> = ({
 
       {/* Export Suite */}
       <div className="grid gap-4 md:grid-cols-2">
-        <div className="liquid-glass rounded-2xl p-5 flex items-center justify-between gap-4">
+        <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-5 flex items-center justify-between gap-4">
           <div>
-            <p className="font-display text-base font-bold text-white">
+            <p className="font-display text-base font-bold text-[#101828]">
               Registrations &amp; Attendance Report
             </p>
-            <p className="mt-1 text-xs text-zinc-400">
+            <p className="mt-1 text-xs text-[#667085]">
               Includes Order ID, CKC ID, Category, Fee, Payment Status, Attendance, and Notes ({filteredRegs.length} rows).
             </p>
           </div>
@@ -269,19 +269,19 @@ export const AdminReportsView: React.FC<AdminReportsViewProps> = ({
                 onToast
               )
             }
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-black hover:bg-zinc-200"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#6D4AFF] px-4 py-2 text-xs font-bold text-[#101828] hover:bg-zinc-200"
           >
             <Download className="h-3.5 w-3.5" />
             Export Excel CSV
           </button>
         </div>
 
-        <div className="liquid-glass rounded-2xl p-5 flex items-center justify-between gap-4">
+        <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-5 flex items-center justify-between gap-4">
           <div>
-            <p className="font-display text-base font-bold text-white">
+            <p className="font-display text-base font-bold text-[#101828]">
               Player Directory &amp; KYC Report
             </p>
-            <p className="mt-1 text-xs text-zinc-400">
+            <p className="mt-1 text-xs text-[#667085]">
               Complete registered players dataset with CKC Player IDs, districts, and KYC status ({filteredPlayers.length} rows).
             </p>
           </div>
@@ -315,19 +315,19 @@ export const AdminReportsView: React.FC<AdminReportsViewProps> = ({
                 onToast
               )
             }
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-black hover:bg-zinc-200"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#6D4AFF] px-4 py-2 text-xs font-bold text-[#101828] hover:bg-zinc-200"
           >
             <FileSpreadsheet className="h-3.5 w-3.5" />
             Export Players CSV
           </button>
         </div>
 
-        <div className="liquid-glass rounded-2xl p-5 flex items-center justify-between gap-4">
+        <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-5 flex items-center justify-between gap-4">
           <div>
-            <p className="font-display text-base font-bold text-white">
+            <p className="font-display text-base font-bold text-[#101828]">
               Revenue, Sponsorship &amp; Expense Report
             </p>
-            <p className="mt-1 text-xs text-zinc-400">
+            <p className="mt-1 text-xs text-[#667085]">
               Exports all verified ledger transactions and club expenses ({(financeOverview?.transactions.length ?? 0) + (financeOverview?.expenses.length ?? 0)} rows).
             </p>
           </div>
@@ -359,19 +359,19 @@ export const AdminReportsView: React.FC<AdminReportsViewProps> = ({
                 onToast
               );
             }}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold text-black hover:bg-zinc-200"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#6D4AFF] px-4 py-2 text-xs font-bold text-[#101828] hover:bg-zinc-200"
           >
             <BarChart3 className="h-3.5 w-3.5" />
             Export Finance CSV
           </button>
         </div>
 
-        <div className="liquid-glass rounded-2xl p-5 flex items-center justify-between gap-4">
+        <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-5 flex items-center justify-between gap-4">
           <div>
-            <p className="font-display text-base font-bold text-white">
+            <p className="font-display text-base font-bold text-[#101828]">
               Pending &amp; Failed Payment Audit
             </p>
-            <p className="mt-1 text-xs text-zinc-400">
+            <p className="mt-1 text-xs text-[#667085]">
               Isolates unpaid, cancelled, and refunded registrations for follow-up ({pendingOrFailed.length} rows).
             </p>
           </div>
@@ -394,7 +394,7 @@ export const AdminReportsView: React.FC<AdminReportsViewProps> = ({
                 onToast
               )
             }
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/25 bg-white/[0.08] px-4 py-2 text-xs font-semibold text-white hover:border-white/50"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#EAECF0] bg-white/[0.08] px-4 py-2 text-xs font-semibold text-[#101828] hover:border-[#D0D5DD]"
           >
             <Download className="h-3.5 w-3.5" />
             Export Follow-up List

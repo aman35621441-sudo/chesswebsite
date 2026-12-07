@@ -30,11 +30,11 @@ interface AdminAppReleasesViewProps {
 }
 
 const STATUS_BADGES: Record<string, string> = {
-  draft: 'border-zinc-500/40 bg-zinc-900/70 text-zinc-200',
-  preview: 'border-sky-500/40 bg-sky-950/60 text-sky-200',
-  published: 'border-emerald-500/40 bg-emerald-950/60 text-emerald-200',
-  withdrawn: 'border-amber-500/40 bg-amber-950/60 text-amber-200',
-  rolled_back: 'border-rose-500/40 bg-rose-950/60 text-rose-200',
+  draft: 'border-zinc-500/40 bg-[#F9FAFB] text-[#344054]',
+  preview: 'border-sky-200 bg-sky-50 text-sky-700',
+  published: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+  withdrawn: 'border-amber-200 bg-amber-50 text-amber-700',
+  rolled_back: 'border-rose-200 bg-rose-50 text-rose-700',
 };
 
 function formatBytesLabel(bytes?: number | null): string {
@@ -104,12 +104,12 @@ export const AdminAppReleasesView: React.FC<AdminAppReleasesViewProps> = ({
 
   if (!isAdmin) {
     return (
-      <div className="liquid-glass rounded-2xl border border-rose-500/30 p-6 text-rose-200">
+      <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl border border-rose-200 p-6 text-rose-700">
         <div className="flex items-center gap-2 font-semibold">
           <AlertTriangle className="h-5 w-5" />
           Super Admin Restricted
         </div>
-        <p className="mt-2 text-sm text-zinc-300">
+        <p className="mt-2 text-sm text-[#475467]">
           Mobile application update publishing, APK checksum management, OTA rollbacks, and
           maintenance locks require Super Admin (`admin`) privileges.
         </p>
@@ -300,16 +300,16 @@ export const AdminAppReleasesView: React.FC<AdminAppReleasesViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Header & Storage Diagnostic Banner */}
-      <div className="liquid-glass rounded-2xl border border-white/10 p-5">
+      <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl border border-[#EAECF0] p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <Smartphone className="h-5 w-5 text-amber-300" />
-              <h2 className="text-lg font-bold text-white">
+              <Smartphone className="h-5 w-5 text-amber-700" />
+              <h2 className="text-lg font-bold text-[#101828]">
                 Mobile App Update Management
               </h2>
             </div>
-            <p className="mt-1 text-xs text-zinc-400">
+            <p className="mt-1 text-xs text-[#667085]">
               Super-Admin control plane for CKC Hybrid Updates (Expo EAS OTA + Signed APK + Play
               Store transitions, SHA-256 verification, staged rollout, and instant rollbacks).
             </p>
@@ -318,7 +318,7 @@ export const AdminAppReleasesView: React.FC<AdminAppReleasesViewProps> = ({
             type="button"
             onClick={() => void loadData()}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-white hover:bg-white/10"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-xs font-semibold text-[#101828] hover:bg-[#F2F4F7]"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             Refresh
@@ -326,37 +326,37 @@ export const AdminAppReleasesView: React.FC<AdminAppReleasesViewProps> = ({
         </div>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-4">
-          <div className="rounded-xl border border-white/10 bg-black/40 p-3">
-            <p className="text-[11px] uppercase tracking-wider text-zinc-400">Database Table</p>
-            <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-white">
-              <Database className="h-3.5 w-3.5 text-amber-300" />
+          <div className="rounded-xl border border-[#EAECF0] bg-[#F9FAFB] p-3">
+            <p className="text-[11px] uppercase tracking-wider text-[#667085]">Database Table</p>
+            <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-[#101828]">
+              <Database className="h-3.5 w-3.5 text-amber-700" />
               {data?.schemaReady ? 'public.app_releases' : 'site_settings Fallback'}
             </p>
           </div>
-          <div className="rounded-xl border border-white/10 bg-black/40 p-3">
-            <p className="text-[11px] uppercase tracking-wider text-zinc-400">Published Releases</p>
-            <p className="mt-1 text-lg font-bold text-emerald-300">
+          <div className="rounded-xl border border-[#EAECF0] bg-[#F9FAFB] p-3">
+            <p className="text-[11px] uppercase tracking-wider text-[#667085]">Published Releases</p>
+            <p className="mt-1 text-lg font-bold text-emerald-700">
               {analytics?.publishedReleases ?? 0}
             </p>
           </div>
-          <div className="rounded-xl border border-white/10 bg-black/40 p-3">
-            <p className="text-[11px] uppercase tracking-wider text-zinc-400">
+          <div className="rounded-xl border border-[#EAECF0] bg-[#F9FAFB] p-3">
+            <p className="text-[11px] uppercase tracking-wider text-[#667085]">
               Downloads / OTA Applied
             </p>
-            <p className="mt-1 text-lg font-bold text-white">
+            <p className="mt-1 text-lg font-bold text-[#101828]">
               {analytics?.byEvent?.download_started ?? 0} / {analytics?.byEvent?.ota_applied ?? 0}
             </p>
           </div>
-          <div className="rounded-xl border border-white/10 bg-black/40 p-3">
-            <p className="text-[11px] uppercase tracking-wider text-zinc-400">APK Object Store</p>
-            <p className="mt-1 text-xs font-semibold text-zinc-200">
+          <div className="rounded-xl border border-[#EAECF0] bg-[#F9FAFB] p-3">
+            <p className="text-[11px] uppercase tracking-wider text-[#667085]">APK Object Store</p>
+            <p className="mt-1 text-xs font-semibold text-[#344054]">
               {data?.r2Enabled ? 'Cloudflare R2 Bound' : 'Supabase Storage / HTTPS URL'}
             </p>
           </div>
         </div>
 
         {data && !data.schemaReady && (
-          <div className="mt-3 rounded-xl border border-amber-500/40 bg-amber-950/30 p-3 text-xs text-amber-200">
+          <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-700">
             <strong>Schema Migration Pending Founder Approval:</strong> Currently storing release
             metadata safely in `site_settings` (`app_releases_registry_v1`). Apply
             `supabase/migrations/20261203_app_releases.sql` in Supabase SQL Editor when ready to
@@ -366,18 +366,18 @@ export const AdminAppReleasesView: React.FC<AdminAppReleasesViewProps> = ({
       </div>
 
       {/* Mobile Maintenance Lock */}
-      <div className="liquid-glass rounded-2xl border border-white/10 p-5">
+      <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl border border-[#EAECF0] p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Wrench className="h-4 w-4 text-amber-300" />
-            <h3 className="text-sm font-bold text-white">Mobile Maintenance Mode</h3>
+            <Wrench className="h-4 w-4 text-amber-700" />
+            <h3 className="text-sm font-bold text-[#101828]">Mobile Maintenance Mode</h3>
           </div>
-          <label className="flex items-center gap-2 text-xs font-semibold text-zinc-200">
+          <label className="flex items-center gap-2 text-xs font-semibold text-[#344054]">
             <input
               type="checkbox"
               checked={maintEnabled}
               onChange={(e) => setMaintEnabled(e.target.checked)}
-              className="h-4 w-4 rounded border-white/20 bg-zinc-900 accent-amber-400"
+              className="h-4 w-4 rounded border-[#EAECF0] bg-[#F9FAFB] accent-amber-400"
             />
             Lock Mobile App with Maintenance Overlay
           </label>
@@ -388,7 +388,7 @@ export const AdminAppReleasesView: React.FC<AdminAppReleasesViewProps> = ({
             value={maintMessage}
             onChange={(e) => setMaintMessage(e.target.value)}
             placeholder="Message shown inside mobile app during maintenance"
-            className="flex-1 rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none"
+            className="flex-1 rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-xs text-[#101828] focus:border-amber-400 focus:outline-none"
           />
           <button
             type="button"
@@ -405,18 +405,18 @@ export const AdminAppReleasesView: React.FC<AdminAppReleasesViewProps> = ({
       <div className="grid gap-6 lg:grid-cols-3">
         <form
           onSubmit={(e) => void handleSaveRelease(e)}
-          className="liquid-glass space-y-4 rounded-2xl border border-white/10 p-5 lg:col-span-2"
+          className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] space-y-4 rounded-2xl border border-[#EAECF0] p-5 lg:col-span-2"
         >
           <div className="flex items-center justify-between">
-            <h3 className="flex items-center gap-2 text-sm font-bold text-white">
-              <Plus className="h-4 w-4 text-amber-300" />
+            <h3 className="flex items-center gap-2 text-sm font-bold text-[#101828]">
+              <Plus className="h-4 w-4 text-amber-700" />
               {editingId ? 'Edit Draft Release' : 'Create New App Release'}
             </h3>
             {editingId && (
               <button
                 type="button"
                 onClick={resetForm}
-                className="text-xs text-zinc-400 hover:text-white"
+                className="text-xs text-[#667085] hover:text-[#101828]"
               >
                 Cancel Edit
               </button>
@@ -425,22 +425,22 @@ export const AdminAppReleasesView: React.FC<AdminAppReleasesViewProps> = ({
 
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="block space-y-1 text-xs">
-              <span className="text-zinc-400">Platform</span>
+              <span className="text-[#667085]">Platform</span>
               <select
                 value={platform}
                 onChange={(e) => setPlatform(e.target.value as AppReleasePlatform)}
-                className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-white"
+                className="w-full rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
               >
                 <option value="android">Android</option>
                 <option value="ios">iOS</option>
               </select>
             </label>
             <label className="block space-y-1 text-xs">
-              <span className="text-zinc-400">Distribution Channel</span>
+              <span className="text-[#667085]">Distribution Channel</span>
               <select
                 value={channel}
                 onChange={(e) => setChannel(e.target.value as AppReleaseChannel)}
-                className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-white"
+                className="w-full rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
               >
                 <option value="production">production</option>
                 <option value="preview">preview</option>
@@ -448,11 +448,11 @@ export const AdminAppReleasesView: React.FC<AdminAppReleasesViewProps> = ({
               </select>
             </label>
             <label className="block space-y-1 text-xs">
-              <span className="text-zinc-400">Update Mechanism</span>
+              <span className="text-[#667085]">Update Mechanism</span>
               <select
                 value={updateType}
                 onChange={(e) => setUpdateType(e.target.value as AppReleaseUpdateType)}
-                className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-white"
+                className="w-full rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
               >
                 <option value="hybrid">Hybrid (OTA + Signed APK)</option>
                 <option value="ota">Expo EAS OTA Only</option>
@@ -464,66 +464,66 @@ export const AdminAppReleasesView: React.FC<AdminAppReleasesViewProps> = ({
 
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="block space-y-1 text-xs">
-              <span className="text-zinc-400">App Version (Semver)</span>
+              <span className="text-[#667085]">App Version (Semver)</span>
               <input
                 required
                 value={appVersion}
                 onChange={(e) => setAppVersion(e.target.value)}
                 placeholder="1.0.2"
-                className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-white"
+                className="w-full rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
               />
             </label>
             <label className="block space-y-1 text-xs">
-              <span className="text-zinc-400">Android Version Code</span>
+              <span className="text-[#667085]">Android Version Code</span>
               <input
                 required
                 type="number"
                 min={1}
                 value={nativeVersionCode}
                 onChange={(e) => setNativeVersionCode(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-white"
+                className="w-full rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
               />
             </label>
             <label className="block space-y-1 text-xs">
-              <span className="text-zinc-400">Expo Runtime Version</span>
+              <span className="text-[#667085]">Expo Runtime Version</span>
               <input
                 required
                 value={runtimeVersion}
                 onChange={(e) => setRuntimeVersion(e.target.value)}
                 placeholder="1.0.2"
-                className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-white"
+                className="w-full rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
               />
             </label>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block space-y-1 text-xs">
-              <span className="text-zinc-400">EAS OTA Update ID (for OTA / Hybrid)</span>
+              <span className="text-[#667085]">EAS OTA Update ID (for OTA / Hybrid)</span>
               <input
                 value={otaUpdateId}
                 onChange={(e) => setOtaUpdateId(e.target.value)}
                 placeholder="EAS update UUID or group slug"
-                className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-white"
+                className="w-full rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
               />
             </label>
             <label className="block space-y-1 text-xs">
-              <span className="text-zinc-400">Play Store URL (Optional)</span>
+              <span className="text-[#667085]">Play Store URL (Optional)</span>
               <input
                 value={playStoreUrl}
                 onChange={(e) => setPlayStoreUrl(e.target.value)}
                 placeholder="https://play.google.com/store/apps/details?id=in.chessknightclub.app"
-                className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-white"
+                className="w-full rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
               />
             </label>
           </div>
 
           {/* Signed APK Artifact URL + Direct Upload */}
-          <div className="space-y-2 rounded-xl border border-white/10 bg-black/40 p-3">
+          <div className="space-y-2 rounded-xl border border-[#EAECF0] bg-[#F9FAFB] p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-zinc-200">
+              <span className="text-xs font-semibold text-[#344054]">
                 Signed APK Artifact (HTTPS + SHA-256)
               </span>
-              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-1.5 text-[11px] font-semibold text-amber-200 hover:bg-amber-400/20">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-1.5 text-[11px] font-semibold text-amber-700 hover:bg-amber-400/20">
                 <CloudUpload className="h-3.5 w-3.5" />
                 {uploadingApk ? 'Uploading & Hashing...' : 'Upload APK (<= 50 MB)'}
                 <input
@@ -539,56 +539,56 @@ export const AdminAppReleasesView: React.FC<AdminAppReleasesViewProps> = ({
               value={apkDownloadUrl}
               onChange={(e) => setApkDownloadUrl(e.target.value)}
               placeholder="https://releases.chessknightclub.in/android/ckc-v1.0.2.apk"
-              className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+              className="w-full rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-xs text-[#101828]"
             />
             <div className="grid gap-3 sm:grid-cols-2">
               <input
                 value={apkChecksumSha256}
                 onChange={(e) => setApkChecksumSha256(e.target.value)}
                 placeholder="64-char SHA-256 hex checksum"
-                className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 font-mono text-[11px] text-white"
+                className="w-full rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 font-mono text-[11px] text-[#101828]"
               />
               <input
                 type="number"
                 value={downloadSizeBytes}
                 onChange={(e) => setDownloadSizeBytes(e.target.value)}
                 placeholder="Size in bytes (auto-detected on Verify)"
-                className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+                className="w-full rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-xs text-[#101828]"
               />
             </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-4">
             <label className="block space-y-1 text-xs">
-              <span className="text-zinc-400">Min Version</span>
+              <span className="text-[#667085]">Min Version</span>
               <input
                 value={minSupportedVersion}
                 onChange={(e) => setMinSupportedVersion(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-white"
+                className="w-full rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
               />
             </label>
             <label className="block space-y-1 text-xs">
-              <span className="text-zinc-400">Min Code</span>
+              <span className="text-[#667085]">Min Code</span>
               <input
                 type="number"
                 min={1}
                 value={minSupportedVersionCode}
                 onChange={(e) => setMinSupportedVersionCode(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-white"
+                className="w-full rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
               />
             </label>
             <label className="block space-y-1 text-xs">
-              <span className="text-zinc-400">Rollout %</span>
+              <span className="text-[#667085]">Rollout %</span>
               <input
                 type="number"
                 min={0}
                 max={100}
                 value={rolloutPercentage}
                 onChange={(e) => setRolloutPercentage(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-white"
+                className="w-full rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
               />
             </label>
-            <label className="flex items-end gap-2 pb-2 text-xs font-semibold text-zinc-200">
+            <label className="flex items-end gap-2 pb-2 text-xs font-semibold text-[#344054]">
               <input
                 type="checkbox"
                 checked={isMandatory}
@@ -600,20 +600,20 @@ export const AdminAppReleasesView: React.FC<AdminAppReleasesViewProps> = ({
           </div>
 
           <label className="block space-y-1 text-xs">
-            <span className="text-zinc-400">What&apos;s New / Release Notes</span>
+            <span className="text-[#667085]">What&apos;s New / Release Notes</span>
             <textarea
               rows={3}
               value={releaseNotes}
               onChange={(e) => setReleaseNotes(e.target.value)}
               placeholder="- Improved live Swiss round refresh&#10;- Added instant APK checksum verification"
-              className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-white"
+              className="w-full rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
             />
           </label>
 
           <button
             type="submit"
             disabled={busyId === 'form'}
-            className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-black hover:bg-zinc-200 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#6D4AFF] px-4 py-2.5 text-xs font-bold text-[#101828] hover:bg-zinc-200 disabled:opacity-50"
           >
             <Rocket className="h-3.5 w-3.5" />
             {editingId ? 'Save Release Changes' : 'Create Draft Release'}
@@ -621,29 +621,29 @@ export const AdminAppReleasesView: React.FC<AdminAppReleasesViewProps> = ({
         </form>
 
         {/* Live Update Modal Preview */}
-        <div className="liquid-glass flex flex-col justify-between rounded-2xl border border-amber-400/30 bg-gradient-to-b from-zinc-900/90 to-black p-5">
+        <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] flex flex-col justify-between rounded-2xl border border-amber-400/30 bg-gradient-to-b from-zinc-900/90 to-black p-5">
           <div>
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-amber-300">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-amber-700">
               <Eye className="h-3.5 w-3.5" />
               Mobile Prompt Preview
             </div>
-            <div className="mt-4 rounded-2xl border border-amber-400/40 bg-zinc-950 p-4">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-amber-300">
+            <div className="mt-4 rounded-2xl border border-amber-400/40 bg-[#F9FAFB] p-4">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-amber-700">
                 {(previewRelease?.isMandatory ?? isMandatory)
                   ? 'Mandatory Upgrade'
                   : 'Update Available'}
               </p>
-              <h4 className="mt-1 text-base font-bold text-white">
+              <h4 className="mt-1 text-base font-bold text-[#101828]">
                 Chess Knight Club v{previewRelease?.appVersion ?? appVersion}
               </h4>
-              <p className="mt-0.5 text-[11px] text-zinc-400">
+              <p className="mt-0.5 text-[11px] text-[#667085]">
                 Channel: {previewRelease?.distributionChannel ?? channel} • Size:{' '}
                 {formatBytesLabel(
                   previewRelease?.downloadSizeBytes ??
                     (downloadSizeBytes ? Number(downloadSizeBytes) : null)
                 )}
               </p>
-              <div className="mt-3 whitespace-pre-line rounded-xl bg-white/5 p-3 text-xs text-zinc-200">
+              <div className="mt-3 whitespace-pre-line rounded-xl bg-[#F9FAFB] p-3 text-xs text-[#344054]">
                 {(previewRelease?.releaseNotes ?? releaseNotes) ||
                   'Release notes will appear here when published.'}
               </div>
@@ -652,7 +652,7 @@ export const AdminAppReleasesView: React.FC<AdminAppReleasesViewProps> = ({
                   Update Now
                 </div>
                 {!(previewRelease?.isMandatory ?? isMandatory) && (
-                  <div className="rounded-xl border border-white/15 py-2 text-center text-xs font-semibold text-zinc-300">
+                  <div className="rounded-xl border border-[#EAECF0] py-2 text-center text-xs font-semibold text-[#475467]">
                     Remind Me Later
                   </div>
                 )}
@@ -663,7 +663,7 @@ export const AdminAppReleasesView: React.FC<AdminAppReleasesViewProps> = ({
             <button
               type="button"
               onClick={() => setPreviewRelease(null)}
-              className="mt-3 text-xs text-zinc-400 hover:text-white"
+              className="mt-3 text-xs text-[#667085] hover:text-[#101828]"
             >
               Reset preview to form draft
             </button>
@@ -672,11 +672,11 @@ export const AdminAppReleasesView: React.FC<AdminAppReleasesViewProps> = ({
       </div>
 
       {/* Release Registry & Publish / Rollback Controls */}
-      <div className="liquid-glass rounded-2xl border border-white/10 p-5">
-        <h3 className="text-sm font-bold text-white">Release History &amp; Lifecycle Controls</h3>
+      <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl border border-[#EAECF0] p-5">
+        <h3 className="text-sm font-bold text-[#101828]">Release History &amp; Lifecycle Controls</h3>
         <div className="mt-4 space-y-3">
           {releases.length === 0 ? (
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-[#667085]">
               No releases created yet. Create a draft above or publish via CI (`release.yml`).
             </p>
           ) : (
@@ -692,11 +692,11 @@ export const AdminAppReleasesView: React.FC<AdminAppReleasesViewProps> = ({
               return (
                 <div
                   key={rel.id}
-                  className="rounded-xl border border-white/10 bg-black/50 p-4 text-xs"
+                  className="rounded-xl border border-[#EAECF0] bg-[#F9FAFB] p-4 text-xs"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-bold text-white">
+                      <span className="text-sm font-bold text-[#101828]">
                         v{rel.appVersion} (Build {rel.nativeVersionCode})
                       </span>
                       <span
@@ -706,34 +706,34 @@ export const AdminAppReleasesView: React.FC<AdminAppReleasesViewProps> = ({
                       >
                         {rel.publicationStatus}
                       </span>
-                      <span className="rounded-full border border-white/15 px-2 py-0.5 text-[10px] text-zinc-300">
+                      <span className="rounded-full border border-[#EAECF0] px-2 py-0.5 text-[10px] text-[#475467]">
                         {rel.platform} / {rel.distributionChannel} / {rel.updateType}
                       </span>
-                      <span className="rounded-full border border-white/15 px-2 py-0.5 text-[10px] text-zinc-300">
+                      <span className="rounded-full border border-[#EAECF0] px-2 py-0.5 text-[10px] text-[#475467]">
                         Rollout {rel.rolloutPercentage}%
                       </span>
                       {verified ? (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-300">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           Verified
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-300">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700">
                           <AlertTriangle className="h-3.5 w-3.5" />
                           Unverified Artifact
                         </span>
                       )}
                     </div>
-                    <span className="text-[11px] text-zinc-400">
+                    <span className="text-[11px] text-[#667085]">
                       Updated {new Date(rel.updatedAt).toLocaleString()}
                     </span>
                   </div>
 
                   {rel.releaseNotes && (
-                    <p className="mt-2 whitespace-pre-line text-zinc-300">{rel.releaseNotes}</p>
+                    <p className="mt-2 whitespace-pre-line text-[#475467]">{rel.releaseNotes}</p>
                   )}
 
-                  <div className="mt-2 flex flex-wrap gap-3 text-[11px] text-zinc-400">
+                  <div className="mt-2 flex flex-wrap gap-3 text-[11px] text-[#667085]">
                     <span>Runtime: {rel.runtimeVersion}</span>
                     {rel.otaUpdateId && <span>OTA ID: {rel.otaUpdateId}</span>}
                     {rel.apkDownloadUrl && <span>Size: {formatBytesLabel(rel.downloadSizeBytes)}</span>}
@@ -748,14 +748,14 @@ export const AdminAppReleasesView: React.FC<AdminAppReleasesViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setPreviewRelease(rel)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-2.5 py-1.5 text-[11px] font-semibold text-zinc-200 hover:bg-white/10"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#EAECF0] px-2.5 py-1.5 text-[11px] font-semibold text-[#344054] hover:bg-[#F2F4F7]"
                     >
                       <Eye className="h-3 w-3" /> Preview
                     </button>
                     <button
                       type="button"
                       onClick={() => handleEdit(rel)}
-                      className="rounded-lg border border-white/15 px-2.5 py-1.5 text-[11px] font-semibold text-zinc-200 hover:bg-white/10"
+                      className="rounded-lg border border-[#EAECF0] px-2.5 py-1.5 text-[11px] font-semibold text-[#344054] hover:bg-[#F2F4F7]"
                     >
                       Edit
                     </button>
@@ -763,7 +763,7 @@ export const AdminAppReleasesView: React.FC<AdminAppReleasesViewProps> = ({
                       type="button"
                       disabled={busyId === rel.id}
                       onClick={() => void handleVerify(rel.id)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-amber-400/40 bg-amber-400/10 px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 hover:bg-amber-400/20"
+                      className="inline-flex items-center gap-1 rounded-lg border border-amber-400/40 bg-amber-400/10 px-2.5 py-1.5 text-[11px] font-semibold text-amber-700 hover:bg-amber-400/20"
                     >
                       <ShieldCheck className="h-3 w-3" /> Verify Artifact
                     </button>
@@ -771,7 +771,7 @@ export const AdminAppReleasesView: React.FC<AdminAppReleasesViewProps> = ({
                       type="button"
                       disabled={busyId === rel.id || !verified}
                       onClick={() => void handlePublish(rel.id, 'preview')}
-                      className="rounded-lg border border-sky-400/40 bg-sky-400/10 px-2.5 py-1.5 text-[11px] font-semibold text-sky-200 hover:bg-sky-400/20 disabled:opacity-40"
+                      className="rounded-lg border border-sky-400/40 bg-sky-400/10 px-2.5 py-1.5 text-[11px] font-semibold text-sky-700 hover:bg-sky-400/20 disabled:opacity-40"
                     >
                       Publish Preview
                     </button>
@@ -787,7 +787,7 @@ export const AdminAppReleasesView: React.FC<AdminAppReleasesViewProps> = ({
                       type="button"
                       disabled={busyId === rel.id}
                       onClick={() => void handleWithdraw(rel.id)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-rose-500/40 bg-rose-950/40 px-2.5 py-1.5 text-[11px] font-semibold text-rose-200 hover:bg-rose-950/70"
+                      className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-50"
                     >
                       <XCircle className="h-3 w-3" /> Withdraw
                     </button>
@@ -802,7 +802,7 @@ export const AdminAppReleasesView: React.FC<AdminAppReleasesViewProps> = ({
                               [rel.id]: e.target.value,
                             }))
                           }
-                          className="rounded-lg border border-white/15 bg-black px-2 py-1 text-[11px] text-zinc-200"
+                          className="rounded-lg border border-[#D0D5DD] bg-white px-2 py-1 text-[11px] text-[#101828]"
                         >
                           {priorVerified.map((p) => (
                             <option key={p.id} value={p.id}>
@@ -814,7 +814,7 @@ export const AdminAppReleasesView: React.FC<AdminAppReleasesViewProps> = ({
                           type="button"
                           disabled={busyId === rel.id}
                           onClick={() => void handleRollback(rel.id)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-rose-400/40 px-2.5 py-1 text-[11px] font-semibold text-rose-200 hover:bg-rose-500/20"
+                          className="inline-flex items-center gap-1 rounded-lg border border-rose-400/40 px-2.5 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-50"
                         >
                           <RotateCcw className="h-3 w-3" /> Rollback
                         </button>
@@ -830,19 +830,19 @@ export const AdminAppReleasesView: React.FC<AdminAppReleasesViewProps> = ({
 
       {/* Update Check & Telemetry Feed */}
       {data && data.events.length > 0 && (
-        <div className="liquid-glass rounded-2xl border border-white/10 p-5">
-          <h3 className="text-sm font-bold text-white">Recent Device Update Telemetry</h3>
+        <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl border border-[#EAECF0] p-5">
+          <h3 className="text-sm font-bold text-[#101828]">Recent Device Update Telemetry</h3>
           <div className="mt-3 max-h-60 space-y-1.5 overflow-y-auto text-xs">
             {data.events.slice(0, 25).map((evt) => (
               <div
                 key={evt.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/5 bg-black/40 px-3 py-2"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2"
               >
-                <span className="font-semibold text-white">
+                <span className="font-semibold text-[#101828]">
                   {evt.eventType} • v{evt.installedVersion} ({evt.installedVersionCode}) [
                   {evt.distributionChannel}]
                 </span>
-                <span className="text-zinc-400">
+                <span className="text-[#667085]">
                   {evt.detail ? `${evt.detail} • ` : ''}
                   {new Date(evt.createdAt).toLocaleString()}
                 </span>

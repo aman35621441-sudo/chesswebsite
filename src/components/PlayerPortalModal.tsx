@@ -460,7 +460,7 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex bg-black/60 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex bg-black/40 backdrop-blur-md"
       role="dialog"
       aria-modal="true"
       aria-label="CKC Player Portal"
@@ -477,7 +477,7 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
             >
               <Menu className="h-4 w-4" />
             </button>
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#6D4AFF] text-sm font-bold text-white shadow-sm">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#6D4AFF] text-sm font-bold text-[#101828] shadow-sm">
               ♞
             </div>
             <div>
@@ -624,7 +624,7 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
                       <button
                         type="button"
                         onClick={() => setActiveTab('tournaments')}
-                        className="inline-flex items-center gap-2 rounded-xl bg-[#6D4AFF] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#5B35F5]"
+                        className="inline-flex items-center gap-2 rounded-xl bg-[#6D4AFF] px-4 py-2 text-xs font-semibold text-[#101828] shadow-sm hover:bg-[#5B35F5]"
                       >
                         <Trophy className="h-3.5 w-3.5" />
                         Browse Tournaments
@@ -849,7 +849,7 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
                         <button
                           type="button"
                           onClick={() => setActiveTab('event_pass')}
-                          className="rounded-xl bg-[#6D4AFF] px-3 py-2.5 font-semibold text-white hover:bg-[#5B35F5]"
+                          className="rounded-xl bg-[#6D4AFF] px-3 py-2.5 font-semibold text-[#101828] hover:bg-[#5B35F5]"
                         >
                           View Event QR Pass
                         </button>
@@ -881,7 +881,7 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
               );
             })()}
 
-            <div className={activeTab === 'dashboard' ? '' : 'rounded-2xl bg-[#0B0F17] p-5 text-white'}>
+            <div className={activeTab === 'dashboard' ? '' : 'space-y-4'}>
 
             {/* 2. MY PROFILE */}
             {activeTab === 'profile' && (
@@ -891,14 +891,14 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
                     <img
                       src={portal.photoDataUrl}
                       alt={profile.fullName}
-                      className="h-16 w-16 rounded-2xl border border-white/25 object-cover"
+                      className="h-16 w-16 rounded-2xl border border-[#EAECF0] object-cover"
                     />
                   ) : (
-                    <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-white/20 bg-white/5">
-                      <User className="h-7 w-7 text-zinc-400" />
+                    <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-[#EAECF0] bg-[#F9FAFB]">
+                      <User className="h-7 w-7 text-[#667085]" />
                     </div>
                   )}
-                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20">
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#EAECF0] bg-[#F9FAFB] px-3.5 py-2 text-xs font-semibold text-[#101828] hover:bg-[#F2F4F7]">
                     <Upload className="h-3.5 w-3.5" />
                     <span>Update Photo</span>
                     <input
@@ -925,38 +925,38 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="text-xs text-zinc-400">Full Name</label>
-                    <input disabled value={profile.fullName} className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2 text-sm opacity-60" />
+                    <label className="text-xs text-[#667085]">Full Name</label>
+                    <input disabled value={profile.fullName} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2 text-sm opacity-60" />
                   </div>
                   <div>
-                    <label className="text-xs text-zinc-400">Email</label>
-                    <input disabled value={profile.email} className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2 text-sm opacity-60" />
+                    <label className="text-xs text-[#667085]">Email</label>
+                    <input disabled value={profile.email} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2 text-sm opacity-60" />
                   </div>
                   <div>
-                    <label className="text-xs text-zinc-400">Phone</label>
-                    <input value={phone} onChange={(e) => setPhone(e.target.value)} className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2 text-sm" />
+                    <label className="text-xs text-[#667085]">Phone</label>
+                    <input value={phone} onChange={(e) => setPhone(e.target.value)} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2 text-sm" />
                   </div>
                   <div>
-                    <label className="text-xs text-zinc-400">Date of Birth</label>
-                    <input disabled value={profile.dateOfBirth || '—'} className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2 text-sm opacity-60" />
+                    <label className="text-xs text-[#667085]">Date of Birth</label>
+                    <input disabled value={profile.dateOfBirth || '—'} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2 text-sm opacity-60" />
                   </div>
                   <div>
-                    <label className="text-xs text-zinc-400">District</label>
-                    <input value={district} onChange={(e) => setDistrict(e.target.value)} className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2 text-sm" />
+                    <label className="text-xs text-[#667085]">District</label>
+                    <input value={district} onChange={(e) => setDistrict(e.target.value)} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2 text-sm" />
                   </div>
                   <div>
-                    <label className="text-xs text-zinc-400">State</label>
-                    <input value={stateName} onChange={(e) => setStateName(e.target.value)} className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2 text-sm" />
+                    <label className="text-xs text-[#667085]">State</label>
+                    <input value={stateName} onChange={(e) => setStateName(e.target.value)} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2 text-sm" />
                   </div>
                 </div>
                 <div>
-                  <label className="text-xs text-zinc-400">Address</label>
-                  <textarea rows={2} value={address} onChange={(e) => setAddress(e.target.value)} className="liquid-glass-input mt-1 w-full rounded-xl px-3 py-2 text-sm" />
+                  <label className="text-xs text-[#667085]">Address</label>
+                  <textarea rows={2} value={address} onChange={(e) => setAddress(e.target.value)} className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none mt-1 w-full rounded-xl px-3 py-2 text-sm" />
                 </div>
                 <button
                   type="submit"
                   disabled={savingProfile}
-                  className="rounded-full bg-white px-6 py-2.5 text-xs font-bold text-black hover:bg-zinc-200 disabled:opacity-50"
+                  className="rounded-full bg-[#6D4AFF] px-6 py-2.5 text-xs font-bold text-[#101828] hover:bg-zinc-200 disabled:opacity-50"
                 >
                   {savingProfile ? 'Saving...' : 'Save Profile Changes'}
                 </button>
@@ -965,21 +965,21 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
 
             {/* 3. PLAYER ID & VERIFICATION */}
             {activeTab === 'player_id' && (
-              <div className="max-w-lg rounded-3xl border border-white/20 bg-gradient-to-br from-zinc-900 to-black p-6">
-                <p className="font-mono-id text-[10px] uppercase tracking-[0.22em] text-zinc-400">
+              <div className="max-w-lg rounded-3xl border border-[#EAECF0] bg-gradient-to-br from-zinc-900 to-black p-6">
+                <p className="font-mono-id text-[10px] uppercase tracking-[0.22em] text-[#667085]">
                   Chess Knight Club • Official Player ID Card
                 </p>
                 <div className="mt-4 flex items-center justify-between gap-4">
                   <div>
-                    <p className="font-display text-2xl font-bold text-white">{profile.fullName}</p>
-                    <p className="mt-1 font-mono-id text-lg font-bold text-white">{profile.ckcPlayerId}</p>
-                    <p className="mt-2 text-xs text-zinc-400">
-                      Status: <strong className="text-emerald-300 uppercase">{profile.playerIdStatus || 'verified'}</strong>
+                    <p className="font-display text-2xl font-bold text-[#101828]">{profile.fullName}</p>
+                    <p className="mt-1 font-mono-id text-lg font-bold text-[#101828]">{profile.ckcPlayerId}</p>
+                    <p className="mt-2 text-xs text-[#667085]">
+                      Status: <strong className="text-emerald-700 uppercase">{profile.playerIdStatus || 'verified'}</strong>
                     </p>
-                    <p className="text-xs text-zinc-400">Aadhaar: {profile.aadhaarMasked || 'On file'}</p>
+                    <p className="text-xs text-[#667085]">Aadhaar: {profile.aadhaarMasked || 'On file'}</p>
                   </div>
                   {portal?.photoDataUrl && (
-                    <img src={portal.photoDataUrl} alt={profile.fullName} className="h-20 w-20 rounded-2xl border border-white/25 object-cover" />
+                    <img src={portal.photoDataUrl} alt={profile.fullName} className="h-20 w-20 rounded-2xl border border-[#EAECF0] object-cover" />
                   )}
                 </div>
                 <button
@@ -988,7 +988,7 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
                     void navigator.clipboard.writeText(profile.ckcPlayerId);
                     showToast('CKC Player ID copied!');
                   }}
-                  className="mt-5 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-bold text-black hover:bg-zinc-200"
+                  className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#6D4AFF] px-4 py-2 text-xs font-bold text-[#101828] hover:bg-zinc-200"
                 >
                   <Copy className="h-3.5 w-3.5" /> Copy CKC ID
                 </button>
@@ -1001,32 +1001,32 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
                 {(portal?.tournaments ?? []).map((t) => {
                   const isSaved = savedTournamentIds.includes(t.id);
                   return (
-                    <div key={t.id} className="liquid-glass-subtle rounded-2xl border border-white/15 p-4">
+                    <div key={t.id} className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-2xl border border-[#EAECF0] p-4">
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <span className="rounded-full bg-white/10 px-2.5 py-0.5 font-mono-id text-[10px] uppercase text-zinc-200">
+                          <span className="rounded-full bg-[#F9FAFB] px-2.5 py-0.5 font-mono-id text-[10px] uppercase text-[#344054]">
                             {t.status}
                           </span>
-                          <h4 className="mt-2 font-display text-lg font-bold text-white">{t.title}</h4>
-                          <p className="text-xs text-zinc-400">{t.startDateLabel} • {t.venue}</p>
+                          <h4 className="mt-2 font-display text-lg font-bold text-[#101828]">{t.title}</h4>
+                          <p className="text-xs text-[#667085]">{t.startDateLabel} • {t.venue}</p>
                         </div>
                         <button
                           type="button"
                           onClick={() => toggleSavedTournament(t.id)}
-                          className={`rounded-full p-2 ${isSaved ? 'bg-white text-black' : 'bg-white/10 text-zinc-300'}`}
+                          className={`rounded-full p-2 ${isSaved ? 'bg-[#6D4AFF] text-white' : 'bg-[#F9FAFB] text-[#475467]'}`}
                           title={isSaved ? 'Remove from saved' : 'Save tournament'}
                         >
                           <Bookmark className="h-4 w-4" />
                         </button>
                       </div>
-                      <p className="mt-2 text-xs text-zinc-300">Prize Pool: ₹{t.prizePoolInr.toLocaleString('en-IN')}</p>
+                      <p className="mt-2 text-xs text-[#475467]">Prize Pool: ₹{t.prizePoolInr.toLocaleString('en-IN')}</p>
                       <div className="mt-3 flex flex-wrap gap-2">
                         {t.categories.filter((c) => c.isEnabled).map((c) => (
                           <button
                             key={c.id}
                             type="button"
                             onClick={() => onOpenTournamentRegister(t.id, c.categoryKey)}
-                            className="rounded-full bg-white px-3 py-1.5 text-[11px] font-bold text-black hover:bg-zinc-200"
+                            className="rounded-full bg-[#6D4AFF] px-3 py-1.5 text-[11px] font-bold text-[#101828] hover:bg-zinc-200"
                           >
                             Register {c.name} (₹{c.entryFeeInr})
                           </button>
@@ -1042,17 +1042,17 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
             {activeTab === 'registrations' && (
               <div className="space-y-3">
                 {(portal?.registrations ?? []).length === 0 ? (
-                  <p className="text-xs text-zinc-400">You have not registered for any tournaments yet.</p>
+                  <p className="text-xs text-[#667085]">You have not registered for any tournaments yet.</p>
                 ) : (
                   portal!.registrations.map((r) => (
-                    <div key={r.id} className="liquid-glass-subtle flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/12 p-4 text-xs">
+                    <div key={r.id} className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#EAECF0] p-4 text-xs">
                       <div>
-                        <p className="font-semibold text-white">{r.tournament_id} — {r.category_name}</p>
-                        <p className="font-mono-id text-[11px] text-zinc-400">Order: {r.order_id} • {formatDateTime(r.created_at)}</p>
+                        <p className="font-semibold text-[#101828]">{r.tournament_id} — {r.category_name}</p>
+                        <p className="font-mono-id text-[11px] text-[#667085]">Order: {r.order_id} • {formatDateTime(r.created_at)}</p>
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-full bg-white/10 px-2.5 py-1 font-mono-id uppercase">{r.registration_status}</span>
-                        <span className="rounded-full bg-white/10 px-2.5 py-1 font-mono-id uppercase">{r.payment_status}</span>
+                        <span className="rounded-full bg-[#F9FAFB] px-2.5 py-1 font-mono-id uppercase">{r.registration_status}</span>
+                        <span className="rounded-full bg-[#F9FAFB] px-2.5 py-1 font-mono-id uppercase">{r.payment_status}</span>
                         {(r.payment_status === 'pending_payment' || String(r.payment_status) === 'payment_failed') && Number(r.entry_fee_inr ?? 0) > 0 && (
                           <button
                             type="button"
@@ -1100,18 +1100,18 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
             {activeTab === 'payments' && (
               <div className="space-y-3">
                 {(portal?.registrations ?? []).length === 0 ? (
-                  <p className="text-xs text-zinc-400">No payment transactions recorded yet.</p>
+                  <p className="text-xs text-[#667085]">No payment transactions recorded yet.</p>
                 ) : (
                   portal!.registrations.map((r) => (
-                    <div key={r.id} className="liquid-glass-subtle flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/12 p-4 text-xs">
+                    <div key={r.id} className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#EAECF0] p-4 text-xs">
                       <div>
-                        <p className="font-semibold text-white">₹{Number(r.entry_fee_inr ?? 0).toLocaleString('en-IN')} — {r.category_name}</p>
-                        <p className="font-mono-id text-[11px] text-zinc-400">Ref: {r.order_id} • {String(r.preferred_gateway ?? 'offline').toUpperCase()} • {r.payment_status}</p>
+                        <p className="font-semibold text-[#101828]">₹{Number(r.entry_fee_inr ?? 0).toLocaleString('en-IN')} — {r.category_name}</p>
+                        <p className="font-mono-id text-[11px] text-[#667085]">Ref: {r.order_id} • {String(r.preferred_gateway ?? 'offline').toUpperCase()} • {r.payment_status}</p>
                       </div>
                       <button
                         type="button"
                         onClick={() => downloadTextReceipt(r, profile.fullName)}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 font-bold text-black hover:bg-zinc-200"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#6D4AFF] px-3.5 py-1.5 font-bold text-[#101828] hover:bg-zinc-200"
                       >
                         <Download className="h-3.5 w-3.5" /> Receipt
                       </button>
@@ -1131,19 +1131,19 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
                     { label: 'Draws', val: stats?.totalDraws ?? 0 },
                     { label: 'Losses', val: stats?.totalLosses ?? 0 },
                   ].map((c) => (
-                    <div key={c.label} className="liquid-glass-subtle rounded-2xl border border-white/12 p-4">
-                      <p className="text-xs text-zinc-400">{c.label}</p>
-                      <p className="mt-1 font-display text-2xl font-bold text-white">{c.val}</p>
+                    <div key={c.label} className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-2xl border border-[#EAECF0] p-4">
+                      <p className="text-xs text-[#667085]">{c.label}</p>
+                      <p className="mt-1 font-display text-2xl font-bold text-[#101828]">{c.val}</p>
                     </div>
                   ))}
                 </div>
 
                 {/* Lichess Account Link & Live Ratings */}
-                <div className="liquid-glass-subtle rounded-2xl border border-white/12 p-4 space-y-3 text-xs">
+                <div className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-2xl border border-[#EAECF0] p-4 space-y-3 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <p className="font-semibold text-white">Lichess Ratings &amp; Recent Games</p>
-                      <p className="text-[11px] text-zinc-400">
+                      <p className="font-semibold text-[#101828]">Lichess Ratings &amp; Recent Games</p>
+                      <p className="text-[11px] text-[#667085]">
                         Link your Lichess username to sync Rapid, Blitz, Classical &amp; Puzzle ratings.
                       </p>
                     </div>
@@ -1172,12 +1172,12 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
                         placeholder="Lichess username"
                         value={lichessInput}
                         onChange={(e) => setLichessInput(e.target.value)}
-                        className="liquid-glass-input rounded-xl px-3 py-1.5 text-xs"
+                        className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none rounded-xl px-3 py-1.5 text-xs"
                       />
                       <button
                         type="submit"
                         disabled={lichessBusy || !lichessInput.trim()}
-                        className="rounded-full bg-white px-3.5 py-1.5 font-bold text-black hover:bg-zinc-200 disabled:opacity-50"
+                        className="rounded-full bg-[#6D4AFF] px-3.5 py-1.5 font-bold text-[#101828] hover:bg-zinc-200 disabled:opacity-50"
                       >
                         {lichessBusy ? 'Syncing...' : 'Sync Lichess'}
                       </button>
@@ -1191,31 +1191,31 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
                           const perfs = (lichessData.user.perfs ?? {}) as Record<string, { rating?: number; games?: number }>;
                           const item = perfs[perf];
                           return (
-                            <div key={perf} className="rounded-xl border border-white/10 bg-black/40 p-2.5">
-                              <p className="font-mono-id text-[10px] uppercase text-zinc-400">{perf}</p>
-                              <p className="mt-0.5 font-display text-lg font-bold text-white">
+                            <div key={perf} className="rounded-xl border border-[#EAECF0] bg-[#F9FAFB] p-2.5">
+                              <p className="font-mono-id text-[10px] uppercase text-[#667085]">{perf}</p>
+                              <p className="mt-0.5 font-display text-lg font-bold text-[#101828]">
                                 {item?.rating ?? '—'}
                               </p>
-                              <p className="text-[10px] text-zinc-400">{item?.games ?? 0} games</p>
+                              <p className="text-[10px] text-[#667085]">{item?.games ?? 0} games</p>
                             </div>
                           );
                         })}
                       </div>
                       {lichessData.recentGames.length > 0 && (
                         <div className="space-y-1.5">
-                          <p className="font-mono-id text-[10px] uppercase text-zinc-400">Recent Lichess Games</p>
+                          <p className="font-mono-id text-[10px] uppercase text-[#667085]">Recent Lichess Games</p>
                           {lichessData.recentGames.map((g) => (
                             <a
                               key={String(g.id)}
                               href={`https://lichess.org/${String(g.id)}`}
                               target="_blank"
                               rel="noreferrer"
-                              className="flex items-center justify-between rounded-lg bg-white/5 px-3 py-1.5 hover:bg-white/10"
+                              className="flex items-center justify-between rounded-lg bg-[#F9FAFB] px-3 py-1.5 hover:bg-[#F2F4F7]"
                             >
-                              <span className="text-white">
+                              <span className="text-[#101828]">
                                 {String(g.speed ?? 'game').toUpperCase()} • {String((g.opening as { name?: string } | undefined)?.name ?? 'Chess Game')}
                               </span>
-                              <span className="font-mono-id text-[10px] text-zinc-300">
+                              <span className="font-mono-id text-[10px] text-[#475467]">
                                 {String(g.status ?? '')} ↗
                               </span>
                             </a>
@@ -1232,25 +1232,25 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
             {activeTab === 'results' && (
               <div className="space-y-4">
                 {(portal?.livePairings ?? []).length > 0 && (
-                  <div className="liquid-glass-subtle rounded-2xl border border-white/15 p-4 text-xs">
-                    <p className="mb-2 font-mono-id text-[11px] font-bold uppercase tracking-wider text-white">
+                  <div className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-2xl border border-[#EAECF0] p-4 text-xs">
+                    <p className="mb-2 font-mono-id text-[11px] font-bold uppercase tracking-wider text-[#101828]">
                       My Published Round Pairings
                     </p>
                     <div className="space-y-2">
                       {portal!.livePairings!.map((p) => (
                         <div
                           key={p.id}
-                          className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/5 px-3 py-2"
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#F9FAFB] px-3 py-2"
                         >
                           <div>
-                            <p className="font-semibold text-white">
+                            <p className="font-semibold text-[#101828]">
                               {p.tournament_id} ({p.category_key.toUpperCase()}) • Round {p.round_number} • Board #{p.board_number}
                             </p>
-                            <p className="text-zinc-300">
+                            <p className="text-[#475467]">
                               White: {p.white_player_name} vs Black: {p.black_player_name || 'BYE'}
                             </p>
                           </div>
-                          <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 font-mono-id font-bold text-white">
+                          <span className="rounded-full border border-[#EAECF0] bg-[#F9FAFB] px-2.5 py-0.5 font-mono-id font-bold text-[#101828]">
                             {p.result}
                           </span>
                         </div>
@@ -1260,15 +1260,15 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
                 )}
 
                 {(portal?.results ?? []).length === 0 ? (
-                  <p className="text-xs text-zinc-400">No published tournament results for your ID yet.</p>
+                  <p className="text-xs text-[#667085]">No published tournament results for your ID yet.</p>
                 ) : (
                   portal!.results.map((res) => (
-                    <div key={res.id} className="liquid-glass-subtle flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/12 p-4 text-xs">
+                    <div key={res.id} className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#EAECF0] p-4 text-xs">
                       <div>
-                        <p className="font-semibold text-white">Rank #{res.rank_position} — {res.tournament_id} ({res.category_key.toUpperCase()})</p>
-                        <p className="text-zinc-400">{res.award_title} {res.score_points ? `• Score: ${res.score_points}` : ''}</p>
+                        <p className="font-semibold text-[#101828]">Rank #{res.rank_position} — {res.tournament_id} ({res.category_key.toUpperCase()})</p>
+                        <p className="text-[#667085]">{res.award_title} {res.score_points ? `• Score: ${res.score_points}` : ''}</p>
                       </div>
-                      <span className="font-mono-id font-bold text-white">₹{res.cash_prize_inr.toLocaleString('en-IN')}</span>
+                      <span className="font-mono-id font-bold text-[#101828]">₹{res.cash_prize_inr.toLocaleString('en-IN')}</span>
                     </div>
                   ))
                 )}
@@ -1279,12 +1279,12 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
             {activeTab === 'achievements' && (
               <div className="space-y-3">
                 {(portal?.results ?? []).length === 0 ? (
-                  <p className="text-xs text-zinc-400">Achievements and awards will appear here after your tournament results are published.</p>
+                  <p className="text-xs text-[#667085]">Achievements and awards will appear here after your tournament results are published.</p>
                 ) : (
                   portal!.results.map((res) => (
-                    <div key={res.id} className="liquid-glass-subtle rounded-2xl border border-white/12 p-4 text-xs">
-                      <p className="font-semibold text-white">{res.award_title}</p>
-                      <p className="text-zinc-400">{res.tournament_id} • Rank #{res.rank_position}</p>
+                    <div key={res.id} className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-2xl border border-[#EAECF0] p-4 text-xs">
+                      <p className="font-semibold text-[#101828]">{res.award_title}</p>
+                      <p className="text-[#667085]">{res.tournament_id} • Rank #{res.rank_position}</p>
                     </div>
                   ))
                 )}
@@ -1295,22 +1295,22 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
             {activeTab === 'certificates' && (
               <div className="space-y-3">
                 {(portal?.results ?? []).filter((r) => Boolean(r.certificate_code)).length === 0 ? (
-                  <p className="text-xs text-zinc-400">Earned tournament certificates will appear here for download.</p>
+                  <p className="text-xs text-[#667085]">Earned tournament certificates will appear here for download.</p>
                 ) : (
                   portal!.results
                     .filter((r) => Boolean(r.certificate_code))
                     .map((res) => {
                       const matchedTour = (portal?.tournaments ?? []).find((t) => t.id === res.tournament_id);
                       return (
-                      <div key={res.id} className="liquid-glass-subtle flex items-center justify-between rounded-2xl border border-white/12 p-4 text-xs">
+                      <div key={res.id} className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] flex items-center justify-between rounded-2xl border border-[#EAECF0] p-4 text-xs">
                         <div>
-                          <p className="font-semibold text-white">{res.award_title} — {matchedTour?.title || res.tournament_id}</p>
-                          <p className="font-mono-id text-zinc-400">Code: {res.certificate_code}</p>
+                          <p className="font-semibold text-[#101828]">{res.award_title} — {matchedTour?.title || res.tournament_id}</p>
+                          <p className="font-mono-id text-[#667085]">Code: {res.certificate_code}</p>
                         </div>
                         <button
                           type="button"
                           onClick={() => downloadCertificateHtml(res, profile.fullName, matchedTour?.title, matchedTour?.startDateLabel)}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 font-bold text-black hover:bg-zinc-200"
+                          className="inline-flex items-center gap-1.5 rounded-full bg-[#6D4AFF] px-3.5 py-1.5 font-bold text-[#101828] hover:bg-zinc-200"
                         >
                           <Download className="h-3.5 w-3.5" /> Download
                         </button>
@@ -1323,10 +1323,10 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
 
             {/* 11. MY MEDALS & TROPHIES */}
             {activeTab === 'medals' && (
-              <div className="liquid-glass-subtle rounded-2xl border border-white/12 p-6 text-center">
-                <Medal className="mx-auto h-10 w-10 text-white" />
-                <p className="mt-2 font-display text-2xl font-bold text-white">{stats?.totalMedals ?? 0} Medals / Trophies</p>
-                <p className="mt-1 text-xs text-zinc-400">Calculated from your published Top-10 tournament finishes.</p>
+              <div className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-2xl border border-[#EAECF0] p-6 text-center">
+                <Medal className="mx-auto h-10 w-10 text-[#101828]" />
+                <p className="mt-2 font-display text-2xl font-bold text-[#101828]">{stats?.totalMedals ?? 0} Medals / Trophies</p>
+                <p className="mt-1 text-xs text-[#667085]">Calculated from your published Top-10 tournament finishes.</p>
               </div>
             )}
 
@@ -1334,18 +1334,18 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
             {activeTab === 'leaderboard' && (
               <div className="space-y-2">
                 {(portal?.leaderboard ?? []).length === 0 ? (
-                  <p className="text-xs text-zinc-400">Club leaderboard will populate once tournament results are published.</p>
+                  <p className="text-xs text-[#667085]">Club leaderboard will populate once tournament results are published.</p>
                 ) : (
                   portal!.leaderboard.map((row) => (
-                    <div key={`${row.rank}-${row.playerName}`} className="liquid-glass-subtle flex items-center justify-between rounded-xl border border-white/10 px-4 py-2.5 text-xs">
+                    <div key={`${row.rank}-${row.playerName}`} className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] flex items-center justify-between rounded-xl border border-[#EAECF0] px-4 py-2.5 text-xs">
                       <div className="flex items-center gap-3">
-                        <span className="font-mono-id font-bold text-zinc-300">#{row.rank}</span>
+                        <span className="font-mono-id font-bold text-[#475467]">#{row.rank}</span>
                         <div>
-                          <p className="font-semibold text-white">{row.playerName}</p>
-                          <p className="font-mono-id text-[10px] text-zinc-400">{row.ckcPlayerId || 'CKC Player'}</p>
+                          <p className="font-semibold text-[#101828]">{row.playerName}</p>
+                          <p className="font-mono-id text-[10px] text-[#667085]">{row.ckcPlayerId || 'CKC Player'}</p>
                         </div>
                       </div>
-                      <span className="font-mono-id text-zinc-200">Best #{row.bestRank} • {row.medalsCount} medals</span>
+                      <span className="font-mono-id text-[#344054]">Best #{row.bestRank} • {row.medalsCount} medals</span>
                     </div>
                   ))
                 )}
@@ -1356,20 +1356,20 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
             {activeTab === 'event_pass' && (
               <div className="space-y-4">
                 {(portal?.registrations ?? []).length === 0 ? (
-                  <div className="liquid-glass-subtle flex flex-col items-center rounded-2xl border border-white/12 p-6 text-center">
-                    <QrCode className="h-10 w-10 text-zinc-400" />
-                    <p className="mt-2 text-xs text-zinc-300">Register for an event to generate your Event QR Pass. Your Player ID QR:</p>
+                  <div className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] flex flex-col items-center rounded-2xl border border-[#EAECF0] p-6 text-center">
+                    <QrCode className="h-10 w-10 text-[#667085]" />
+                    <p className="mt-2 text-xs text-[#475467]">Register for an event to generate your Event QR Pass. Your Player ID QR:</p>
                     <div className="mt-3"><QrMatrixSvg seed={profile.ckcPlayerId} /></div>
                   </div>
                 ) : (
                   portal!.registrations.map((r) => (
-                    <div key={r.id} className="liquid-glass-subtle flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/15 p-5">
+                    <div key={r.id} className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#EAECF0] p-5">
                       <div>
-                        <p className="font-mono-id text-[10px] uppercase tracking-widest text-zinc-400">Official CKC Event Pass</p>
-                        <h4 className="mt-1 font-display text-lg font-bold text-white">{profile.fullName}</h4>
-                        <p className="font-mono-id text-xs text-zinc-200">{profile.ckcPlayerId}</p>
-                        <p className="mt-2 text-xs text-zinc-300">{r.tournament_id} • {r.category_name}</p>
-                        <p className="font-mono-id text-[11px] text-zinc-400">Pass Ref: {r.order_id} • {r.payment_status}</p>
+                        <p className="font-mono-id text-[10px] uppercase tracking-widest text-[#667085]">Official CKC Event Pass</p>
+                        <h4 className="mt-1 font-display text-lg font-bold text-[#101828]">{profile.fullName}</h4>
+                        <p className="font-mono-id text-xs text-[#344054]">{profile.ckcPlayerId}</p>
+                        <p className="mt-2 text-xs text-[#475467]">{r.tournament_id} • {r.category_name}</p>
+                        <p className="font-mono-id text-[11px] text-[#667085]">Pass Ref: {r.order_id} • {r.payment_status}</p>
                       </div>
                       <QrMatrixSvg seed={`${profile.ckcPlayerId}:${r.id}`} />
                     </div>
@@ -1383,17 +1383,17 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
               <div className="space-y-6 text-xs">
                 {(portal?.academyEnrollments ?? []).length > 0 && (
                   <div className="space-y-4">
-                    <h4 className="font-display text-base font-bold text-white">My Enrolled Courses</h4>
+                    <h4 className="font-display text-base font-bold text-[#101828]">My Enrolled Courses</h4>
                     {portal!.academyEnrollments!.map((enr) => (
-                      <div key={enr.enrollmentId} className="liquid-glass-subtle rounded-2xl border border-white/15 p-5 space-y-4">
+                      <div key={enr.enrollmentId} className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-2xl border border-[#EAECF0] p-5 space-y-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
-                            <h5 className="font-display text-lg font-bold text-white">{enr.courseTitle} ({enr.courseLevel})</h5>
-                            <p className="text-zinc-300">
-                              Batch: <strong className="text-white">{enr.batchName}</strong> • Coach: <strong className="text-white">{enr.coachName}</strong>
+                            <h5 className="font-display text-lg font-bold text-[#101828]">{enr.courseTitle} ({enr.courseLevel})</h5>
+                            <p className="text-[#475467]">
+                              Batch: <strong className="text-[#101828]">{enr.batchName}</strong> • Coach: <strong className="text-[#101828]">{enr.coachName}</strong>
                               {enr.coachEmail ? ` (${enr.coachEmail})` : ''}
                             </p>
-                            <p className="text-zinc-400">
+                            <p className="text-[#667085]">
                               Schedule: {enr.scheduleText} • Progress: {enr.progressPct}% • Attendance: {enr.attendancePct}% • Fee: ₹{enr.feeInr} ({enr.paymentStatus})
                             </p>
                           </div>
@@ -1415,7 +1415,7 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
                                 a.click();
                                 URL.revokeObjectURL(u);
                               }}
-                              className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 font-semibold text-white"
+                              className="inline-flex items-center gap-1 rounded-full border border-[#EAECF0] bg-[#F9FAFB] px-3 py-1.5 font-semibold text-[#101828]"
                             >
                               <Download className="h-3.5 w-3.5" /> Receipt
                             </button>
@@ -1424,19 +1424,19 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
 
                         {/* Curriculum & Lessons */}
                         {enr.modules.length > 0 && (
-                          <div className="space-y-2 border-t border-white/10 pt-3">
-                            <p className="font-semibold text-white">Curriculum &amp; Lessons</p>
+                          <div className="space-y-2 border-t border-[#EAECF0] pt-3">
+                            <p className="font-semibold text-[#101828]">Curriculum &amp; Lessons</p>
                             {enr.modules.map((m) => (
-                              <div key={m.id} className="rounded-xl bg-white/5 p-3 space-y-1.5">
-                                <p className="font-semibold text-white">{m.title}</p>
+                              <div key={m.id} className="rounded-xl bg-[#F9FAFB] p-3 space-y-1.5">
+                                <p className="font-semibold text-[#101828]">{m.title}</p>
                                 {enr.lessons.filter((l) => l.module_id === m.id).map((l) => {
                                   const done = enr.completedLessonIds.includes(l.id);
                                   return (
-                                    <div key={l.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-black/40 px-3 py-2">
+                                    <div key={l.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#F9FAFB] px-3 py-2">
                                       <div>
-                                        <p className="font-medium text-white">{l.title} <span className="text-zinc-400">({l.lesson_type} • {l.duration_minutes}m)</span></p>
-                                        {l.objective && <p className="text-[11px] text-zinc-400">{l.objective}</p>}
-                                        {l.video_url && <a href={l.video_url} target="_blank" rel="noreferrer" className="text-[11px] text-zinc-200 underline">Open Lesson Material</a>}
+                                        <p className="font-medium text-[#101828]">{l.title} <span className="text-[#667085]">({l.lesson_type} • {l.duration_minutes}m)</span></p>
+                                        {l.objective && <p className="text-[11px] text-[#667085]">{l.objective}</p>}
+                                        {l.video_url && <a href={l.video_url} target="_blank" rel="noreferrer" className="text-[11px] text-[#344054] underline">Open Lesson Material</a>}
                                       </div>
                                       <button
                                         type="button"
@@ -1447,7 +1447,7 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
                                             return loadPortal();
                                           });
                                         }}
-                                        className={`rounded-full px-3 py-1 font-semibold ${done ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white text-black'}`}
+                                        className={`rounded-full px-3 py-1 font-semibold ${done ? 'bg-emerald-50 text-emerald-700' : 'bg-[#6D4AFF] text-white'}`}
                                       >
                                         {done ? 'Completed ✓' : 'Mark Complete'}
                                       </button>
@@ -1461,22 +1461,22 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
 
                         {/* Homework & Coach Feedback */}
                         {enr.assignments.length > 0 && (
-                          <div className="space-y-2 border-t border-white/10 pt-3">
-                            <p className="font-semibold text-white">Homework &amp; Assignments</p>
+                          <div className="space-y-2 border-t border-[#EAECF0] pt-3">
+                            <p className="font-semibold text-[#101828]">Homework &amp; Assignments</p>
                             {enr.assignments.map((asg) => {
                               const sub = enr.submissions.find((s) => s.assignment_id === asg.id);
                               return (
-                                <div key={asg.id} className="rounded-xl bg-white/5 p-3 space-y-2">
+                                <div key={asg.id} className="rounded-xl bg-[#F9FAFB] p-3 space-y-2">
                                   <div className="flex justify-between">
-                                    <strong className="text-white">{asg.title}</strong>
-                                    {asg.due_date && <span className="text-zinc-400">Due: {asg.due_date}</span>}
+                                    <strong className="text-[#101828]">{asg.title}</strong>
+                                    {asg.due_date && <span className="text-[#667085]">Due: {asg.due_date}</span>}
                                   </div>
-                                  <p className="text-zinc-300">{asg.instructions}</p>
+                                  <p className="text-[#475467]">{asg.instructions}</p>
                                   {sub ? (
-                                    <div className="rounded-lg bg-black/40 p-2.5 space-y-1">
-                                      <p className="text-emerald-300 font-semibold">Submitted ({sub.status}) {sub.marks_awarded !== null ? `• Marks: ${sub.marks_awarded}/${asg.max_marks}` : ''}</p>
-                                      <p className="text-zinc-300">{sub.submission_text}</p>
-                                      {sub.coach_feedback && <p className="text-white"><strong>Coach Feedback:</strong> {sub.coach_feedback}</p>}
+                                    <div className="rounded-lg bg-[#F9FAFB] p-2.5 space-y-1">
+                                      <p className="text-emerald-700 font-semibold">Submitted ({sub.status}) {sub.marks_awarded !== null ? `• Marks: ${sub.marks_awarded}/${asg.max_marks}` : ''}</p>
+                                      <p className="text-[#475467]">{sub.submission_text}</p>
+                                      {sub.coach_feedback && <p className="text-[#101828]"><strong>Coach Feedback:</strong> {sub.coach_feedback}</p>}
                                     </div>
                                   ) : (
                                     <div className="flex flex-col gap-2 sm:flex-row">
@@ -1484,13 +1484,13 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
                                         placeholder="Your answer / solution..."
                                         value={hwDraft[asg.id] ?? ''}
                                         onChange={(e) => setHwDraft({ ...hwDraft, [asg.id]: e.target.value })}
-                                        className="liquid-glass-input w-full rounded-lg px-3 py-1.5"
+                                        className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-lg px-3 py-1.5"
                                       />
                                       <input
                                         placeholder="PGN moves (optional)"
                                         value={hwPgnDraft[asg.id] ?? ''}
                                         onChange={(e) => setHwPgnDraft({ ...hwPgnDraft, [asg.id]: e.target.value })}
-                                        className="liquid-glass-input w-full rounded-lg px-3 py-1.5 sm:w-48"
+                                        className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-lg px-3 py-1.5 sm:w-48"
                                       />
                                       <button
                                         type="button"
@@ -1504,7 +1504,7 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
                                             .then(() => { showToast('Homework submitted!'); return loadPortal(); })
                                             .catch((err) => setError(err instanceof Error ? err.message : 'Submit failed.'));
                                         }}
-                                        className="shrink-0 rounded-lg bg-white px-4 py-1.5 font-bold text-black"
+                                        className="shrink-0 rounded-lg bg-[#6D4AFF] px-4 py-1.5 font-bold text-[#101828]"
                                       >
                                         Submit
                                       </button>
@@ -1522,14 +1522,14 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
 
                 {/* Course Catalogue */}
                 <div className="space-y-3">
-                  <h4 className="font-display text-base font-bold text-white">Course Catalogue &amp; Enrollment</h4>
+                  <h4 className="font-display text-base font-bold text-[#101828]">Course Catalogue &amp; Enrollment</h4>
                   {(portal?.academyCatalogue ?? []).length === 0 ? (
-                    <div className="liquid-glass-subtle rounded-2xl border border-white/15 p-5">
-                      <h4 className="font-display text-lg font-bold text-white">CKC Academy — 4-Week Beginner Program</h4>
-                      <p className="mt-1 text-zinc-300">12 live online sessions (3 sessions/week, 45–60 minutes each).</p>
-                      <p className="mt-2 text-zinc-400">
+                    <div className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-2xl border border-[#EAECF0] p-5">
+                      <h4 className="font-display text-lg font-bold text-[#101828]">CKC Academy — 4-Week Beginner Program</h4>
+                      <p className="mt-1 text-[#475467]">12 live online sessions (3 sessions/week, 45–60 minutes each).</p>
+                      <p className="mt-2 text-[#667085]">
                         Your Waitlist Status:{' '}
-                        <strong className="text-white">
+                        <strong className="text-[#101828]">
                           {(portal?.academyWaitlist ?? []).length > 0
                             ? portal!.academyWaitlist[0].status.toUpperCase()
                             : 'Not enrolled yet'}
@@ -1539,21 +1539,21 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
                   ) : (
                     <div className="grid gap-4 md:grid-cols-2">
                       {portal!.academyCatalogue!.map((item) => (
-                        <div key={item.course.id} className="liquid-glass-subtle rounded-2xl border border-white/15 p-4 space-y-2">
-                          <div className="flex justify-between font-semibold text-white">
+                        <div key={item.course.id} className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-2xl border border-[#EAECF0] p-4 space-y-2">
+                          <div className="flex justify-between font-semibold text-[#101828]">
                             <span>{item.course.title} ({item.course.level})</span>
                             <span>₹{item.course.fee_inr}</span>
                           </div>
-                          <p className="text-zinc-400">{item.course.duration_weeks} weeks • {item.course.sessions_count} sessions • {item.lessons.length} lessons</p>
-                          {item.course.description && <p className="text-zinc-300">{item.course.description}</p>}
+                          <p className="text-[#667085]">{item.course.duration_weeks} weeks • {item.course.sessions_count} sessions • {item.lessons.length} lessons</p>
+                          {item.course.description && <p className="text-[#475467]">{item.course.description}</p>}
                           <div className="space-y-1.5 pt-2">
                             {item.batches.map((b) => {
                               const already = (portal?.academyEnrollments ?? []).some((e) => e.batchId === b.id);
                               return (
-                                <div key={b.id} className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-2">
+                                <div key={b.id} className="flex items-center justify-between rounded-xl bg-[#F9FAFB] px-3 py-2">
                                   <div>
-                                    <p className="font-semibold text-white">{b.name}</p>
-                                    <p className="text-[11px] text-zinc-400">Coach: {b.coach_name} • {b.schedule_text}</p>
+                                    <p className="font-semibold text-[#101828]">{b.name}</p>
+                                    <p className="text-[11px] text-[#667085]">Coach: {b.coach_name} • {b.schedule_text}</p>
                                   </div>
                                   <button
                                     type="button"
@@ -1564,7 +1564,7 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
                                         .then(() => { showToast(`Enrolled in ${b.name}!`); return loadPortal(); })
                                         .catch((err) => setError(err instanceof Error ? err.message : 'Enrollment failed.'));
                                     }}
-                                    className="rounded-full bg-white px-3.5 py-1.5 font-bold text-black disabled:opacity-50"
+                                    className="rounded-full bg-[#6D4AFF] px-3.5 py-1.5 font-bold text-[#101828] disabled:opacity-50"
                                   >
                                     {already ? 'Enrolled ✓' : 'Enroll'}
                                   </button>
@@ -1584,24 +1584,24 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
             {activeTab === 'classes' && (
               <div className="space-y-4 text-xs">
                 {(portal?.academyEnrollments ?? []).length === 0 ? (
-                  <div className="liquid-glass-subtle rounded-2xl border border-white/12 p-5 text-zinc-300">
+                  <div className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-2xl border border-[#EAECF0] p-5 text-[#475467]">
                     Your live class stream and batch schedule will appear here once an Academy coach/admin enrolls you in a batch.
                   </div>
                 ) : (
                   portal!.academyEnrollments!.map((enr) => (
-                    <div key={enr.enrollmentId} className="liquid-glass-subtle rounded-2xl border border-white/15 p-5 space-y-3">
+                    <div key={enr.enrollmentId} className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-2xl border border-[#EAECF0] p-5 space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <h4 className="font-display text-lg font-bold text-white">{enr.courseTitle} — {enr.batchName}</h4>
-                          <p className="text-zinc-400">Coach: {enr.coachName} • {enr.scheduleText}</p>
+                          <h4 className="font-display text-lg font-bold text-[#101828]">{enr.courseTitle} — {enr.batchName}</h4>
+                          <p className="text-[#667085]">Coach: {enr.coachName} • {enr.scheduleText}</p>
                         </div>
-                        <span className={`rounded-full px-3 py-1 font-mono-id text-[10px] font-bold uppercase ${enr.liveStatus === 'live' ? 'bg-rose-500 text-white animate-pulse' : 'bg-white/10 text-zinc-300'}`}>
+                        <span className={`rounded-full px-3 py-1 font-mono-id text-[10px] font-bold uppercase ${enr.liveStatus === 'live' ? 'bg-rose-500 text-white animate-pulse' : 'bg-[#F9FAFB] text-[#475467]'}`}>
                           {enr.liveStatus === 'live' ? 'LIVE STREAM ACTIVE' : enr.liveStatus}
                         </span>
                       </div>
 
-                      {enr.liveTopic && <p className="text-zinc-200"><strong>Topic:</strong> {enr.liveTopic}</p>}
-                      {enr.liveNotes && <p className="rounded-xl bg-white/5 p-3 text-zinc-300">{enr.liveNotes}</p>}
+                      {enr.liveTopic && <p className="text-[#344054]"><strong>Topic:</strong> {enr.liveTopic}</p>}
+                      {enr.liveNotes && <p className="rounded-xl bg-[#F9FAFB] p-3 text-[#475467]">{enr.liveNotes}</p>}
 
                       {(enr.liveStatus === 'live' || enr.liveStatus === 'scheduled') && enr.playbackUrl ? (
                         enr.playbackUrl.includes('.m3u8') || enr.playbackUrl.includes('.mp4') ? (
@@ -1609,7 +1609,7 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
                             src={enr.playbackUrl}
                             controls
                             autoPlay={enr.liveStatus === 'live'}
-                            className="aspect-video w-full rounded-xl border border-white/15 bg-black"
+                            className="aspect-video w-full rounded-xl border border-[#EAECF0] bg-black"
                           />
                         ) : (
                           <iframe
@@ -1617,11 +1617,11 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
                             title={`${enr.batchName} Live Class`}
                             allow="autoplay; fullscreen; picture-in-picture"
                             allowFullScreen
-                            className="aspect-video w-full rounded-xl border border-white/15 bg-black"
+                            className="aspect-video w-full rounded-xl border border-[#EAECF0] bg-black"
                           />
                         )
                       ) : (
-                        <p className="text-zinc-400">No live stream is broadcasting right now. Check back at your scheduled class time.</p>
+                        <p className="text-[#667085]">No live stream is broadcasting right now. Check back at your scheduled class time.</p>
                       )}
                     </div>
                   ))
@@ -1633,8 +1633,8 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
               <div className="space-y-4 text-xs">
                 {/* Phase 3: Skill Tracker & Achievements */}
                 <div className="grid gap-4 lg:grid-cols-2">
-                  <div className="liquid-glass-subtle rounded-2xl border border-white/15 p-5 space-y-3">
-                    <h4 className="font-display text-base font-bold text-white">Skill Tracker</h4>
+                  <div className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-2xl border border-[#EAECF0] p-5 space-y-3">
+                    <h4 className="font-display text-base font-bold text-[#101828]">Skill Tracker</h4>
                     {[
                       { label: 'Tactics', val: portal?.academySkills?.tactics ?? 0 },
                       { label: 'Openings', val: portal?.academySkills?.openings ?? 0 },
@@ -1642,16 +1642,16 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
                       { label: 'Fundamentals', val: portal?.academySkills?.fundamentals ?? 0 },
                     ].map((s) => (
                       <div key={s.label} className="space-y-1">
-                        <div className="flex justify-between text-zinc-300"><span>{s.label}</span><span>{s.val}%</span></div>
-                        <div className="h-1.5 w-full rounded-full bg-white/10"><div className="h-full rounded-full bg-white" style={{ width: `${s.val}%` }} /></div>
+                        <div className="flex justify-between text-[#475467]"><span>{s.label}</span><span>{s.val}%</span></div>
+                        <div className="h-1.5 w-full rounded-full bg-[#F9FAFB]"><div className="h-full rounded-full bg-white" style={{ width: `${s.val}%` }} /></div>
                       </div>
                     ))}
                   </div>
 
-                  <div className="liquid-glass-subtle rounded-2xl border border-white/15 p-5 space-y-2">
-                    <h4 className="font-display text-base font-bold text-white">Achievements &amp; Badges</h4>
+                  <div className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-2xl border border-[#EAECF0] p-5 space-y-2">
+                    <h4 className="font-display text-base font-bold text-[#101828]">Achievements &amp; Badges</h4>
                     {(portal?.academyBadges ?? []).map((b) => (
-                      <div key={b.id} className={`flex items-center justify-between rounded-xl px-3 py-2 ${b.earned ? 'bg-white/10 text-white' : 'bg-white/[0.03] text-zinc-500'}`}>
+                      <div key={b.id} className={`flex items-center justify-between rounded-xl px-3 py-2 ${b.earned ? 'bg-[#F9FAFB] text-white' : 'bg-white/[0.03] text-[#667085]'}`}>
                         <div>
                           <p className="font-semibold">{b.title}</p>
                           <p className="text-[11px]">{b.description}</p>
@@ -1663,27 +1663,27 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
                 </div>
 
                 {(portal?.academyEnrollments ?? []).length === 0 ? (
-                  <div className="liquid-glass-subtle rounded-2xl border border-white/12 p-5 text-zinc-300">
+                  <div className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-2xl border border-[#EAECF0] p-5 text-[#475467]">
                     Your attendance records and learning progress will appear here once enrolled in an Academy batch.
                   </div>
                 ) : (
                   portal!.academyEnrollments!.map((enr) => (
-                    <div key={enr.enrollmentId} className="liquid-glass-subtle rounded-2xl border border-white/15 p-5 space-y-3">
+                    <div key={enr.enrollmentId} className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-2xl border border-[#EAECF0] p-5 space-y-3">
                       <div className="flex items-center justify-between">
-                        <span className="font-semibold text-white">{enr.courseTitle} ({enr.batchName})</span>
-                        <span className="font-mono-id font-bold text-white">{enr.progressPct}% Complete</span>
+                        <span className="font-semibold text-[#101828]">{enr.courseTitle} ({enr.batchName})</span>
+                        <span className="font-mono-id font-bold text-[#101828]">{enr.progressPct}% Complete</span>
                       </div>
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-[#F9FAFB]">
                         <div className="h-full bg-white transition-all" style={{ width: `${enr.progressPct}%` }} />
                       </div>
                       {enr.attendanceRecords.length === 0 ? (
-                        <p className="text-zinc-400">No attendance marked yet.</p>
+                        <p className="text-[#667085]">No attendance marked yet.</p>
                       ) : (
                         <div className="space-y-1.5">
                           {enr.attendanceRecords.map((a) => (
-                            <div key={a.id} className="flex justify-between rounded-lg bg-white/5 px-3 py-1.5">
+                            <div key={a.id} className="flex justify-between rounded-lg bg-[#F9FAFB] px-3 py-1.5">
                               <span>{a.session_date} {a.session_topic ? `• ${a.session_topic}` : ''}</span>
-                              <span className="font-mono-id uppercase text-white">{a.status}</span>
+                              <span className="font-mono-id uppercase text-[#101828]">{a.status}</span>
                             </div>
                           ))}
                         </div>
@@ -1698,10 +1698,10 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
               <div className="space-y-6 text-xs">
                 {/* Interactive Chessboard & Tactical Puzzles */}
                 <div className="grid gap-4 lg:grid-cols-2">
-                  <div className="liquid-glass-subtle rounded-2xl border border-white/15 p-5 space-y-3">
+                  <div className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-2xl border border-[#EAECF0] p-5 space-y-3">
                     <div className="flex items-center justify-between">
-                      <h4 className="font-display text-base font-bold text-white">Interactive Chessboard &amp; Puzzles</h4>
-                      <span className="rounded-full bg-white/10 px-3 py-1 font-mono-id text-white">
+                      <h4 className="font-display text-base font-bold text-[#101828]">Interactive Chessboard &amp; Puzzles</h4>
+                      <span className="rounded-full bg-[#F9FAFB] px-3 py-1 font-mono-id text-[#101828]">
                         Puzzle Score: {portal?.academyPuzzleScore ?? 0} pts
                       </span>
                     </div>
@@ -1720,18 +1720,18 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
                     />
                   </div>
 
-                  <div className="liquid-glass-subtle rounded-2xl border border-white/15 p-5 space-y-3">
-                    <h4 className="font-display text-base font-bold text-white">Study Library ({(portal?.academyLibrary ?? []).length})</h4>
+                  <div className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-2xl border border-[#EAECF0] p-5 space-y-3">
+                    <h4 className="font-display text-base font-bold text-[#101828]">Study Library ({(portal?.academyLibrary ?? []).length})</h4>
                     {(portal?.academyLibrary ?? []).length === 0 ? (
-                      <p className="text-zinc-400">Core fundamentals: Opening principles, center control, king safety, forks, pins, skewers, and basic endgames.</p>
+                      <p className="text-[#667085]">Core fundamentals: Opening principles, center control, king safety, forks, pins, skewers, and basic endgames.</p>
                     ) : (
                       portal!.academyLibrary!.map((item) => (
-                        <div key={item.id} className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-2">
+                        <div key={item.id} className="flex items-center justify-between rounded-xl bg-[#F9FAFB] px-3 py-2">
                           <div>
-                            <p className="font-semibold text-white">{item.title} ({item.resource_type.toUpperCase()})</p>
-                            {item.description && <p className="text-zinc-400">{item.description}</p>}
+                            <p className="font-semibold text-[#101828]">{item.title} ({item.resource_type.toUpperCase()})</p>
+                            {item.description && <p className="text-[#667085]">{item.description}</p>}
                           </div>
-                          <a href={item.url} target="_blank" rel="noreferrer" className="rounded-full bg-white px-3 py-1 font-bold text-black">Open</a>
+                          <a href={item.url} target="_blank" rel="noreferrer" className="rounded-full bg-[#6D4AFF] px-3 py-1 font-bold text-[#101828]">Open</a>
                         </div>
                       ))
                     )}
@@ -1740,12 +1740,12 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
 
                 {/* Academy Certificates */}
                 {(portal?.academyCertificates ?? []).length > 0 && (
-                  <div className="liquid-glass-subtle rounded-2xl border border-white/15 p-5 space-y-2">
-                    <h4 className="font-display text-base font-bold text-white">My Academy Certificates</h4>
+                  <div className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-2xl border border-[#EAECF0] p-5 space-y-2">
+                    <h4 className="font-display text-base font-bold text-[#101828]">My Academy Certificates</h4>
                     {portal!.academyCertificates!.map((c) => (
-                      <div key={c.id} className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-2">
+                      <div key={c.id} className="flex items-center justify-between rounded-xl bg-[#F9FAFB] px-3 py-2">
                         <span>{c.course_title} — <strong className="font-mono-id">{c.certificate_code}</strong></span>
-                        <span className="text-emerald-300">Verified</span>
+                        <span className="text-emerald-700">Verified</span>
                       </div>
                     ))}
                   </div>
@@ -1753,12 +1753,12 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
 
                 {/* Phase 3: Academy Leaderboard */}
                 {(portal?.academyLeaderboard ?? []).length > 0 && (
-                  <div className="liquid-glass-subtle rounded-2xl border border-white/15 p-5 space-y-2">
-                    <h4 className="font-display text-base font-bold text-white">Academy Leaderboard</h4>
+                  <div className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-2xl border border-[#EAECF0] p-5 space-y-2">
+                    <h4 className="font-display text-base font-bold text-[#101828]">Academy Leaderboard</h4>
                     {portal!.academyLeaderboard!.map((row) => (
-                      <div key={`${row.rank}-${row.studentName}`} className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-2">
+                      <div key={`${row.rank}-${row.studentName}`} className="flex items-center justify-between rounded-xl bg-[#F9FAFB] px-3 py-2">
                         <span>#{row.rank} {row.studentName}</span>
-                        <span className="font-mono-id font-bold text-white">{row.points} pts</span>
+                        <span className="font-mono-id font-bold text-[#101828]">{row.points} pts</span>
                       </div>
                     ))}
                   </div>
@@ -1768,10 +1768,10 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
 
             {/* 18. CKC COMMUNITY */}
             {activeTab === 'community' && (
-              <div className="liquid-glass-subtle rounded-2xl border border-white/12 p-5 text-xs text-zinc-300 space-y-2">
-                <p className="font-semibold text-white">Chess Knight Club Community</p>
-                <p>Official website: <span className="text-white">https://chessknightclub.in</span></p>
-                <p>Support &amp; Partnerships: <span className="text-white">{CLUB_INFO.emails.business}</span></p>
+              <div className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-2xl border border-[#EAECF0] p-5 text-xs text-[#475467] space-y-2">
+                <p className="font-semibold text-[#101828]">Chess Knight Club Community</p>
+                <p>Official website: <span className="text-[#101828]">https://chessknightclub.in</span></p>
+                <p>Support &amp; Partnerships: <span className="text-[#101828]">{CLUB_INFO.emails.business}</span></p>
               </div>
             )}
 
@@ -1779,10 +1779,10 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
             {activeTab === 'announcements' && (
               <div className="space-y-3">
                 {(portal?.announcements ?? []).map((a) => (
-                  <div key={a.id} className="liquid-glass-subtle rounded-2xl border border-white/12 p-4 text-xs">
-                    <span className="rounded-full bg-white/10 px-2 py-0.5 font-mono-id text-[10px]">{a.category}</span>
-                    <h4 className="mt-2 font-semibold text-white">{a.title}</h4>
-                    <p className="mt-1 text-zinc-300">{a.summary}</p>
+                  <div key={a.id} className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-2xl border border-[#EAECF0] p-4 text-xs">
+                    <span className="rounded-full bg-[#F9FAFB] px-2 py-0.5 font-mono-id text-[10px]">{a.category}</span>
+                    <h4 className="mt-2 font-semibold text-[#101828]">{a.title}</h4>
+                    <p className="mt-1 text-[#475467]">{a.summary}</p>
                   </div>
                 ))}
               </div>
@@ -1791,14 +1791,14 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
             {/* 20. NOTIFICATIONS & INBOX */}
             {activeTab === 'notifications' && (
               <div className="space-y-2 text-xs">
-                <div className="liquid-glass-subtle rounded-xl border border-white/12 p-3">
-                  <p className="font-semibold text-white">Welcome to Chess Knight Club</p>
-                  <p className="text-zinc-400">Your permanent ID {profile.ckcPlayerId} is active.</p>
+                <div className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-xl border border-[#EAECF0] p-3">
+                  <p className="font-semibold text-[#101828]">Welcome to Chess Knight Club</p>
+                  <p className="text-[#667085]">Your permanent ID {profile.ckcPlayerId} is active.</p>
                 </div>
                 {(portal?.registrations ?? []).map((r) => (
-                  <div key={r.id} className="liquid-glass-subtle rounded-xl border border-white/12 p-3">
-                    <p className="font-semibold text-white">Registration {r.category_name}</p>
-                    <p className="text-zinc-400">Status: {r.registration_status} • Payment: {r.payment_status}</p>
+                  <div key={r.id} className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-xl border border-[#EAECF0] p-3">
+                    <p className="font-semibold text-[#101828]">Registration {r.category_name}</p>
+                    <p className="text-[#667085]">Status: {r.registration_status} • Payment: {r.payment_status}</p>
                   </div>
                 ))}
               </div>
@@ -1817,23 +1817,23 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
                         ? 'Share your feedback or suggestions with Chess Knight Club...'
                         : 'Describe your issue or question for CKC support...'
                     }
-                    className="liquid-glass-input w-full rounded-xl p-3 text-xs"
+                    className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl p-3 text-xs"
                   />
                   <button
                     type="submit"
                     disabled={sendingTicket}
-                    className="rounded-full bg-white px-5 py-2 text-xs font-bold text-black hover:bg-zinc-200 disabled:opacity-50"
+                    className="rounded-full bg-[#6D4AFF] px-5 py-2 text-xs font-bold text-[#101828] hover:bg-zinc-200 disabled:opacity-50"
                   >
                     {sendingTicket ? 'Submitting...' : activeTab === 'feedback' ? 'Send Feedback' : 'Submit Support Ticket'}
                   </button>
                 </form>
 
                 <div className="space-y-2">
-                  <p className="text-xs font-semibold text-zinc-300">Your Submitted Tickets / Inquiries</p>
+                  <p className="text-xs font-semibold text-[#475467]">Your Submitted Tickets / Inquiries</p>
                   {(portal?.inquiries ?? []).map((inq) => (
-                    <div key={inq.id} className="liquid-glass-subtle rounded-xl border border-white/10 p-3 text-xs">
-                      <p className="text-white">{inq.message}</p>
-                      <p className="mt-1 font-mono-id text-[10px] text-zinc-400">{inq.status} • {formatDateTime(inq.created_at)}</p>
+                    <div key={inq.id} className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-xl border border-[#EAECF0] p-3 text-xs">
+                      <p className="text-[#101828]">{inq.message}</p>
+                      <p className="mt-1 font-mono-id text-[10px] text-[#667085]">{inq.status} • {formatDateTime(inq.created_at)}</p>
                     </div>
                   ))}
                 </div>
@@ -1843,13 +1843,13 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
             {/* 23. MY DOCUMENTS */}
             {activeTab === 'documents' && (
               <div className="grid gap-3 sm:grid-cols-2 max-w-xl text-xs">
-                <div className="liquid-glass-subtle rounded-2xl border border-white/12 p-4">
-                  <p className="font-semibold text-white">Player Photo</p>
-                  <p className="mt-1 text-zinc-400">{profile.photoUploaded ? 'Uploaded & on file' : 'Not uploaded'}</p>
+                <div className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-2xl border border-[#EAECF0] p-4">
+                  <p className="font-semibold text-[#101828]">Player Photo</p>
+                  <p className="mt-1 text-[#667085]">{profile.photoUploaded ? 'Uploaded & on file' : 'Not uploaded'}</p>
                 </div>
-                <div className="liquid-glass-subtle rounded-2xl border border-white/12 p-4">
-                  <p className="font-semibold text-white">Aadhaar Verification Document</p>
-                  <p className="mt-1 text-zinc-400">{profile.aadhaarUploaded ? `Uploaded (${profile.aadhaarMasked})` : 'Not uploaded'}</p>
+                <div className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-2xl border border-[#EAECF0] p-4">
+                  <p className="font-semibold text-[#101828]">Aadhaar Verification Document</p>
+                  <p className="mt-1 text-[#667085]">{profile.aadhaarUploaded ? `Uploaded (${profile.aadhaarMasked})` : 'Not uploaded'}</p>
                 </div>
               </div>
             )}
@@ -1858,18 +1858,18 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
             {activeTab === 'saved_tournaments' && (
               <div className="space-y-3">
                 {savedTournaments.length === 0 ? (
-                  <p className="text-xs text-zinc-400">No saved tournaments yet. Bookmark any event in Tournaments &amp; Events.</p>
+                  <p className="text-xs text-[#667085]">No saved tournaments yet. Bookmark any event in Tournaments &amp; Events.</p>
                 ) : (
                   savedTournaments.map((t) => (
-                    <div key={t.id} className="liquid-glass-subtle flex items-center justify-between rounded-2xl border border-white/12 p-4 text-xs">
+                    <div key={t.id} className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] flex items-center justify-between rounded-2xl border border-[#EAECF0] p-4 text-xs">
                       <div>
-                        <p className="font-semibold text-white">{t.title}</p>
-                        <p className="text-zinc-400">{t.startDateLabel}</p>
+                        <p className="font-semibold text-[#101828]">{t.title}</p>
+                        <p className="text-[#667085]">{t.startDateLabel}</p>
                       </div>
                       <button
                         type="button"
                         onClick={() => toggleSavedTournament(t.id)}
-                        className="rounded-full bg-white/10 px-3 py-1 text-white hover:bg-white/20"
+                        className="rounded-full bg-[#F9FAFB] px-3 py-1 text-[#101828] hover:bg-[#F2F4F7]"
                       >
                         Remove
                       </button>
@@ -1881,16 +1881,16 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
 
             {/* 25. REFERRAL PROGRAM */}
             {activeTab === 'referrals' && (
-              <div className="liquid-glass-subtle max-w-lg rounded-2xl border border-white/12 p-5 text-xs space-y-3">
-                <p className="font-semibold text-white">Invite Chess Players with Your CKC ID</p>
-                <p className="text-zinc-300">Share your CKC Player ID <strong className="font-mono-id text-white">{profile.ckcPlayerId}</strong> with friends registering at https://chessknightclub.in.</p>
+              <div className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] max-w-lg rounded-2xl border border-[#EAECF0] p-5 text-xs space-y-3">
+                <p className="font-semibold text-[#101828]">Invite Chess Players with Your CKC ID</p>
+                <p className="text-[#475467]">Share your CKC Player ID <strong className="font-mono-id text-[#101828]">{profile.ckcPlayerId}</strong> with friends registering at https://chessknightclub.in.</p>
                 <button
                   type="button"
                   onClick={() => {
                     void navigator.clipboard.writeText(`Join Chess Knight Club (https://chessknightclub.in) — Referred by ${profile.ckcPlayerId}`);
                     showToast('Referral message copied!');
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 font-bold text-black"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#6D4AFF] px-4 py-2 font-bold text-[#101828]"
                 >
                   <Copy className="h-3.5 w-3.5" /> Copy Referral Invite
                 </button>
@@ -1899,8 +1899,8 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
 
             {/* 26. DISCOUNTS & COUPON CODES */}
             {activeTab === 'discounts' && (
-              <div className="liquid-glass-subtle max-w-lg rounded-2xl border border-white/12 p-5 text-xs text-zinc-300">
-                <p className="font-semibold text-white">Discounts &amp; Coupon Codes</p>
+              <div className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] max-w-lg rounded-2xl border border-[#EAECF0] p-5 text-xs text-[#475467]">
+                <p className="font-semibold text-[#101828]">Discounts &amp; Coupon Codes</p>
                 <p className="mt-1">No active coupon codes for your account right now. Official club promo codes will appear here when announced.</p>
               </div>
             )}
@@ -1908,7 +1908,7 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
             {/* 27. PROFILE PRIVACY & SETTINGS */}
             {activeTab === 'privacy' && (
               <div className="max-w-lg space-y-3 text-xs">
-                <label className="liquid-glass-subtle flex cursor-pointer items-center justify-between rounded-xl border border-white/12 p-4">
+                <label className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] flex cursor-pointer items-center justify-between rounded-xl border border-[#EAECF0] p-4">
                   <span>Show my name on public CKC Leaderboard</span>
                   <input
                     type="checkbox"
@@ -1921,7 +1921,7 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
                     }}
                   />
                 </label>
-                <label className="liquid-glass-subtle flex cursor-pointer items-center justify-between rounded-xl border border-white/12 p-4">
+                <label className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] flex cursor-pointer items-center justify-between rounded-xl border border-[#EAECF0] p-4">
                   <span>Receive tournament &amp; schedule email updates</span>
                   <input
                     type="checkbox"
@@ -1940,31 +1940,31 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
             {/* 28. ACCOUNT SECURITY */}
             {activeTab === 'security' && (
               <form onSubmit={(e) => void handleChangePassword(e)} className="max-w-md space-y-3">
-                <div className="flex items-center gap-2 text-xs text-zinc-300">
-                  <Lock className="h-4 w-4 text-white" /> Change your account password
+                <div className="flex items-center gap-2 text-xs text-[#475467]">
+                  <Lock className="h-4 w-4 text-[#101828]" /> Change your account password
                 </div>
                 <PasswordInput
                   placeholder="Current Password"
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
-                  className="liquid-glass-input w-full rounded-xl px-3.5 py-2.5 text-sm"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3.5 py-2.5 text-sm"
                 />
                 <PasswordInput
                   placeholder="New Password (8+ chars)"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  className="liquid-glass-input w-full rounded-xl px-3.5 py-2.5 text-sm"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3.5 py-2.5 text-sm"
                 />
                 <PasswordInput
                   placeholder="Confirm New Password"
                   value={confirmNewPassword}
                   onChange={(e) => setConfirmNewPassword(e.target.value)}
-                  className="liquid-glass-input w-full rounded-xl px-3.5 py-2.5 text-sm"
+                  className="border border-[#D0D5DD] bg-white text-[#101828] placeholder:text-[#98A2B3] focus:border-[#6D4AFF] focus:outline-none w-full rounded-xl px-3.5 py-2.5 text-sm"
                 />
                 <button
                   type="submit"
                   disabled={savingPassword}
-                  className="rounded-full bg-white px-5 py-2.5 text-xs font-bold text-black hover:bg-zinc-200 disabled:opacity-50"
+                  className="rounded-full bg-[#6D4AFF] px-5 py-2.5 text-xs font-bold text-[#101828] hover:bg-zinc-200 disabled:opacity-50"
                 >
                   {savingPassword ? 'Updating...' : 'Update Password'}
                 </button>
@@ -1973,18 +1973,18 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
 
             {/* 29. LOGIN HISTORY & DEVICES */}
             {activeTab === 'devices' && (
-              <div className="liquid-glass-subtle max-w-lg rounded-2xl border border-white/12 p-5 text-xs space-y-2">
-                <p className="font-semibold text-white">Current Active Session</p>
-                <p className="text-zinc-300">Browser: {navigator.userAgent}</p>
-                <p className="text-zinc-400">Account Created: {formatDateTime(profile.createdAtIso)}</p>
+              <div className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] max-w-lg rounded-2xl border border-[#EAECF0] p-5 text-xs space-y-2">
+                <p className="font-semibold text-[#101828]">Current Active Session</p>
+                <p className="text-[#475467]">Browser: {navigator.userAgent}</p>
+                <p className="text-[#667085]">Account Created: {formatDateTime(profile.createdAtIso)}</p>
               </div>
             )}
 
             {/* 30. ACCOUNT MANAGEMENT & LOGOUT */}
             {activeTab === 'logout' && (
-              <div className="liquid-glass-subtle max-w-md rounded-2xl border border-white/12 p-5 text-xs space-y-4">
-                <p className="text-zinc-300">
-                  Signed in as <strong className="text-white">{profile.fullName}</strong> ({profile.email}).
+              <div className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] max-w-md rounded-2xl border border-[#EAECF0] p-5 text-xs space-y-4">
+                <p className="text-[#475467]">
+                  Signed in as <strong className="text-[#101828]">{profile.fullName}</strong> ({profile.email}).
                 </p>
                 <button
                   type="button"

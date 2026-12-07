@@ -150,10 +150,10 @@ export const AdminBlogView: React.FC<AdminBlogViewProps> = ({ onToast, onError }
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-2xl font-bold text-white">
+          <h2 className="font-display text-2xl font-bold text-[#101828]">
             Blog &amp; SEO Content System
           </h2>
-          <p className="text-xs text-zinc-400">
+          <p className="text-xs text-[#667085]">
             Create, edit, preview, and publish original chess articles with full SEO metadata &amp; JSON-LD.
           </p>
         </div>
@@ -162,7 +162,7 @@ export const AdminBlogView: React.FC<AdminBlogViewProps> = ({ onToast, onError }
             type="button"
             onClick={() => void loadArticles()}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/20 px-4 py-2 text-xs font-semibold text-white hover:border-white/50"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#EAECF0] px-4 py-2 text-xs font-semibold text-[#101828] hover:border-[#D0D5DD]"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             Refresh
@@ -170,7 +170,7 @@ export const AdminBlogView: React.FC<AdminBlogViewProps> = ({ onToast, onError }
           <button
             type="button"
             onClick={openNew}
-            className="inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-2 text-xs font-bold text-black hover:bg-zinc-200"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#6D4AFF] px-5 py-2 text-xs font-bold text-[#101828] hover:bg-zinc-200"
           >
             <Plus className="h-3.5 w-3.5" />
             New Article
@@ -179,12 +179,12 @@ export const AdminBlogView: React.FC<AdminBlogViewProps> = ({ onToast, onError }
       </div>
 
       {/* Articles List */}
-      <div className="liquid-glass divide-y divide-white/10 rounded-2xl">
+      <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] divide-y divide-[#EAECF0] rounded-2xl">
         {loading ? (
-          <div className="p-8 text-center text-xs text-zinc-400">Loading articles...</div>
+          <div className="p-8 text-center text-xs text-[#667085]">Loading articles...</div>
         ) : articles.length === 0 ? (
-          <div className="p-8 text-center text-xs text-zinc-400">
-            <FileText className="mx-auto mb-2 h-6 w-6 text-zinc-500" />
+          <div className="p-8 text-center text-xs text-[#667085]">
+            <FileText className="mx-auto mb-2 h-6 w-6 text-[#667085]" />
             No articles yet. Click &quot;New Article&quot; to publish your first SEO article.
           </div>
         ) : (
@@ -195,30 +195,30 @@ export const AdminBlogView: React.FC<AdminBlogViewProps> = ({ onToast, onError }
                   <span
                     className={`rounded-full px-2 py-0.5 font-mono-id text-[10px] font-bold uppercase ${
                       a.status === 'published'
-                        ? 'bg-emerald-500/20 text-emerald-300'
-                        : 'bg-amber-500/20 text-amber-300'
+                        ? 'bg-emerald-50 text-emerald-700'
+                        : 'bg-amber-50 text-amber-700'
                     }`}
                   >
                     {a.status}
                   </span>
-                  <span className="text-[11px] text-zinc-400">{a.category}</span>
-                  <span className="font-mono-id text-[10px] text-zinc-500">/blog/{a.slug}</span>
+                  <span className="text-[11px] text-[#667085]">{a.category}</span>
+                  <span className="font-mono-id text-[10px] text-[#667085]">/blog/{a.slug}</span>
                 </div>
-                <p className="mt-1 truncate font-display text-sm font-bold text-white">{a.title}</p>
-                <p className="mt-0.5 truncate text-zinc-400">{a.metaDescription}</p>
+                <p className="mt-1 truncate font-display text-sm font-bold text-[#101828]">{a.title}</p>
+                <p className="mt-0.5 truncate text-[#667085]">{a.metaDescription}</p>
               </div>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => openEdit(a)}
-                  className="inline-flex items-center gap-1 rounded-full border border-white/20 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-white/10"
+                  className="inline-flex items-center gap-1 rounded-full border border-[#EAECF0] px-3 py-1.5 text-[11px] font-semibold text-[#101828] hover:bg-[#F2F4F7]"
                 >
                   <Edit3 className="h-3 w-3" /> Edit
                 </button>
                 <button
                   type="button"
                   onClick={() => void handleDelete(a.id, a.title)}
-                  className="rounded-full border border-rose-500/30 p-1.5 text-rose-300 hover:bg-rose-500/15"
+                  className="rounded-full border border-rose-200 p-1.5 text-rose-700 hover:bg-rose-50"
                   title="Delete article"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -231,12 +231,12 @@ export const AdminBlogView: React.FC<AdminBlogViewProps> = ({ onToast, onError }
 
       {/* Article Editor Modal */}
       {showEditor && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-black/40 p-4 backdrop-blur-sm">
           <form
             onSubmit={(e) => void handleSave(e)}
-            className="liquid-glass-modal relative my-4 w-full max-w-5xl space-y-4 rounded-2xl p-6 text-xs text-white shadow-2xl"
+            className="bg-white border border-[#EAECF0] shadow-xl text-[#101828] relative my-4 w-full max-w-5xl space-y-4 rounded-2xl p-6 text-xs text-[#101828] shadow-2xl"
           >
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+            <div className="flex items-center justify-between border-b border-[#EAECF0] pb-3">
               <h3 className="font-display text-lg font-bold">
                 {editingId ? 'Edit Article' : 'Create SEO Article'}
               </h3>
@@ -244,11 +244,11 @@ export const AdminBlogView: React.FC<AdminBlogViewProps> = ({ onToast, onError }
                 <button
                   type="button"
                   onClick={() => setPreviewArticle(form)}
-                  className="inline-flex items-center gap-1 rounded-full border border-white/25 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-white/10"
+                  className="inline-flex items-center gap-1 rounded-full border border-[#EAECF0] px-3 py-1.5 text-[11px] font-semibold text-[#101828] hover:bg-[#F2F4F7]"
                 >
                   <Eye className="h-3.5 w-3.5" /> Preview
                 </button>
-                <button type="button" onClick={() => setShowEditor(false)} className="text-zinc-400 hover:text-white">
+                <button type="button" onClick={() => setShowEditor(false)} className="text-[#667085] hover:text-[#101828]">
                   <X className="h-5 w-5" />
                 </button>
               </div>
@@ -256,7 +256,7 @@ export const AdminBlogView: React.FC<AdminBlogViewProps> = ({ onToast, onError }
 
             <div className="grid gap-3 md:grid-cols-2">
               <div>
-                <label className="block font-semibold text-zinc-200">Article Title (H1) *</label>
+                <label className="block font-semibold text-[#344054]">Article Title (H1) *</label>
                 <input
                   required
                   value={form.title}
@@ -270,72 +270,72 @@ export const AdminBlogView: React.FC<AdminBlogViewProps> = ({ onToast, onError }
                         : title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
                     }));
                   }}
-                  className="mt-1 w-full rounded border border-white/15 bg-black/60 px-3 py-2 text-white"
+                  className="mt-1 w-full rounded border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
                 />
               </div>
               <div>
-                <label className="block font-semibold text-zinc-200">URL Slug *</label>
+                <label className="block font-semibold text-[#344054]">URL Slug *</label>
                 <input
                   required
                   value={form.slug}
                   onChange={(e) => setForm({ ...form, slug: e.target.value })}
-                  className="mt-1 w-full rounded border border-white/15 bg-black/60 px-3 py-2 font-mono-id text-white"
+                  className="mt-1 w-full rounded border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 font-mono-id text-[#101828]"
                 />
               </div>
             </div>
 
             <div className="grid gap-3 md:grid-cols-2">
               <div>
-                <label className="block font-semibold text-zinc-200">SEO Title (50-60 chars)</label>
+                <label className="block font-semibold text-[#344054]">SEO Title (50-60 chars)</label>
                 <input
                   value={form.seoTitle}
                   onChange={(e) => setForm({ ...form, seoTitle: e.target.value })}
                   placeholder="Defaults to article title"
-                  className="mt-1 w-full rounded border border-white/15 bg-black/60 px-3 py-2 text-white"
+                  className="mt-1 w-full rounded border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
                 />
               </div>
               <div>
-                <label className="block font-semibold text-zinc-200">Meta Description (140-160 chars)</label>
+                <label className="block font-semibold text-[#344054]">Meta Description (140-160 chars)</label>
                 <input
                   value={form.metaDescription}
                   onChange={(e) => setForm({ ...form, metaDescription: e.target.value })}
-                  className="mt-1 w-full rounded border border-white/15 bg-black/60 px-3 py-2 text-white"
+                  className="mt-1 w-full rounded border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
                 />
               </div>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-4">
               <div>
-                <label className="block font-semibold text-zinc-200">Author</label>
+                <label className="block font-semibold text-[#344054]">Author</label>
                 <input
                   value={form.author}
                   onChange={(e) => setForm({ ...form, author: e.target.value })}
-                  className="mt-1 w-full rounded border border-white/15 bg-black/60 px-3 py-2 text-white"
+                  className="mt-1 w-full rounded border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
                 />
               </div>
               <div>
-                <label className="block font-semibold text-zinc-200">Category</label>
+                <label className="block font-semibold text-[#344054]">Category</label>
                 <input
                   value={form.category}
                   onChange={(e) => setForm({ ...form, category: e.target.value })}
-                  className="mt-1 w-full rounded border border-white/15 bg-black/60 px-3 py-2 text-white"
+                  className="mt-1 w-full rounded border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
                 />
               </div>
               <div>
-                <label className="block font-semibold text-zinc-200">Publish Date</label>
+                <label className="block font-semibold text-[#344054]">Publish Date</label>
                 <input
                   type="date"
                   value={form.publishedAt}
                   onChange={(e) => setForm({ ...form, publishedAt: e.target.value })}
-                  className="mt-1 w-full rounded border border-white/15 bg-black/60 px-3 py-2 text-white"
+                  className="mt-1 w-full rounded border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
                 />
               </div>
               <div>
-                <label className="block font-semibold text-zinc-200">Status</label>
+                <label className="block font-semibold text-[#344054]">Status</label>
                 <select
                   value={form.status}
                   onChange={(e) => setForm({ ...form, status: e.target.value as 'draft' | 'published' })}
-                  className="mt-1 w-full rounded border border-white/15 bg-zinc-950 px-3 py-2 text-white"
+                  className="mt-1 w-full rounded border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
                 >
                   <option value="draft">Draft (Hidden)</option>
                   <option value="published">Published (Live &amp; Indexed)</option>
@@ -346,10 +346,10 @@ export const AdminBlogView: React.FC<AdminBlogViewProps> = ({ onToast, onError }
             <div className="grid gap-3 md:grid-cols-3">
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <label className="block font-semibold text-zinc-200">
+                  <label className="block font-semibold text-[#344054]">
                     Cover Image (1200 × 630 px)
                   </label>
-                  <label className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-white hover:bg-white/20">
+                  <label className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#EAECF0] bg-[#F9FAFB] px-2.5 py-0.5 text-[11px] font-semibold text-[#101828] hover:bg-[#F2F4F7]">
                     <Upload className="h-3 w-3" />
                     <span>{uploadingCover ? 'Uploading...' : 'Upload Picture'}</span>
                     <input
@@ -381,10 +381,10 @@ export const AdminBlogView: React.FC<AdminBlogViewProps> = ({ onToast, onError }
                   value={form.coverImage}
                   onChange={(e) => setForm({ ...form, coverImage: e.target.value })}
                   placeholder="https://... or upload picture"
-                  className="mt-1 w-full rounded border border-white/15 bg-black/60 px-3 py-2 text-white"
+                  className="mt-1 w-full rounded border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
                 />
                 {form.coverImage && (
-                  <div className="mt-2 overflow-hidden rounded-lg border border-white/10 bg-black/40">
+                  <div className="mt-2 overflow-hidden rounded-lg border border-[#EAECF0] bg-[#F9FAFB]">
                     <img
                       src={form.coverImage}
                       alt={form.coverAlt || form.title || 'Blog cover preview'}
@@ -394,49 +394,49 @@ export const AdminBlogView: React.FC<AdminBlogViewProps> = ({ onToast, onError }
                 )}
               </div>
               <div>
-                <label className="block font-semibold text-zinc-200">Cover Image Alt Text</label>
+                <label className="block font-semibold text-[#344054]">Cover Image Alt Text</label>
                 <input
                   value={form.coverAlt}
                   onChange={(e) => setForm({ ...form, coverAlt: e.target.value })}
-                  className="mt-1 w-full rounded border border-white/15 bg-black/60 px-3 py-2 text-white"
+                  className="mt-1 w-full rounded border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
                 />
               </div>
               <div>
-                <label className="block font-semibold text-zinc-200">Tags (comma-separated)</label>
+                <label className="block font-semibold text-[#344054]">Tags (comma-separated)</label>
                 <input
                   value={form.tagsText}
                   onChange={(e) => setForm({ ...form, tagsText: e.target.value })}
-                  className="mt-1 w-full rounded border border-white/15 bg-black/60 px-3 py-2 text-white"
+                  className="mt-1 w-full rounded border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block font-semibold text-zinc-200">Summary / Excerpt</label>
+              <label className="block font-semibold text-[#344054]">Summary / Excerpt</label>
               <textarea
                 rows={2}
                 value={form.excerpt}
                 onChange={(e) => setForm({ ...form, excerpt: e.target.value })}
-                className="mt-1 w-full rounded border border-white/15 bg-black/60 px-3 py-2 text-white"
+                className="mt-1 w-full rounded border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-zinc-200">Article Content (supports ## headings &amp; paragraphs) *</label>
+              <label className="block font-semibold text-[#344054]">Article Content (supports ## headings &amp; paragraphs) *</label>
               <textarea
                 required
                 rows={8}
                 value={form.content}
                 onChange={(e) => setForm({ ...form, content: e.target.value })}
-                className="mt-1 w-full rounded border border-white/15 bg-black/60 px-3 py-2 font-mono text-[11px] text-white"
+                className="mt-1 w-full rounded border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 font-mono text-[11px] text-[#101828]"
               />
             </div>
 
-            <div className="flex justify-end gap-2 border-t border-white/10 pt-3">
+            <div className="flex justify-end gap-2 border-t border-[#EAECF0] pt-3">
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex items-center gap-1.5 rounded-full bg-white px-6 py-2 text-xs font-bold text-black hover:bg-zinc-200 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#6D4AFF] px-6 py-2 text-xs font-bold text-[#101828] hover:bg-zinc-200 disabled:opacity-50"
               >
                 <Save className="h-3.5 w-3.5" />
                 {saving ? 'Saving...' : 'Save Article'}
@@ -448,12 +448,12 @@ export const AdminBlogView: React.FC<AdminBlogViewProps> = ({ onToast, onError }
 
       {/* Preview Modal */}
       {previewArticle && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-black/85 p-4">
-          <div className="liquid-glass-modal relative my-4 max-h-[88vh] w-full max-w-3xl overflow-y-auto rounded-2xl p-6 text-white">
+        <div className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-black/40 p-4">
+          <div className="bg-white border border-[#EAECF0] shadow-xl text-[#101828] relative my-4 max-h-[88vh] w-full max-w-3xl overflow-y-auto rounded-2xl p-6 text-[#101828]">
             <button
               type="button"
               onClick={() => setPreviewArticle(null)}
-              className="absolute right-4 top-4 text-zinc-400 hover:text-white"
+              className="absolute right-4 top-4 text-[#667085] hover:text-[#101828]"
             >
               <X className="h-5 w-5" />
             </button>
@@ -462,7 +462,7 @@ export const AdminBlogView: React.FC<AdminBlogViewProps> = ({ onToast, onError }
               Preview: https://www.chessknightclub.in/blog/{previewArticle.slug}
             </div>
             <h1 className="mt-3 font-display text-2xl font-bold">{previewArticle.title}</h1>
-            <p className="mt-1 text-xs text-zinc-400">
+            <p className="mt-1 text-xs text-[#667085]">
               {previewArticle.author} • {previewArticle.publishedAt} • {previewArticle.category}
             </p>
             {previewArticle.coverImage && (
@@ -472,7 +472,7 @@ export const AdminBlogView: React.FC<AdminBlogViewProps> = ({ onToast, onError }
                 className="mt-4 aspect-[16/9] w-full rounded-xl object-cover"
               />
             )}
-            <div className="mt-5 space-y-3 text-sm leading-relaxed text-zinc-200 whitespace-pre-line">
+            <div className="mt-5 space-y-3 text-sm leading-relaxed text-[#344054] whitespace-pre-line">
               {previewArticle.content}
             </div>
           </div>

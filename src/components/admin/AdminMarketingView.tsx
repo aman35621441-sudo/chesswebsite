@@ -297,10 +297,10 @@ export const AdminMarketingView: React.FC<AdminMarketingViewProps> = ({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-2xl font-bold text-white">
+          <h2 className="font-display text-2xl font-bold text-[#101828]">
             Marketing &amp; Sponsorship Management
           </h2>
-          <p className="text-xs text-zinc-400">
+          <p className="text-xs text-[#667085]">
             Manage official club sponsors, institutional partnership leads, and promotional visibility.
           </p>
         </div>
@@ -309,7 +309,7 @@ export const AdminMarketingView: React.FC<AdminMarketingViewProps> = ({
             type="button"
             onClick={() => void loadData()}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/20 px-4 py-2 text-xs font-semibold text-white hover:border-white/50"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#EAECF0] px-4 py-2 text-xs font-semibold text-[#101828] hover:border-[#D0D5DD]"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             Refresh
@@ -318,7 +318,7 @@ export const AdminMarketingView: React.FC<AdminMarketingViewProps> = ({
             type="button"
             onClick={() => void handlePublishSponsors()}
             disabled={saving || !cmsConfig}
-            className="inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-2 text-xs font-bold text-black hover:bg-zinc-200 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#6D4AFF] px-5 py-2 text-xs font-bold text-[#101828] hover:bg-zinc-200 disabled:opacity-50"
           >
             <Save className="h-3.5 w-3.5" />
             {saving ? 'Publishing...' : 'Publish Sponsors Live'}
@@ -327,7 +327,7 @@ export const AdminMarketingView: React.FC<AdminMarketingViewProps> = ({
       </div>
 
       {/* Add Sponsor Form */}
-      <form onSubmit={handleAddSponsor} className="liquid-glass rounded-2xl p-5">
+      <form onSubmit={handleAddSponsor} className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-5">
         <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#d4af37]">
           <Handshake className="h-4 w-4" />
           Add Sponsor or Partner
@@ -338,12 +338,12 @@ export const AdminMarketingView: React.FC<AdminMarketingViewProps> = ({
             placeholder="Organization / Brand Name *"
             value={newSponsor.name}
             onChange={(e) => setNewSponsor({ ...newSponsor, name: e.target.value })}
-            className="rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+            className="rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-xs text-[#101828]"
           />
           <select
             value={newSponsor.tier}
             onChange={(e) => setNewSponsor({ ...newSponsor, tier: e.target.value })}
-            className="rounded-xl border border-white/15 bg-zinc-950 px-3 py-2 text-xs text-white"
+            className="rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-xs text-[#101828]"
           >
             <option value="Title Sponsor">Title Sponsor</option>
             <option value="Gold Partner">Gold Partner</option>
@@ -355,11 +355,11 @@ export const AdminMarketingView: React.FC<AdminMarketingViewProps> = ({
             placeholder="Tagline / Note (optional)"
             value={newSponsor.note ?? ''}
             onChange={(e) => setNewSponsor({ ...newSponsor, note: e.target.value })}
-            className="rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+            className="rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-xs text-[#101828]"
           />
           <button
             type="submit"
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white/90 px-4 py-2 text-xs font-bold text-black hover:bg-white"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#6D4AFF]/90 px-4 py-2 text-xs font-bold text-[#101828] hover:bg-white"
           >
             <Plus className="h-3.5 w-3.5" />
             Add to List
@@ -368,12 +368,12 @@ export const AdminMarketingView: React.FC<AdminMarketingViewProps> = ({
       </form>
 
       {/* Active Sponsors List */}
-      <div className="liquid-glass rounded-2xl p-5">
-        <h3 className="font-display text-sm font-bold text-white">
+      <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-5">
+        <h3 className="font-display text-sm font-bold text-[#101828]">
           Published Sponsors &amp; Partners ({sponsors.length})
         </h3>
         {sponsors.length === 0 ? (
-          <p className="mt-4 text-xs text-zinc-400">
+          <p className="mt-4 text-xs text-[#667085]">
             No sponsors added yet. Add one above and click &quot;Publish Sponsors Live&quot;.
           </p>
         ) : (
@@ -381,19 +381,19 @@ export const AdminMarketingView: React.FC<AdminMarketingViewProps> = ({
             {sponsors.map((sp, idx) => (
               <div
                 key={`${sp.name}-${idx}`}
-                className="liquid-glass-subtle flex items-start justify-between gap-3 rounded-xl p-4"
+                className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] flex items-start justify-between gap-3 rounded-xl p-4"
               >
                 <div>
                   <span className="font-mono-id rounded-full border border-[#d4af37]/40 bg-[#d4af37]/10 px-2 py-0.5 text-[10px] uppercase text-[#d4af37]">
                     {sp.tier}
                   </span>
-                  <p className="mt-2 font-display text-sm font-bold text-white">{sp.name}</p>
-                  {sp.note && <p className="mt-1 text-[11px] text-zinc-400">{sp.note}</p>}
+                  <p className="mt-2 font-display text-sm font-bold text-[#101828]">{sp.name}</p>
+                  {sp.note && <p className="mt-1 text-[11px] text-[#667085]">{sp.note}</p>}
                 </div>
                 <button
                   type="button"
                   onClick={() => setSponsors((prev) => prev.filter((_, i) => i !== idx))}
-                  className="rounded p-1.5 text-zinc-400 hover:bg-rose-500/15 hover:text-rose-300"
+                  className="rounded p-1.5 text-[#667085] hover:bg-rose-50 hover:text-rose-700"
                   title="Remove sponsor"
                 >
                   <Trash2 className="h-4 w-4" />
@@ -405,14 +405,14 @@ export const AdminMarketingView: React.FC<AdminMarketingViewProps> = ({
       </div>
 
       {/* Tournament Email Marketing & Leads */}
-      <div className="liquid-glass rounded-2xl p-5 space-y-5">
+      <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-5 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="flex items-center gap-2 font-display text-base font-bold text-white">
+            <h3 className="flex items-center gap-2 font-display text-base font-bold text-[#101828]">
               <Mail className="h-4 w-4 text-[#d4af37]" />
               Tournament Email Marketing &amp; Leads ({leads.length})
             </h3>
-            <p className="mt-0.5 text-xs text-zinc-400">
+            <p className="mt-0.5 text-xs text-[#667085]">
               Add player/parent leads (single or bulk), then send premade tournament info emails with a poster image via Email Center.
             </p>
           </div>
@@ -421,15 +421,15 @@ export const AdminMarketingView: React.FC<AdminMarketingViewProps> = ({
         <div className="grid gap-4 lg:grid-cols-2">
           {/* Add Single + Bulk Leads */}
           <div className="space-y-4">
-            <form onSubmit={handleAddSingleLead} className="liquid-glass-subtle rounded-xl p-4 space-y-2.5 text-xs">
-              <p className="font-semibold text-white">Add Single Lead</p>
+            <form onSubmit={handleAddSingleLead} className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-xl p-4 space-y-2.5 text-xs">
+              <p className="font-semibold text-[#101828]">Add Single Lead</p>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 <input
                   required
                   value={leadName}
                   onChange={(e) => setLeadName(e.target.value)}
                   placeholder="Lead Name *"
-                  className="rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+                  className="rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
                 />
                 <input
                   required
@@ -437,47 +437,47 @@ export const AdminMarketingView: React.FC<AdminMarketingViewProps> = ({
                   value={leadEmail}
                   onChange={(e) => setLeadEmail(e.target.value)}
                   placeholder="Email Address *"
-                  className="rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+                  className="rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
                 />
                 <input
                   value={leadCity}
                   onChange={(e) => setLeadCity(e.target.value)}
                   placeholder="City (Optional)"
-                  className="rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+                  className="rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
                 />
               </div>
               <button
                 type="submit"
                 disabled={addingLeads}
-                className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-1.5 font-bold text-black hover:bg-zinc-200 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#6D4AFF] px-4 py-1.5 font-bold text-[#101828] hover:bg-zinc-200 disabled:opacity-50"
               >
                 <Plus className="h-3.5 w-3.5" /> Add Lead
               </button>
             </form>
 
-            <div className="liquid-glass-subtle rounded-xl p-4 space-y-2.5 text-xs">
-              <p className="font-semibold text-white">Bulk Add Multiple Leads (One per line)</p>
+            <div className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-xl p-4 space-y-2.5 text-xs">
+              <p className="font-semibold text-[#101828]">Bulk Add Multiple Leads (One per line)</p>
               <textarea
                 rows={4}
                 value={bulkLeadsText}
                 onChange={(e) => setBulkLeadsText(e.target.value)}
                 placeholder={'Rahul Sharma, rahul@gmail.com, Firozabad\nPriya Verma <priya@gmail.com>\namit.chess@gmail.com'}
-                className="w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 font-mono-id text-[11px] text-white"
+                className="w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 font-mono-id text-[11px] text-[#101828]"
               />
               <button
                 type="button"
                 disabled={addingLeads || !bulkLeadsText.trim()}
                 onClick={handleBulkAddLeads}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-4 py-1.5 font-semibold text-white hover:bg-white/20 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#EAECF0] bg-[#F9FAFB] px-4 py-1.5 font-semibold text-[#101828] hover:bg-[#F2F4F7] disabled:opacity-50"
               >
                 <Users className="h-3.5 w-3.5" /> {addingLeads ? 'Adding Leads...' : 'Add Multiple Leads'}
               </button>
             </div>
 
             {/* Saved Leads List */}
-            <div className="liquid-glass-subtle rounded-xl p-4 space-y-2.5 text-xs">
+            <div className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-xl p-4 space-y-2.5 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-semibold text-white">
+                <p className="font-semibold text-[#101828]">
                   Saved Leads ({leads.length})
                   {selectedLeadIds.length > 0 && ` • ${selectedLeadIds.length} selected`}
                 </p>
@@ -491,7 +491,7 @@ export const AdminMarketingView: React.FC<AdminMarketingViewProps> = ({
                           : filteredLeads.map((l) => l.id)
                       )
                     }
-                    className="text-[11px] font-semibold text-zinc-300 hover:text-white"
+                    className="text-[11px] font-semibold text-[#475467] hover:text-[#101828]"
                   >
                     {selectedLeadIds.length === filteredLeads.length && filteredLeads.length > 0
                       ? 'Clear Selection'
@@ -501,20 +501,20 @@ export const AdminMarketingView: React.FC<AdminMarketingViewProps> = ({
                     value={leadSearch}
                     onChange={(e) => setLeadSearch(e.target.value)}
                     placeholder="Search leads..."
-                    className="rounded-lg border border-white/15 bg-black/60 px-2.5 py-1 text-[11px] text-white"
+                    className="rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-2.5 py-1 text-[11px] text-[#101828]"
                   />
                 </div>
               </div>
               <div className="max-h-56 space-y-1.5 overflow-y-auto pr-1">
                 {filteredLeads.length === 0 ? (
-                  <p className="py-4 text-center text-zinc-400">No leads saved yet.</p>
+                  <p className="py-4 text-center text-[#667085]">No leads saved yet.</p>
                 ) : (
                   filteredLeads.map((lead) => {
                     const checked = selectedLeadIds.includes(lead.id);
                     return (
                       <div
                         key={lead.id}
-                        className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-black/40 px-3 py-2"
+                        className="flex items-center justify-between gap-2 rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2"
                       >
                         <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
                           <input
@@ -529,8 +529,8 @@ export const AdminMarketingView: React.FC<AdminMarketingViewProps> = ({
                             }
                           />
                           <div className="min-w-0">
-                            <p className="truncate font-semibold text-white">{lead.name}</p>
-                            <p className="truncate text-[11px] text-zinc-400">
+                            <p className="truncate font-semibold text-[#101828]">{lead.name}</p>
+                            <p className="truncate text-[11px] text-[#667085]">
                               {lead.email}
                               {lead.city ? ` • ${lead.city}` : ''}
                             </p>
@@ -539,7 +539,7 @@ export const AdminMarketingView: React.FC<AdminMarketingViewProps> = ({
                         <button
                           type="button"
                           onClick={() => void handleDeleteLead(lead.id)}
-                          className="rounded p-1 text-zinc-400 hover:bg-rose-500/15 hover:text-rose-300"
+                          className="rounded p-1 text-[#667085] hover:bg-rose-50 hover:text-rose-700"
                           title="Delete lead"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -553,29 +553,29 @@ export const AdminMarketingView: React.FC<AdminMarketingViewProps> = ({
           </div>
 
           {/* Premade Tournament Email + Image Composer */}
-          <form onSubmit={handleSendToLeads} className="liquid-glass-subtle rounded-xl p-4 space-y-3 text-xs">
+          <form onSubmit={handleSendToLeads} className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] rounded-xl p-4 space-y-3 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="flex items-center gap-1.5 font-semibold text-white">
+              <p className="flex items-center gap-1.5 font-semibold text-[#101828]">
                 <Sparkles className="h-4 w-4 text-[#d4af37]" />
                 Premade Tournament Email &amp; Poster
               </p>
               <button
                 type="button"
                 onClick={() => handleApplyTournamentTemplate(promoTournamentId)}
-                className="text-[11px] font-semibold text-amber-300 hover:text-amber-200"
+                className="text-[11px] font-semibold text-amber-700 hover:text-amber-700"
               >
                 Reset Premade Template
               </button>
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-zinc-300">
+              <label className="block text-[11px] font-semibold text-[#475467]">
                 Select Tournament (Auto-fills Info &amp; Poster)
               </label>
               <select
                 value={promoTournamentId}
                 onChange={(e) => handleApplyTournamentTemplate(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-white/15 bg-zinc-950 px-3 py-2 text-white"
+                className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
               >
                 <option value="">General CKC Tournament Template</option>
                 {tournaments.map((t) => (
@@ -587,7 +587,7 @@ export const AdminMarketingView: React.FC<AdminMarketingViewProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-zinc-300">
+              <label className="block text-[11px] font-semibold text-[#475467]">
                 Tournament Image / Poster URL (Included in Email)
               </label>
               <div className="mt-1 flex gap-2">
@@ -595,9 +595,9 @@ export const AdminMarketingView: React.FC<AdminMarketingViewProps> = ({
                   value={promoImageUrl}
                   onChange={(e) => setPromoImageUrl(e.target.value)}
                   placeholder="https://www.chessknightclub.in/images/tournament-showcase.jpg"
-                  className="w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 font-mono-id text-[11px] text-white"
+                  className="w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 font-mono-id text-[11px] text-[#101828]"
                 />
-                <label className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-white/20 bg-white/10 px-3 py-2 font-semibold text-white hover:bg-white/20">
+                <label className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 font-semibold text-[#101828] hover:bg-[#F2F4F7]">
                   <Upload className="h-3.5 w-3.5" />
                   <span>{uploadingImage ? '...' : 'Upload'}</span>
                   <input
@@ -625,24 +625,24 @@ export const AdminMarketingView: React.FC<AdminMarketingViewProps> = ({
                 </label>
               </div>
               {promoImageUrl && (
-                <div className="mt-2 overflow-hidden rounded-xl border border-white/10 bg-black/50">
+                <div className="mt-2 overflow-hidden rounded-xl border border-[#EAECF0] bg-[#F9FAFB]">
                   <img src={promoImageUrl} alt="Tournament Email Poster" className="h-32 w-full object-cover" />
                 </div>
               )}
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-zinc-300">Email Subject</label>
+              <label className="block text-[11px] font-semibold text-[#475467]">Email Subject</label>
               <input
                 required
                 value={promoSubject}
                 onChange={(e) => setPromoSubject(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+                className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-zinc-300">
+              <label className="block text-[11px] font-semibold text-[#475467]">
                 Tournament Details Body (Supports {'{{player_name}}'})
               </label>
               <textarea
@@ -650,14 +650,14 @@ export const AdminMarketingView: React.FC<AdminMarketingViewProps> = ({
                 required
                 value={promoBody}
                 onChange={(e) => setPromoBody(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+                className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
               />
             </div>
 
             <button
               type="submit"
               disabled={sendingPromo || leads.length === 0}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-bold text-black hover:bg-zinc-200 disabled:opacity-50"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#6D4AFF] px-5 py-2.5 text-xs font-bold text-[#101828] hover:bg-zinc-200 disabled:opacity-50"
             >
               <Send className="h-3.5 w-3.5" />
               {sendingPromo
@@ -671,15 +671,15 @@ export const AdminMarketingView: React.FC<AdminMarketingViewProps> = ({
       </div>
 
       {/* Partnership & Sponsorship Inquiries */}
-      <div className="liquid-glass rounded-2xl p-5">
+      <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-5">
         <div className="flex items-center gap-2">
           <Megaphone className="h-4 w-4 text-[#d4af37]" />
-          <h3 className="font-display text-sm font-bold text-white">
+          <h3 className="font-display text-sm font-bold text-[#101828]">
             Sponsorship &amp; Institutional Partnership Inquiries ({inquiries.length})
           </h3>
         </div>
         {inquiries.length === 0 ? (
-          <p className="mt-4 text-xs text-zinc-400">
+          <p className="mt-4 text-xs text-[#667085]">
             No sponsorship or institutional partnership inquiries yet.
           </p>
         ) : (
@@ -687,19 +687,19 @@ export const AdminMarketingView: React.FC<AdminMarketingViewProps> = ({
             {inquiries.map((inq) => (
               <div
                 key={inq.id}
-                className="liquid-glass-subtle flex flex-wrap items-center justify-between gap-3 rounded-xl p-3.5 text-xs"
+                className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] flex flex-wrap items-center justify-between gap-3 rounded-xl p-3.5 text-xs"
               >
                 <div>
-                  <p className="font-semibold text-white">
+                  <p className="font-semibold text-[#101828]">
                     {inq.name} {inq.organization ? `(${inq.organization})` : ''}
                   </p>
-                  <p className="text-[11px] text-zinc-400">
+                  <p className="text-[11px] text-[#667085]">
                     {inq.email} • {inq.category}
                   </p>
-                  <p className="mt-1 text-zinc-300">{inq.message}</p>
+                  <p className="mt-1 text-[#475467]">{inq.message}</p>
                 </div>
-                <span className="inline-flex items-center gap-1 rounded-full border border-white/20 px-2.5 py-0.5 text-[10px] uppercase text-zinc-200">
-                  <CheckCircle2 className="h-3 w-3 text-emerald-400" />
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#EAECF0] px-2.5 py-0.5 text-[10px] uppercase text-[#344054]">
+                  <CheckCircle2 className="h-3 w-3 text-emerald-700" />
                   {inq.status}
                 </span>
               </div>

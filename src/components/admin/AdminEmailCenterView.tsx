@@ -74,7 +74,7 @@ export const AdminEmailCenterView: React.FC<AdminEmailCenterViewProps> = ({
 
   if (!data) {
     return (
-      <div className="liquid-glass rounded-2xl p-8 text-center text-xs text-zinc-400">
+      <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-8 text-center text-xs text-[#667085]">
         Loading email templates, Zoho SMTP status, and audience counts...
       </div>
     );
@@ -192,14 +192,14 @@ export const AdminEmailCenterView: React.FC<AdminEmailCenterViewProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-2 border-b border-white/10 pb-3">
+      <div className="flex flex-wrap items-center gap-2 border-b border-[#EAECF0] pb-3">
         <button
           type="button"
           onClick={() => setCenterMode('email')}
           className={`rounded-full px-4 py-2 text-xs font-bold transition ${
             centerMode === 'email'
-              ? 'bg-white text-black'
-              : 'border border-white/15 bg-white/[0.04] text-zinc-300 hover:text-white'
+              ? 'bg-[#6D4AFF] text-white'
+              : 'border border-[#EAECF0] bg-white/[0.04] text-[#475467] hover:text-[#101828]'
           }`}
         >
           Zoho Email Campaigns
@@ -210,7 +210,7 @@ export const AdminEmailCenterView: React.FC<AdminEmailCenterViewProps> = ({
           className={`rounded-full px-4 py-2 text-xs font-bold transition ${
             centerMode === 'push'
               ? 'bg-amber-400 text-black'
-              : 'border border-amber-400/35 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20'
+              : 'border border-amber-400/35 bg-amber-50 text-amber-700 hover:bg-amber-50'
           }`}
         >
           Mobile Push Notifications Centre
@@ -223,11 +223,11 @@ export const AdminEmailCenterView: React.FC<AdminEmailCenterViewProps> = ({
         <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="font-display text-xl font-bold text-white">
+          <h3 className="font-display text-xl font-bold text-[#101828]">
             Targeted Email &amp; Notification Center
           </h3>
-          <p className="text-xs text-zinc-400">
-            Dispatches formatted CKC emails from <strong className="text-white">&quot;Chess Knight Club&quot; &lt;{data.smtpStatus.user || 'business@chessknightclub.in'}&gt;</strong> via Zoho Mail SMTP.
+          <p className="text-xs text-[#667085]">
+            Dispatches formatted CKC emails from <strong className="text-[#101828]">&quot;Chess Knight Club&quot; &lt;{data.smtpStatus.user || 'business@chessknightclub.in'}&gt;</strong> via Zoho Mail SMTP.
           </p>
         </div>
 
@@ -235,8 +235,8 @@ export const AdminEmailCenterView: React.FC<AdminEmailCenterViewProps> = ({
           <span
             className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 font-mono-id text-[10px] font-semibold uppercase ${
               data.smtpStatus.configured
-                ? 'border-emerald-400/40 bg-emerald-950/50 text-emerald-200'
-                : 'border-amber-400/40 bg-amber-950/40 text-amber-200'
+                ? 'border-emerald-400/40 bg-emerald-50 text-emerald-700'
+                : 'border-amber-400/40 bg-amber-50 text-amber-700'
             }`}
           >
             {data.smtpStatus.configured ? (
@@ -255,7 +255,7 @@ export const AdminEmailCenterView: React.FC<AdminEmailCenterViewProps> = ({
             type="button"
             disabled={verifyingSmtp}
             onClick={() => void handleVerifySmtp()}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/[0.06] px-3.5 py-1.5 text-[11px] font-semibold text-white hover:border-white/50 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#EAECF0] bg-white/[0.06] px-3.5 py-1.5 text-[11px] font-semibold text-[#101828] hover:border-[#D0D5DD] disabled:opacity-50"
           >
             <ShieldCheck className="h-3.5 w-3.5" />
             {verifyingSmtp ? 'Testing SMTP...' : 'Test Zoho SMTP'}
@@ -266,15 +266,15 @@ export const AdminEmailCenterView: React.FC<AdminEmailCenterViewProps> = ({
       {/* Compose Form */}
       <form
         onSubmit={(e) => void handleSend(e)}
-        className="liquid-glass rounded-2xl p-6 space-y-4 text-xs"
+        className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl p-6 space-y-4 text-xs"
       >
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div>
-            <label className="block font-semibold text-zinc-200">Email Template</label>
+            <label className="block font-semibold text-[#344054]">Email Template</label>
             <select
               value={templateKey}
               onChange={(e) => handleTemplateSelect(e.target.value as EmailTemplateKey)}
-              className="mt-1 w-full rounded-lg border border-white/15 bg-zinc-950 px-3 py-2 text-white"
+              className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
             >
               {data.templates.map((t) => (
                 <option key={t.key} value={t.key}>
@@ -285,14 +285,14 @@ export const AdminEmailCenterView: React.FC<AdminEmailCenterViewProps> = ({
           </div>
 
           <div>
-            <label className="block font-semibold text-zinc-200">Target Audience</label>
+            <label className="block font-semibold text-[#344054]">Target Audience</label>
             <select
               value={targetGroup}
               onChange={(e) => {
                 setTargetGroup(e.target.value as EmailTargetGroup);
                 setConfirmedBulk(false);
               }}
-              className="mt-1 w-full rounded-lg border border-white/15 bg-zinc-950 px-3 py-2 text-white"
+              className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
             >
               {targetOptions.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -304,7 +304,7 @@ export const AdminEmailCenterView: React.FC<AdminEmailCenterViewProps> = ({
 
           {targetGroup === 'single' ? (
             <div>
-              <label className="block font-semibold text-zinc-200">Recipient Email</label>
+              <label className="block font-semibold text-[#344054]">Recipient Email</label>
               <input
                 type="email"
                 required
@@ -314,18 +314,18 @@ export const AdminEmailCenterView: React.FC<AdminEmailCenterViewProps> = ({
                   setSingleEmail(e.target.value);
                   setConfirmedBulk(false);
                 }}
-                className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+                className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
               />
             </div>
           ) : (
             <div>
-              <label className="block font-semibold text-zinc-200">
+              <label className="block font-semibold text-[#344054]">
                 Tournament Scope (Optional)
               </label>
               <select
                 value={tournamentId}
                 onChange={(e) => setTournamentId(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-white/15 bg-zinc-950 px-3 py-2 text-white"
+                className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
               >
                 <option value="">All Tournaments</option>
                 {tournaments.map((t) => (
@@ -340,14 +340,14 @@ export const AdminEmailCenterView: React.FC<AdminEmailCenterViewProps> = ({
 
           <div>
             <div className="flex items-center justify-between">
-              <label className="block font-semibold text-zinc-200">
+              <label className="block font-semibold text-[#344054]">
                 Email Subject (Supports {'{{player_name}}'}, {'{{ckc_player_id}}'})
               </label>
               {tournaments.length > 0 && (
                 <button
                   type="button"
                   onClick={() => fillTournamentTemplate(tournamentId || tournaments[0].id)}
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-300 hover:text-amber-200"
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 hover:text-amber-700"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
                   Fill Premade Tournament Info &amp; Poster
@@ -358,12 +358,12 @@ export const AdminEmailCenterView: React.FC<AdminEmailCenterViewProps> = ({
               required
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+              className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
             />
           </div>
 
           <div>
-            <label className="block font-semibold text-zinc-200">
+            <label className="block font-semibold text-[#344054]">
               Tournament Image / Poster URL (Optional — Embedded in Email)
             </label>
             <div className="mt-1 flex gap-2">
@@ -371,9 +371,9 @@ export const AdminEmailCenterView: React.FC<AdminEmailCenterViewProps> = ({
                 value={imageUrl}
                 onChange={(e) => setImageUrl(e.target.value)}
                 placeholder="https://www.chessknightclub.in/images/tournament-showcase.jpg"
-                className="w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 font-mono-id text-[11px] text-white"
+                className="w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 font-mono-id text-[11px] text-[#101828]"
               />
-              <label className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-white/20 bg-white/10 px-3 py-2 font-semibold text-white hover:bg-white/20">
+              <label className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 font-semibold text-[#101828] hover:bg-[#F2F4F7]">
                 <Upload className="h-3.5 w-3.5" />
                 <span>{uploadingImage ? '...' : 'Upload'}</span>
                 <input
@@ -404,11 +404,11 @@ export const AdminEmailCenterView: React.FC<AdminEmailCenterViewProps> = ({
 
         <div>
           <div className="flex items-center justify-between">
-            <label className="block font-semibold text-zinc-200">Message Body</label>
+            <label className="block font-semibold text-[#344054]">Message Body</label>
             <button
               type="button"
               onClick={() => setShowFormattedPreview((p) => !p)}
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-zinc-300 hover:text-white"
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#475467] hover:text-[#101828]"
             >
               <Eye className="h-3.5 w-3.5" />
               {showFormattedPreview ? 'Hide Formatted Preview' : 'Preview Official HTML Format'}
@@ -419,14 +419,14 @@ export const AdminEmailCenterView: React.FC<AdminEmailCenterViewProps> = ({
             required
             value={bodyText}
             onChange={(e) => setBodyText(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-white/15 bg-black/60 px-3 py-2 text-white"
+            className="mt-1 w-full rounded-lg border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
           />
         </div>
 
         {showFormattedPreview && (
-          <div className="overflow-hidden rounded-2xl border border-zinc-700 bg-white text-zinc-900 shadow-xl">
+          <div className="overflow-hidden rounded-2xl border border-[#D0D5DD] bg-white text-zinc-900 shadow-xl">
             <div className="bg-black px-5 py-4 text-white">
-              <p className="font-mono-id text-[10px] uppercase tracking-[0.2em] text-zinc-400">
+              <p className="font-mono-id text-[10px] uppercase tracking-[0.2em] text-[#667085]">
                 Chess Knight Club &bull; Official Communication
               </p>
               <h5 className="mt-1 text-base font-bold">
@@ -460,8 +460,8 @@ export const AdminEmailCenterView: React.FC<AdminEmailCenterViewProps> = ({
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/15 bg-black/50 p-4">
-          <label className="flex cursor-pointer items-center gap-2 text-zinc-200">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#EAECF0] bg-[#F9FAFB] p-4">
+          <label className="flex cursor-pointer items-center gap-2 text-[#344054]">
             <input
               type="checkbox"
               checked={confirmedBulk}
@@ -469,14 +469,14 @@ export const AdminEmailCenterView: React.FC<AdminEmailCenterViewProps> = ({
             />
             <span>
               I confirm sending this communication to{' '}
-              <strong className="text-white">{resolvedRecipientCount}</strong> verified recipient(s).
+              <strong className="text-[#101828]">{resolvedRecipientCount}</strong> verified recipient(s).
             </span>
           </label>
 
           <button
             type="submit"
             disabled={sending || resolvedRecipientCount === 0}
-            className="inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-2.5 text-xs font-bold text-black hover:bg-zinc-200 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#6D4AFF] px-5 py-2.5 text-xs font-bold text-[#101828] hover:bg-zinc-200 disabled:opacity-50"
           >
             <Send className="h-3.5 w-3.5" />
             {sending
@@ -487,19 +487,19 @@ export const AdminEmailCenterView: React.FC<AdminEmailCenterViewProps> = ({
       </form>
 
       {/* Campaign History */}
-      <div className="liquid-glass overflow-x-auto rounded-2xl">
-        <div className="flex items-center justify-between border-b border-white/10 px-5 py-3.5">
-          <h4 className="inline-flex items-center gap-2 font-display text-sm font-bold text-white">
+      <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] overflow-x-auto rounded-2xl">
+        <div className="flex items-center justify-between border-b border-[#EAECF0] px-5 py-3.5">
+          <h4 className="inline-flex items-center gap-2 font-display text-sm font-bold text-[#101828]">
             <Mail className="h-4 w-4" />
             Sent Communication Campaigns ({data.campaigns.length})
           </h4>
-          <span className="inline-flex items-center gap-1 font-mono-id text-[10px] text-zinc-400">
+          <span className="inline-flex items-center gap-1 font-mono-id text-[10px] text-[#667085]">
             <Users className="h-3.5 w-3.5" />
             Deduplicated per dispatch
           </span>
         </div>
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-white/10 bg-black/40 font-mono-id text-[10px] uppercase text-zinc-400">
+          <thead className="border-b border-[#EAECF0] bg-[#F9FAFB] font-mono-id text-[10px] uppercase text-[#667085]">
             <tr>
               <th className="px-4 py-3">Date &amp; Template</th>
               <th className="px-4 py-3">Subject</th>
@@ -508,27 +508,27 @@ export const AdminEmailCenterView: React.FC<AdminEmailCenterViewProps> = ({
               <th className="px-4 py-3">Status</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/10 text-zinc-200">
+          <tbody className="divide-y divide-[#EAECF0] text-[#344054]">
             {data.campaigns.map((cmp) => (
               <tr key={cmp.id} className="hover:bg-white/[0.03]">
                 <td className="px-4 py-3">
-                  <p className="font-mono-id text-[11px] text-white">
+                  <p className="font-mono-id text-[11px] text-[#101828]">
                     {new Date(cmp.created_at).toLocaleString('en-IN')}
                   </p>
-                  <p className="font-mono-id text-[10px] uppercase text-zinc-400">
+                  <p className="font-mono-id text-[10px] uppercase text-[#667085]">
                     {cmp.template_key}
                   </p>
                 </td>
                 <td className="px-4 py-3">
-                  <p className="font-semibold text-white">{cmp.subject}</p>
+                  <p className="font-semibold text-[#101828]">{cmp.subject}</p>
                   {cmp.recipient_sample.length > 0 && (
-                    <p className="font-mono-id text-[10px] text-zinc-400">
+                    <p className="font-mono-id text-[10px] text-[#667085]">
                       To: {cmp.recipient_sample.slice(0, 3).join(', ')}
                       {cmp.recipient_count > 3 ? ` +${cmp.recipient_count - 3} more` : ''}
                     </p>
                   )}
                 </td>
-                <td className="px-4 py-3 font-mono-id text-[11px] text-zinc-300">
+                <td className="px-4 py-3 font-mono-id text-[11px] text-[#475467]">
                   {cmp.target_group}
                 </td>
                 <td className="px-4 py-3">
@@ -538,8 +538,8 @@ export const AdminEmailCenterView: React.FC<AdminEmailCenterViewProps> = ({
                   <span
                     className={`rounded-full border px-2.5 py-0.5 font-mono-id text-[10px] font-semibold uppercase ${
                       cmp.delivery_status === 'sent'
-                        ? 'border-emerald-400/40 bg-emerald-950/50 text-emerald-200'
-                        : 'border-amber-400/40 bg-amber-950/40 text-amber-200'
+                        ? 'border-emerald-400/40 bg-emerald-50 text-emerald-700'
+                        : 'border-amber-400/40 bg-amber-50 text-amber-700'
                     }`}
                   >
                     {cmp.delivery_status}
@@ -549,7 +549,7 @@ export const AdminEmailCenterView: React.FC<AdminEmailCenterViewProps> = ({
             ))}
             {data.campaigns.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-zinc-400">
+                <td colSpan={5} className="px-4 py-8 text-center text-[#667085]">
                   No email campaigns dispatched yet.
                 </td>
               </tr>

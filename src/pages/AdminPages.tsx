@@ -156,7 +156,7 @@ function useAdminData(needs: PanelPermission[]) {
 function ErrBanner({ msg }: { msg: string }) {
   if (!msg) return null;
   return (
-    <div className="mb-4 rounded-lg border border-rose-500/40 bg-rose-950/50 px-4 py-3 text-xs text-rose-200">
+    <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">
       {msg}
     </div>
   );
@@ -169,7 +169,7 @@ export function AdminOverviewPage() {
 
   if (!overview) {
     return (
-      <div className="py-10 text-center text-xs text-zinc-400 animate-pulse">
+      <div className="py-10 text-center text-xs text-[#667085] animate-pulse">
         Loading overview…
       </div>
     );
@@ -334,30 +334,34 @@ export function AdminInquiriesPage() {
     <div className="space-y-4">
       <ErrBanner msg={error} />
       <div className="flex items-center justify-between">
-        <h2 className="font-display text-lg font-bold text-white">Contact Inquiries</h2>
-        <span className="font-mono-id text-xs text-zinc-400">{inquiries.length} total</span>
+        <h2 className="font-display text-lg font-bold text-[#101828]">Contact Inquiries</h2>
+        <span className="font-mono-id rounded-full border border-[#EAECF0] bg-white px-3 py-1 text-xs font-semibold text-[#475467]">
+          {inquiries.length} total
+        </span>
       </div>
-      <div className="space-y-2">
-        {loading && <p className="text-xs text-zinc-400 animate-pulse">Loading…</p>}
+      <div className="space-y-2.5">
+        {loading && <p className="text-xs text-[#667085] animate-pulse">Loading…</p>}
         {!loading && inquiries.length === 0 && (
-          <p className="py-8 text-center text-xs text-zinc-500">No inquiries yet.</p>
+          <div className="rounded-2xl border border-[#EAECF0] bg-white py-10 text-center text-xs text-[#667085]">
+            No inquiries yet.
+          </div>
         )}
         {inquiries.map((inq) => (
-          <div key={inq.id} className="liquid-glass rounded-2xl p-4">
+          <div key={inq.id} className="rounded-2xl border border-[#EAECF0] bg-white p-5 shadow-2xs">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="font-display text-sm font-bold text-white">{inq.name}</p>
-                <p className="text-xs text-zinc-400">
+                <p className="font-display text-sm font-bold text-[#101828]">{inq.name}</p>
+                <p className="text-xs text-[#667085]">
                   {inq.email} {inq.phone ? `• ${inq.phone}` : ''}
                 </p>
-                <p className="mt-1 text-xs text-zinc-300">{inq.message}</p>
+                <p className="mt-2 text-xs leading-relaxed text-[#344054]">{inq.message}</p>
               </div>
-              <div className="flex shrink-0 flex-col items-end gap-1.5">
+              <div className="flex shrink-0 flex-col items-end gap-2">
                 <span
-                  className={`font-mono-id rounded px-1.5 py-0.5 text-[10px] ${
+                  className={`font-mono-id rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase ${
                     (inq.status ?? 'new') === 'new'
-                      ? 'bg-amber-500/20 text-amber-200'
-                      : 'bg-emerald-500/20 text-emerald-200'
+                      ? 'border-amber-200 bg-amber-50 text-amber-700'
+                      : 'border-emerald-200 bg-emerald-50 text-emerald-700'
                   }`}
                 >
                   {inq.status ?? 'new'}
@@ -369,7 +373,7 @@ export function AdminInquiriesPage() {
                     showToast('Marked resolved.');
                     await reload();
                   }}
-                  className="text-xs text-zinc-400 underline hover:text-white"
+                  className="text-xs font-semibold text-[#6D4AFF] hover:underline"
                 >
                   Mark Resolved
                 </button>
@@ -381,9 +385,10 @@ export function AdminInquiriesPage() {
                     showToast('Deleted.');
                     await reload();
                   }}
-                  className="text-xs text-rose-400 hover:text-rose-200"
+                  className="rounded-lg border border-rose-200 bg-rose-50 p-1.5 text-rose-600 hover:bg-rose-100"
+                  title="Delete inquiry"
                 >
-                  <Trash2 className="h-3 w-3" />
+                  <Trash2 className="h-3.5 w-3.5" />
                 </button>
               </div>
             </div>
@@ -441,27 +446,27 @@ export function AdminAnnouncementsPage() {
     <div className="space-y-4">
       <ErrBanner msg={error} />
       <div className="flex items-center justify-between">
-        <h2 className="font-display text-lg font-bold text-white">Announcements</h2>
+        <h2 className="font-display text-lg font-bold text-[#101828]">Announcements</h2>
         <button
           type="button"
           onClick={() => {
             setShowForm(true);
             setEditingId(null);
           }}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-black hover:opacity-90"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-[#6D4AFF] px-3.5 py-2 text-xs font-semibold text-white shadow-2xs hover:bg-[#5B35F5]"
         >
           <Plus className="h-3.5 w-3.5" /> New Announcement
         </button>
       </div>
       {showForm && (
-        <form onSubmit={handleSave} className="liquid-glass space-y-3 rounded-2xl p-5">
+        <form onSubmit={handleSave} className="space-y-3 rounded-2xl border border-[#EAECF0] bg-white p-5 shadow-2xs">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-xs text-zinc-400">Category *</label>
+              <label className="mb-1 block text-xs font-medium text-[#475467]">Category *</label>
               <select
                 value={form.category}
                 onChange={(e) => setForm((p) => ({ ...p, category: e.target.value as AnnouncementCategory }))}
-                className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+                className="w-full rounded-xl border border-[#D0D5DD] bg-white px-3 py-2 text-xs text-[#101828] focus:border-[#6D4AFF] focus:outline-none"
               >
                 {['Tournaments', 'Academy', 'Club', 'Results', 'General'].map((c) => (
                   <option key={c}>{c}</option>
@@ -469,61 +474,61 @@ export function AdminAnnouncementsPage() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs text-zinc-400">Status Tag</label>
+              <label className="mb-1 block text-xs font-medium text-[#475467]">Status Tag</label>
               <input
                 value={form.statusTag}
                 onChange={(e) => setForm((p) => ({ ...p, statusTag: e.target.value }))}
-                className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+                className="w-full rounded-xl border border-[#D0D5DD] bg-white px-3 py-2 text-xs text-[#101828] focus:border-[#6D4AFF] focus:outline-none"
                 placeholder="Active"
               />
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-xs text-zinc-400">Title *</label>
+            <label className="mb-1 block text-xs font-medium text-[#475467]">Title *</label>
             <input
               required
               value={form.title}
               onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
-              className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+              className="w-full rounded-xl border border-[#D0D5DD] bg-white px-3 py-2 text-xs text-[#101828] focus:border-[#6D4AFF] focus:outline-none"
               placeholder="Announcement title"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs text-zinc-400">Date Label</label>
+            <label className="mb-1 block text-xs font-medium text-[#475467]">Date Label</label>
             <input
               value={form.dateLabel}
               onChange={(e) => setForm((p) => ({ ...p, dateLabel: e.target.value }))}
-              className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+              className="w-full rounded-xl border border-[#D0D5DD] bg-white px-3 py-2 text-xs text-[#101828] focus:border-[#6D4AFF] focus:outline-none"
               placeholder="Official Notice"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs text-zinc-400">Summary *</label>
+            <label className="mb-1 block text-xs font-medium text-[#475467]">Summary *</label>
             <textarea
               required
               value={form.summary}
               onChange={(e) => setForm((p) => ({ ...p, summary: e.target.value }))}
               rows={2}
-              className="w-full resize-none rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+              className="w-full resize-none rounded-xl border border-[#D0D5DD] bg-white px-3 py-2 text-xs text-[#101828] focus:border-[#6D4AFF] focus:outline-none"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs text-zinc-400">Details (one bullet per line)</label>
+            <label className="mb-1 block text-xs font-medium text-[#475467]">Details (one bullet per line)</label>
             <textarea
               value={form.detailsText}
               onChange={(e) => setForm((p) => ({ ...p, detailsText: e.target.value }))}
               rows={4}
-              className="w-full resize-none rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+              className="w-full resize-none rounded-xl border border-[#D0D5DD] bg-white px-3 py-2 text-xs text-[#101828] focus:border-[#6D4AFF] focus:outline-none"
             />
           </div>
           <div className="flex gap-2">
-            <button type="submit" className="rounded-xl bg-white px-4 py-2 text-xs font-bold text-black hover:opacity-90">
+            <button type="submit" className="rounded-xl bg-[#6D4AFF] px-4 py-2 text-xs font-semibold text-white hover:bg-[#5B35F5]">
               {editingId ? 'Update' : 'Publish'}
             </button>
             <button
               type="button"
               onClick={() => setShowForm(false)}
-              className="rounded-xl border border-white/20 bg-white/5 px-4 py-2 text-xs text-white hover:bg-white/10"
+              className="rounded-xl border border-[#D0D5DD] bg-white px-4 py-2 text-xs font-semibold text-[#344054] hover:bg-[#F9FAFB]"
             >
               Cancel
             </button>
@@ -531,21 +536,23 @@ export function AdminAnnouncementsPage() {
         </form>
       )}
       <div className="space-y-3">
-        {loading && <p className="text-xs text-zinc-400 animate-pulse">Loading…</p>}
+        {loading && <p className="text-xs text-[#667085] animate-pulse">Loading…</p>}
         {!loading && announcements.length === 0 && (
-          <p className="py-8 text-center text-xs text-zinc-500">No announcements yet.</p>
+          <div className="rounded-2xl border border-[#EAECF0] bg-white py-10 text-center text-xs text-[#667085]">
+            No announcements yet.
+          </div>
         )}
         {announcements.map((ann) => (
-          <div key={ann.id} className="liquid-glass flex items-start justify-between gap-3 rounded-2xl p-4">
+          <div key={ann.id} className="flex items-start justify-between gap-3 rounded-2xl border border-[#EAECF0] bg-white p-5 shadow-2xs">
             <div>
-              <div className="mb-1 flex items-center gap-2">
-                <span className="font-mono-id text-[10px] uppercase text-zinc-400">{ann.category}</span>
-                <span className="font-mono-id rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-zinc-200">
+              <div className="mb-1.5 flex items-center gap-2">
+                <span className="font-mono-id text-[10px] font-semibold uppercase text-[#667085]">{ann.category}</span>
+                <span className="font-mono-id rounded-full bg-[#F3EEFF] px-2 py-0.5 text-[10px] font-semibold text-[#6D4AFF]">
                   {ann.statusTag}
                 </span>
               </div>
-              <p className="font-display text-sm font-bold text-white">{ann.title}</p>
-              <p className="mt-0.5 text-xs text-zinc-400">{ann.summary}</p>
+              <p className="font-display text-sm font-bold text-[#101828]">{ann.title}</p>
+              <p className="mt-1 text-xs text-[#475467]">{ann.summary}</p>
             </div>
             <div className="flex shrink-0 gap-2">
               <button
@@ -562,7 +569,7 @@ export function AdminAnnouncementsPage() {
                   });
                   setShowForm(true);
                 }}
-                className="rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs text-white hover:bg-white/10"
+                className="rounded-xl border border-[#D0D5DD] bg-white px-3 py-1.5 text-xs font-semibold text-[#344054] hover:bg-[#F9FAFB]"
               >
                 Edit
               </button>
@@ -574,9 +581,9 @@ export function AdminAnnouncementsPage() {
                   await reload();
                   showToast('Deleted.');
                 }}
-                className="rounded-lg border border-rose-500/30 bg-rose-950/30 p-1.5 text-rose-200 hover:bg-rose-950/50"
+                className="rounded-xl border border-rose-200 bg-rose-50 p-1.5 text-rose-600 hover:bg-rose-100"
               >
-                <Trash2 className="h-3 w-3" />
+                <Trash2 className="h-3.5 w-3.5" />
               </button>
             </div>
           </div>

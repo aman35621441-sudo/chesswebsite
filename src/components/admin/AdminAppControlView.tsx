@@ -159,12 +159,12 @@ export const AdminAppControlView: React.FC<AdminAppControlViewProps> = ({
 
   if (!isAdmin) {
     return (
-      <div className="liquid-glass rounded-2xl border border-rose-500/30 p-6 text-rose-200">
+      <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl border border-rose-200 p-6 text-rose-700">
         <div className="flex items-center gap-2 font-semibold">
           <AlertTriangle className="h-5 w-5" />
           Super Admin Restricted
         </div>
-        <p className="mt-2 text-sm text-zinc-300">
+        <p className="mt-2 text-sm text-[#475467]">
           App Control requires Super Admin (`admin`) privileges.
         </p>
       </div>
@@ -202,19 +202,19 @@ export const AdminAppControlView: React.FC<AdminAppControlViewProps> = ({
   return (
     <form onSubmit={(e) => void handleSave(e)} className="space-y-6">
       {/* Header */}
-      <div className="liquid-glass flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 p-5">
+      <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#EAECF0] p-5">
         <div>
           <div className="flex items-center gap-2">
-            <SlidersHorizontal className="h-5 w-5 text-amber-300" />
-            <h2 className="text-lg font-bold text-white">App Control Center</h2>
+            <SlidersHorizontal className="h-5 w-5 text-amber-700" />
+            <h2 className="text-lg font-bold text-[#101828]">App Control Center</h2>
           </div>
-          <p className="mt-1 text-xs text-zinc-400">
+          <p className="mt-1 text-xs text-[#667085]">
             Control every aspect of the Chess Knight Club mobile application remotely in real time:
             home hero copy, urgent banners, feature modules, payment gateways, staff security, and
             read-only kill switches.
           </p>
           {form.updatedAt && (
-            <p className="mt-1 text-[11px] text-zinc-500">
+            <p className="mt-1 text-[11px] text-[#667085]">
               Last pushed: {new Date(form.updatedAt).toLocaleString()}
               {form.updatedBy ? ` by ${form.updatedBy}` : ''}
             </p>
@@ -225,7 +225,7 @@ export const AdminAppControlView: React.FC<AdminAppControlViewProps> = ({
             type="button"
             onClick={() => void loadControl()}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-white hover:bg-white/10"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-xs font-semibold text-[#101828] hover:bg-[#F2F4F7]"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             Reload
@@ -243,24 +243,24 @@ export const AdminAppControlView: React.FC<AdminAppControlViewProps> = ({
 
       {/* Emergency Kill Switch / Read-Only Mode */}
       <div
-        className={`liquid-glass rounded-2xl border p-5 ${
-          form.readOnlyMode ? 'border-rose-500/50 bg-rose-950/20' : 'border-white/10'
+        className={`bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl border p-5 ${
+          form.readOnlyMode ? 'border-rose-200 bg-rose-50' : 'border-[#EAECF0]'
         }`}
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <ShieldAlert className="h-4 w-4 text-rose-300" />
-            <h3 className="text-sm font-bold text-white">Emergency Read-Only Kill Switch</h3>
+            <ShieldAlert className="h-4 w-4 text-rose-700" />
+            <h3 className="text-sm font-bold text-[#101828]">Emergency Read-Only Kill Switch</h3>
           </div>
           <button
             type="button"
             onClick={() => toggleField('readOnlyMode')}
-            className="inline-flex items-center gap-2 text-xs font-semibold text-white"
+            className="inline-flex items-center gap-2 text-xs font-semibold text-[#101828]"
           >
             {form.readOnlyMode ? (
-              <ToggleRight className="h-6 w-6 text-rose-400" />
+              <ToggleRight className="h-6 w-6 text-rose-700" />
             ) : (
-              <ToggleLeft className="h-6 w-6 text-zinc-500" />
+              <ToggleLeft className="h-6 w-6 text-[#667085]" />
             )}
             {form.readOnlyMode ? 'READ-ONLY LOCK ACTIVE' : 'Normal Write Access'}
           </button>
@@ -269,53 +269,53 @@ export const AdminAppControlView: React.FC<AdminAppControlViewProps> = ({
           value={form.readOnlyMessage}
           onChange={(e) => setForm((p) => ({ ...p, readOnlyMessage: e.target.value }))}
           placeholder="Message displayed when mobile write operations are paused"
-          className="mt-3 w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-xs text-white"
+          className="mt-3 w-full rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-xs text-[#101828]"
         />
       </div>
 
       {/* Home Screen Hero & Urgent Broadcast Banner */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="liquid-glass space-y-3 rounded-2xl border border-white/10 p-5">
+        <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] space-y-3 rounded-2xl border border-[#EAECF0] p-5">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-amber-300" />
-            <h3 className="text-sm font-bold text-white">Mobile Home Hero &amp; Branding</h3>
+            <Sparkles className="h-4 w-4 text-amber-700" />
+            <h3 className="text-sm font-bold text-[#101828]">Mobile Home Hero &amp; Branding</h3>
           </div>
           <label className="block space-y-1 text-xs">
-            <span className="text-zinc-400">Top Status Pill / Badge</span>
+            <span className="text-[#667085]">Top Status Pill / Badge</span>
             <input
               value={form.heroBadge}
               onChange={(e) => setForm((p) => ({ ...p, heroBadge: e.target.value }))}
-              className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-white"
+              className="w-full rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
             />
           </label>
           <label className="block space-y-1 text-xs">
-            <span className="text-zinc-400">Hero Headline</span>
+            <span className="text-[#667085]">Hero Headline</span>
             <input
               value={form.heroTitle}
               onChange={(e) => setForm((p) => ({ ...p, heroTitle: e.target.value }))}
-              className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-white"
+              className="w-full rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
             />
           </label>
           <label className="block space-y-1 text-xs">
-            <span className="text-zinc-400">Hero Subtitle</span>
+            <span className="text-[#667085]">Hero Subtitle</span>
             <textarea
               rows={2}
               value={form.heroSubtitle}
               onChange={(e) => setForm((p) => ({ ...p, heroSubtitle: e.target.value }))}
-              className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-white"
+              className="w-full rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
             />
           </label>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block space-y-1 text-xs">
-              <span className="text-zinc-400">Tagline</span>
+              <span className="text-[#667085]">Tagline</span>
               <input
                 value={form.tagline}
                 onChange={(e) => setForm((p) => ({ ...p, tagline: e.target.value }))}
-                className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-white"
+                className="w-full rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
               />
             </label>
             <label className="block space-y-1 text-xs">
-              <span className="text-zinc-400">Default App Theme</span>
+              <span className="text-[#667085]">Default App Theme</span>
               <select
                 value={form.defaultThemeMode}
                 onChange={(e) =>
@@ -324,7 +324,7 @@ export const AdminAppControlView: React.FC<AdminAppControlViewProps> = ({
                     defaultThemeMode: e.target.value as AppControlConfig['defaultThemeMode'],
                   }))
                 }
-                className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-white"
+                className="w-full rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
               >
                 <option value="system">Follow Phone System</option>
                 <option value="dark">Obsidian Dark</option>
@@ -334,27 +334,27 @@ export const AdminAppControlView: React.FC<AdminAppControlViewProps> = ({
           </div>
         </div>
 
-        <div className="liquid-glass space-y-3 rounded-2xl border border-white/10 p-5">
+        <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] space-y-3 rounded-2xl border border-[#EAECF0] p-5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <BellRing className="h-4 w-4 text-amber-300" />
-              <h3 className="text-sm font-bold text-white">Live In-App Broadcast Banner</h3>
+              <BellRing className="h-4 w-4 text-amber-700" />
+              <h3 className="text-sm font-bold text-[#101828]">Live In-App Broadcast Banner</h3>
             </div>
             <button
               type="button"
               onClick={() => toggleField('announcementBannerEnabled')}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-white"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#101828]"
             >
               {form.announcementBannerEnabled ? (
-                <ToggleRight className="h-6 w-6 text-emerald-400" />
+                <ToggleRight className="h-6 w-6 text-emerald-700" />
               ) : (
-                <ToggleLeft className="h-6 w-6 text-zinc-500" />
+                <ToggleLeft className="h-6 w-6 text-[#667085]" />
               )}
               {form.announcementBannerEnabled ? 'Visible' : 'Hidden'}
             </button>
           </div>
           <label className="block space-y-1 text-xs">
-            <span className="text-zinc-400">Banner Tone</span>
+            <span className="text-[#667085]">Banner Tone</span>
             <select
               value={form.announcementBannerTone}
               onChange={(e) =>
@@ -363,7 +363,7 @@ export const AdminAppControlView: React.FC<AdminAppControlViewProps> = ({
                   announcementBannerTone: e.target.value as AppControlConfig['announcementBannerTone'],
                 }))
               }
-              className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-white"
+              className="w-full rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
             >
               <option value="gold">Royal Gold (Tournament Alert)</option>
               <option value="info">Info (Club Notice)</option>
@@ -371,7 +371,7 @@ export const AdminAppControlView: React.FC<AdminAppControlViewProps> = ({
             </select>
           </label>
           <label className="block space-y-1 text-xs">
-            <span className="text-zinc-400">Banner Message</span>
+            <span className="text-[#667085]">Banner Message</span>
             <textarea
               rows={2}
               value={form.announcementBannerText}
@@ -379,21 +379,21 @@ export const AdminAppControlView: React.FC<AdminAppControlViewProps> = ({
                 setForm((p) => ({ ...p, announcementBannerText: e.target.value }))
               }
               placeholder="e.g. Round 3 pairings are live! Report to Board 15 minutes before start."
-              className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-white"
+              className="w-full rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
             />
           </label>
 
           {/* Payment Gateways */}
-          <div className="border-t border-white/10 pt-3">
-            <div className="mb-2 flex items-center gap-2 text-xs font-bold text-white">
-              <CreditCard className="h-3.5 w-3.5 text-amber-300" />
+          <div className="border-t border-[#EAECF0] pt-3">
+            <div className="mb-2 flex items-center gap-2 text-xs font-bold text-[#101828]">
+              <CreditCard className="h-3.5 w-3.5 text-amber-700" />
               Enabled Mobile Payment Gateways
             </div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {(['razorpay', 'cashfree', 'phonepe', 'payu'] as const).map((gw) => (
                 <label
                   key={gw}
-                  className="flex cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-black/50 px-3 py-2 text-xs font-semibold capitalize text-zinc-200"
+                  className="flex cursor-pointer items-center gap-2 rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-xs font-semibold capitalize text-[#344054]"
                 >
                   <input
                     type="checkbox"
@@ -410,10 +410,10 @@ export const AdminAppControlView: React.FC<AdminAppControlViewProps> = ({
       </div>
 
       {/* Feature & Module Switches */}
-      <div className="liquid-glass rounded-2xl border border-white/10 p-5">
+      <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl border border-[#EAECF0] p-5">
         <div className="mb-4 flex items-center gap-2">
-          <Lock className="h-4 w-4 text-amber-300" />
-          <h3 className="text-sm font-bold text-white">Feature Modules &amp; Workspace Permissions</h3>
+          <Lock className="h-4 w-4 text-amber-700" />
+          <h3 className="text-sm font-bold text-[#101828]">Feature Modules &amp; Workspace Permissions</h3>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURE_TOGGLES.map((item) => {
@@ -425,19 +425,19 @@ export const AdminAppControlView: React.FC<AdminAppControlViewProps> = ({
                 onClick={() => toggleField(item.key)}
                 className={`flex flex-col justify-between rounded-xl border p-3.5 text-left transition-colors ${
                   active
-                    ? 'border-emerald-500/35 bg-emerald-950/15'
-                    : 'border-white/10 bg-black/50 opacity-75'
+                    ? 'border-emerald-200 bg-emerald-50'
+                    : 'border-[#EAECF0] bg-[#F9FAFB] opacity-75'
                 }`}
               >
                 <div className="flex w-full items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-white">{item.title}</span>
+                  <span className="text-xs font-bold text-[#101828]">{item.title}</span>
                   {active ? (
-                    <ToggleRight className="h-5 w-5 shrink-0 text-emerald-400" />
+                    <ToggleRight className="h-5 w-5 shrink-0 text-emerald-700" />
                   ) : (
-                    <ToggleLeft className="h-5 w-5 shrink-0 text-zinc-500" />
+                    <ToggleLeft className="h-5 w-5 shrink-0 text-[#667085]" />
                   )}
                 </div>
-                <p className="mt-1.5 text-[11px] leading-relaxed text-zinc-400">
+                <p className="mt-1.5 text-[11px] leading-relaxed text-[#667085]">
                   {item.description}
                 </p>
               </button>
@@ -447,44 +447,44 @@ export const AdminAppControlView: React.FC<AdminAppControlViewProps> = ({
       </div>
 
       {/* Contact, Social & Support Links */}
-      <div className="liquid-glass rounded-2xl border border-white/10 p-5">
+      <div className="bg-white border border-[#EAECF0] shadow-2xs text-[#101828] rounded-2xl border border-[#EAECF0] p-5">
         <div className="mb-3 flex items-center gap-2">
-          <Globe className="h-4 w-4 text-amber-300" />
-          <h3 className="text-sm font-bold text-white">Support &amp; Club Links Inside App</h3>
+          <Globe className="h-4 w-4 text-amber-700" />
+          <h3 className="text-sm font-bold text-[#101828]">Support &amp; Club Links Inside App</h3>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <label className="block space-y-1 text-xs">
-            <span className="text-zinc-400">Support Email</span>
+            <span className="text-[#667085]">Support Email</span>
             <input
               value={form.supportEmail}
               onChange={(e) => setForm((p) => ({ ...p, supportEmail: e.target.value }))}
-              className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-white"
+              className="w-full rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
             />
           </label>
           <label className="block space-y-1 text-xs">
-            <span className="text-zinc-400">Support Phone / WhatsApp</span>
+            <span className="text-[#667085]">Support Phone / WhatsApp</span>
             <input
               value={form.supportPhone}
               onChange={(e) => setForm((p) => ({ ...p, supportPhone: e.target.value }))}
               placeholder="+91 98..."
-              className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-white"
+              className="w-full rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
             />
           </label>
           <label className="block space-y-1 text-xs">
-            <span className="text-zinc-400">Instagram Handle</span>
+            <span className="text-[#667085]">Instagram Handle</span>
             <input
               value={form.instagramHandle}
               onChange={(e) => setForm((p) => ({ ...p, instagramHandle: e.target.value }))}
-              className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-white"
+              className="w-full rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
             />
           </label>
           <label className="block space-y-1 text-xs">
-            <span className="text-zinc-400">WhatsApp Community Link</span>
+            <span className="text-[#667085]">WhatsApp Community Link</span>
             <input
               value={form.whatsappInviteUrl}
               onChange={(e) => setForm((p) => ({ ...p, whatsappInviteUrl: e.target.value }))}
               placeholder="https://chat.whatsapp.com/..."
-              className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-white"
+              className="w-full rounded-xl border border-[#EAECF0] bg-[#F9FAFB] px-3 py-2 text-[#101828]"
             />
           </label>
         </div>

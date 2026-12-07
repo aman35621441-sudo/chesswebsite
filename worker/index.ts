@@ -1149,12 +1149,17 @@ async function handleApi(request: Request, env: Env, ctx?: ExecutionContext): Pr
     const orderId = `ckc_${orderGatewayLabel}_${Date.now()}`;
     const ckcId = requestedCkcId || ((u as { ckc_player_id?: string } | null)?.ckc_player_id ?? null);
     const nowIso = new Date().toISOString();
-    const registrationStatus = isFull ? 'waitlisted' : 'pending';
-    const verificationMode = isOfflineMode ? 'offline_pending' : 'gateway_pending';
+    const isFreeCoupon = !isFull && fee === 0 && Boolean(couponCode);
+    const registrationStatus = isFull ? 'waitlisted' : isFreeCoupon ? 'approved' : 'pending';
+    const verificationMode = isFreeCoupon
+      ? 'coupon_100'
+      : isOfflineMode
+        ? 'offline_pending'
+        : 'gateway_pending';
     const paymentState = isFull
       ? 'waitlisted'
-      : isOfflineMode
-        ? 'pending_offline'
+      : isFreeCoupon
+        ? 'verified'
         : 'pending_payment';
     const insertPayload = {
       id: regId,
@@ -1170,13 +1175,17 @@ async function handleApi(request: Request, env: Env, ctx?: ExecutionContext): Pr
       city,
       preferred_gateway: requestedGateway,
       order_id: orderId,
-      payment_status: 'pending_payment',
+      payment_status: paymentState,
       registration_status: registrationStatus,
       is_waitlisted: isFull,
       verification_mode: verificationMode,
-      admin_notes: isOfflineMode
-        ? `Offline/venue payment selected (${requestedGateway}). Awaiting staff/finance payment verification.`
-        : null,
+      admin_notes: isFreeCoupon
+        ? `100% coupon discount applied (${couponCode}).`
+        : isOfflineMode
+          ? `Offline/venue payment selected (${requestedGateway}). Awaiting staff/finance payment verification.`
+          : couponCode
+            ? `Coupon applied: ${couponCode}`
+            : null,
       created_at: nowIso,
     };
 

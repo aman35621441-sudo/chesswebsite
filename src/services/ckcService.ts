@@ -1540,10 +1540,33 @@ export const ckcService = {
       discountPct?: number;
       discountInr?: number;
       maxUses?: number;
+      expiresAt?: string;
     }): Promise<{ coupon: import('../types/ckc').TournamentCouponRecord }> {
       return apiRequest('/api/admin/tournaments/coupons', {
         method: 'POST',
         body: JSON.stringify(payload),
+      });
+    },
+
+    updateTournamentCoupon(
+      couponId: string,
+      payload: {
+        isActive?: boolean;
+        discountPct?: number;
+        discountInr?: number;
+        maxUses?: number | null;
+        expiresAt?: string | null;
+      }
+    ): Promise<{ coupon: import('../types/ckc').TournamentCouponRecord }> {
+      return apiRequest(`/api/admin/tournaments/coupons/${encodeURIComponent(couponId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    deleteTournamentCoupon(couponId: string): Promise<{ ok: boolean }> {
+      return apiRequest(`/api/admin/tournaments/coupons/${encodeURIComponent(couponId)}`, {
+        method: 'DELETE',
       });
     },
 

@@ -2865,7 +2865,9 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
   }
 
   if (path === '/api/admin/tournaments/coupons' && method === 'GET') {
-    if (!hasPanelAccess(auth, 'tournaments')) return json({ error: 'Permission denied.' }, 403);
+    if (auth.role !== 'admin') {
+      return json({ error: 'Only administrators can manage tournament coupons.' }, 403);
+    }
     const { data } = await sb
       .from('tournament_coupons')
       .select('*')
@@ -2874,18 +2876,35 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
   }
 
   if (path === '/api/admin/tournaments/coupons' && method === 'POST') {
-    if (!hasPanelAccess(auth, 'tournaments')) return json({ error: 'Permission denied.' }, 403);
+    if (auth.role !== 'admin') {
+      return json({ error: 'Only administrators can create tournament coupons.' }, 403);
+    }
     const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-    const code = String(b.code ?? '').trim().toUpperCase();
-    if (!code) return json({ error: 'Coupon code is required.' }, 400);
+    const code = String(b.code ?? '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    if (!code || code.length < 3) {
+      return json({ error: 'Coupon code must be at least 3 alphanumeric characters.' }, 400);
+    }
+    const discountPct = Math.min(100, Math.max(0, Number(b.discountPct ?? 0) || 0));
+    const discountInr = Math.max(0, Number(b.discountInr ?? 0) || 0);
+    if (discountPct <= 0 && discountInr <= 0) {
+      return json({ error: 'Provide a discount percentage or flat INR discount.' }, 400);
+    }
+    const { data: existingCoupon } = await sb
+      .from('tournament_coupons')
+      .select('id')
+      .eq('code', code)
+      .maybeSingle();
+    if (existingCoupon) {
+      return json({ error: `Coupon code "${code}" already exists.` }, 409);
+    }
     const { data, error } = await sb
       .from('tournament_coupons')
       .insert({
         id: `tcoup_${crypto.randomUUID().slice(0, 8)}`,
         code,
         tournament_id: b.tournamentId ? String(b.tournamentId) : null,
-        discount_pct: Number(b.discountPct ?? 0),
-        discount_inr: Number(b.discountInr ?? 0),
+        discount_pct: discountPct,
+        discount_inr: discountInr,
         max_uses: b.maxUses ? Number(b.maxUses) : null,
         used_count: 0,
         is_active: true,
@@ -2896,18 +2915,21 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
       .select('*')
       .single();
     if (error) return json({ error: error.message }, 400);
+    await writeAudit(sb, auth, 'coupon.create', 'tournament_coupons', (data as { id: string }).id, `Created tournament coupon ${code}`);
     return json({ coupon: data }, 201);
   }
 
   if (path.startsWith('/api/admin/tournaments/coupons/') && method === 'PATCH') {
-    if (!hasPanelAccess(auth, 'tournaments')) return json({ error: 'Permission denied.' }, 403);
+    if (auth.role !== 'admin') {
+      return json({ error: 'Only administrators can update tournament coupons.' }, 403);
+    }
     const couponId = decodeURIComponent(path.replace('/api/admin/tournaments/coupons/', ''));
     const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const updates: Record<string, unknown> = {};
-    if (b.code !== undefined) updates.code = String(b.code).trim().toUpperCase();
+    if (b.code !== undefined) updates.code = String(b.code).trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
     if (b.isActive !== undefined) updates.is_active = Boolean(b.isActive);
-    if (b.discountPct !== undefined) updates.discount_pct = Number(b.discountPct);
-    if (b.discountInr !== undefined) updates.discount_inr = Number(b.discountInr);
+    if (b.discountPct !== undefined) updates.discount_pct = Math.min(100, Math.max(0, Number(b.discountPct)));
+    if (b.discountInr !== undefined) updates.discount_inr = Math.max(0, Number(b.discountInr));
     if (b.maxUses !== undefined) updates.max_uses = b.maxUses ? Number(b.maxUses) : null;
     if (b.expiresAt !== undefined) updates.expires_at = b.expiresAt ? String(b.expiresAt) : null;
     if (b.tournamentId !== undefined) updates.tournament_id = b.tournamentId ? String(b.tournamentId) : null;
@@ -2919,6 +2941,17 @@ export async function handleAdminApi(ctx: AdminContext): Promise<Response> {
       .single();
     if (error) return json({ error: error.message }, 400);
     return json({ coupon: data });
+  }
+
+  if (path.startsWith('/api/admin/tournaments/coupons/') && method === 'DELETE') {
+    if (auth.role !== 'admin') {
+      return json({ error: 'Only administrators can delete tournament coupons.' }, 403);
+    }
+    const couponId = decodeURIComponent(path.replace('/api/admin/tournaments/coupons/', ''));
+    const { error } = await sb.from('tournament_coupons').delete().eq('id', couponId);
+    if (error) return json({ error: error.message }, 400);
+    await writeAudit(sb, auth, 'coupon.delete', 'tournament_coupons', couponId, `Deleted tournament coupon ${couponId}`);
+    return json({ ok: true });
   }
 
   // Req 13: Delete single pairing (protects recorded results), reset round pairings, withdraw player, delete seating plan

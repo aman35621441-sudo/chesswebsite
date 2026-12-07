@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import QRCode from 'qrcode';
 import {
   Award,
   Bell,
@@ -226,42 +227,46 @@ function downloadCertificateHtml(
   URL.revokeObjectURL(url);
 }
 
-// Deterministic visual QR-style matrix derived from CKC Player ID + Registration ID
+// Real scannable ISO/IEC 18004 QR Code generated via qrcode
 function QrMatrixSvg({ seed }: { seed: string }) {
-  const cells: React.ReactNode[] = [];
-  const size = 21;
-  let hash = 2166136261;
-  for (let i = 0; i < seed.length; i++) {
-    hash ^= seed.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
+  const [dataUrl, setDataUrl] = useState<string>('');
+
+  useEffect(() => {
+    let cancelled = false;
+    void QRCode.toDataURL(seed, {
+      width: 256,
+      margin: 2,
+      errorCorrectionLevel: 'M',
+      color: {
+        dark: '#101828',
+        light: '#FFFFFF',
+      },
+    })
+      .then((url) => {
+        if (!cancelled) setDataUrl(url);
+      })
+      .catch(() => {
+        if (!cancelled) setDataUrl('');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [seed]);
+
+  if (!dataUrl) {
+    return (
+      <div className="flex h-36 w-36 items-center justify-center rounded-xl border border-[#EAECF0] bg-white p-2 text-[10px] text-[#667085]">
+        Generating QR…
+      </div>
+    );
   }
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const inFinder =
-        (x < 7 && y < 7) || (x >= size - 7 && y < 7) || (x < 7 && y >= size - 7);
-      let on = false;
-      if (inFinder) {
-        const lx = x >= size - 7 ? x - (size - 7) : x;
-        const ly = y >= size - 7 ? y - (size - 7) : y;
-        on =
-          lx === 0 ||
-          lx === 6 ||
-          ly === 0 ||
-          ly === 6 ||
-          (lx >= 2 && lx <= 4 && ly >= 2 && ly <= 4);
-      } else {
-        const v = Math.imul(hash ^ (x * 31 + y * 97), 2654435761) >>> 0;
-        on = v % 2 === 0;
-      }
-      if (on) {
-        cells.push(<rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill="#09090b" />);
-      }
-    }
-  }
+
   return (
-    <svg viewBox={`0 0 ${size} ${size}`} className="h-32 w-32 rounded-xl bg-white p-2">
-      {cells}
-    </svg>
+    <img
+      src={dataUrl}
+      alt={`Verification QR Code for ${seed}`}
+      className="h-36 w-36 rounded-xl border border-[#EAECF0] bg-white p-1.5 shadow-2xs"
+    />
   );
 }
 
@@ -1359,7 +1364,7 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
                   <div className="bg-[#F9FAFB] border border-[#EAECF0] text-[#101828] flex flex-col items-center rounded-2xl border border-[#EAECF0] p-6 text-center">
                     <QrCode className="h-10 w-10 text-[#667085]" />
                     <p className="mt-2 text-xs text-[#475467]">Register for an event to generate your Event QR Pass. Your Player ID QR:</p>
-                    <div className="mt-3"><QrMatrixSvg seed={profile.ckcPlayerId} /></div>
+                    <div className="mt-3"><QrMatrixSvg seed={`https://verify.chessknightclub.in/?code=${encodeURIComponent(profile.ckcPlayerId)}`} /></div>
                   </div>
                 ) : (
                   portal!.registrations.map((r) => (
@@ -1371,7 +1376,7 @@ export const PlayerPortalModal: React.FC<PlayerPortalModalProps> = ({
                         <p className="mt-2 text-xs text-[#475467]">{r.tournament_id} • {r.category_name}</p>
                         <p className="font-mono-id text-[11px] text-[#667085]">Pass Ref: {r.order_id} • {r.payment_status}</p>
                       </div>
-                      <QrMatrixSvg seed={`${profile.ckcPlayerId}:${r.id}`} />
+                      <QrMatrixSvg seed={`https://verify.chessknightclub.in/?code=${encodeURIComponent(r.order_id || r.id || profile.ckcPlayerId)}`} />
                     </div>
                   ))
                 )}
